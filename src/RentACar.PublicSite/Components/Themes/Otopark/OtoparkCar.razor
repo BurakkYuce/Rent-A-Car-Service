@@ -3,15 +3,16 @@
 
 @* Theme "otopark": one car seen from above (shape from OtoparkCarShapes, printed by the header). Decorative: the link or
    heading next to it names the car. Body and paint follow the LISTING: its class, else its name; its colour, else a
-   neutral paint that varies with Index. Nothing is claimed in words, so a wrong guess is only a slightly wrong drawing. *@
+   neutral paint. "Gri" covers two tones, light silver and anthracite; which one a car gets follows from its address, so
+   it is the same car on every page. Nothing is claimed in words, so a wrong guess is only a slightly wrong drawing. *@
 
 <svg class="op-car op-car-@_body op-paint-@_paint" aria-hidden="true" focusable="false"><use href="#op-@_body" /></svg>
 
 @code {
     [Parameter, EditorRequired] public string Name { get; set; } = "";
     [Parameter] public IReadOnlyList<FeatureItem> Features { get; set; } = [];
-    /// <summary>Place in the row: varies the neutral paint of cars without a colour.</summary>
-    [Parameter] public int Index { get; set; }
+    /// <summary>Address of the listing: picks the tone where the listing leaves it open, the same one on every page.</summary>
+    [Parameter, EditorRequired] public string Slug { get; set; } = "";
 
     private string _body = "sedan", _paint = "white";
 
@@ -31,7 +32,7 @@
 
     private static readonly (string Paint, string[] Words)[] Paints =
     [
-        ("white", ["beyaz"]), ("black", ["siyah"]), ("silver", ["gumus"]), ("grey", ["gri", "fume", "antrasit"]),
+        ("white", ["beyaz"]), ("black", ["siyah"]), ("silver", ["gumus"]), ("grey", ["fume", "antrasit"]), ("anygrey", ["gri"]),
         ("red", ["kirmizi", "bordo"]), ("navy", ["lacivert"]), ("blue", ["mavi", "turkuaz"]), ("orange", ["turuncu", "bakir"]),
         ("yellow", ["sari"]), ("green", ["yesil"]), ("brown", ["kahverengi", "kahve", "bronz", "bej", "krem"]),
     ];
@@ -43,7 +44,9 @@
         _body = Match(Bodies, FleetFilter.ValueOf(Features, "sinif")) is { } known && known != "hatch" ? known
             : Match(Bodies, Name) ?? Match(Bodies, FleetFilter.ValueOf(Features, "sinif")) ?? "sedan";
         var colour = Features.FirstOrDefault(f => TurkishText.EqualsIgnoreTurkishCase(f.Etiket?.Trim(), "renk"))?.Deger;
-        _paint = Match(Paints, colour) ?? Neutral[Index % Neutral.Length];
+        var pick = Slug.Sum(c => c);
+        _paint = Match(Paints, colour) ?? Neutral[pick % Neutral.Length];
+        if (_paint == "anygrey") _paint = pick % 2 == 0 ? "silver" : "grey";
     }
 
     private static string? Match((string Key, string[] Words)[] table, string? text)

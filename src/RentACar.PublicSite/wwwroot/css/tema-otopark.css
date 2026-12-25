@@ -1,26 +1,26 @@
 /* PRIMITIVES: raw values. Colour literals ONLY in this first :root block (structural test). They are the fallback for
    the palette block that App.razor prints after this file, so they equal the default palette (OtoparkPalettes.cs). */
 :root {
-  --p-bg: #eceff2;
+  --p-bg: #f1efed;
   --p-surface: #ffffff;
-  --p-ink: #14181d;
-  --p-primary: #0d54da;
+  --p-ink: #1c1613;
+  --p-primary: #c94700;
   --p-on-primary: #ffffff;
-  --p-accent: #ffd23f;
-  --p-on-accent: #14181d;
-  --p-night-bg: #101318;
-  --p-night-surface: #191d24;
-  --p-night-ink: #eaedf1;
-  --p-night-primary: #8ba8f7;
-  --p-on-night-primary: #14181d;
+  --p-accent: #2b2f36;
+  --p-on-accent: #ffffff;
+  --p-night-bg: #15110f;
+  --p-night-surface: #1f1a17;
+  --p-night-ink: #f1ebe8;
+  --p-night-primary: #ff9a6b;
+  --p-on-night-primary: #1c1613;
   --p-night-accent: #ffd23f;
-  --p-on-night-accent: #14181d;
+  --p-on-night-accent: #1c1613;
   --p-white: #ffffff;
-  --p-floor: #0d54da;
-  --p-night-floor: #0d2f7a;
+  --p-floor: #c94700;
+  --p-night-floor: #7a2b00;
   --p-car-white: #e6eaee;
   --p-car-silver: #b9c0c8;
-  --p-car-grey: #868d96;
+  --p-car-grey: #5b626c;
   --p-car-black: #2a2e35;
   --p-car-red: #d3262c;
   --p-car-orange: #f07f1f;
@@ -34,7 +34,7 @@
   --p-tail: #ff4b45;
   --p-night-car-white: #aeb5c0;
   --p-night-car-silver: #868d99;
-  --p-night-car-grey: #5f6670;
+  --p-night-car-grey: #434a54;
   --p-night-car-black: #1d2027;
   --p-night-car-red: #9c1b25;
   --p-night-car-orange: #b85d15;
@@ -186,10 +186,10 @@
   }
 }
 
-/* ---- Painted floor: bar, hero, page heads, listing head and every second section of the home page. ----
+/* ---- Painted floor: bar, hero, page heads, listing head and every third section of the home page (the hero is the first). ----
    Text on it is always floor-ink, the pair that is measured for every palette. */
-.op-bar, .op-lot, .op-detail, .yol, .sayfa-ust,
-.page[data-page="home"] main > section:nth-of-type(odd) {
+.op-bar, .op-lot, .op-detail, .yol, .sayfa-ust, .page:not([data-page="home"]) .cta-bant,
+.page[data-page="home"] main > section:nth-of-type(3n + 1) {
   --bg: var(--scene-floor);
   --bg-alt: color-mix(in oklab, var(--scene-floor) 86%, var(--night-bg));
   --surface: var(--bg-alt);
@@ -226,6 +226,11 @@
   --paint: var(--base-brand);
   color: var(--ink);
 }
+
+/* Between two painted sections lie two of concrete, in two tones; the second starts at a wall with a row of empty bays.
+   Counted by position, so it holds for every order of sections. */
+.page[data-page="home"] main > section:nth-of-type(3n) { position: relative; padding-top: calc(var(--space-5) + 40px); background: var(--bg-alt); }
+.page[data-page="home"] main > section:nth-of-type(3n)::before { top: 0; height: 40px; border-top: var(--w) solid var(--paint); }
 
 /* ---- Shared elements ---- */
 main { overflow-x: clip; }
@@ -286,14 +291,16 @@ h3 { line-height: 1.05; }
 .op-c-handle, .op-c-fin { fill: color-mix(in oklab, var(--car) 55%, var(--night-bg)); }
 .op-c-lamp { fill: var(--scene-lamp); }
 .op-c-tail { fill: var(--scene-tail); }
+/* A dark gasket, or the lamps melt into red, orange and white bodies. */
+.op-c-lamp, .op-c-tail { stroke: color-mix(in oklab, var(--car) 25%, var(--night-bg)); stroke-width: 3.5; stroke-linejoin: round; paint-order: stroke; }
 
 /* ---- Header ---- */
 .op-bar { position: sticky; top: 0; z-index: 30; }
-.op-bar-inner { display: flex; align-items: center; gap: var(--space-2); min-height: 64px; }
+.op-bar-inner { display: flex; align-items: center; gap: var(--space-2); min-height: 64px; padding-block: .4rem; }
 .op-brand { display: inline-flex; align-items: center; min-height: 44px; min-width: 0; margin-right: auto; color: var(--ink); text-decoration: none; }
 /* Most logos are dark lettering on transparent: they always stand on a light plate. */
 .op-brand img { display: block; height: 44px; width: auto; max-width: 190px; object-fit: contain; object-position: left center; padding: 5px 9px; background: var(--day-bg); }
-.op-brand .marka-ad { font: 900 1.625rem/1 var(--font-display); overflow-wrap: anywhere; }
+.op-brand .marka-ad { font: 900 clamp(1.375rem, 1.2rem + .8vw, 1.625rem)/1 var(--font-display); overflow-wrap: anywhere; }
 .op-nav, .op-bar-tel, .op-bar-wa { display: none; }
 .op-nav a, .op-bar-tel { align-items: center; min-height: 44px; color: var(--ink); text-decoration: none; }
 .op-nav a { display: inline-flex; font-weight: 600; white-space: nowrap; }
@@ -325,8 +332,9 @@ h3 { line-height: 1.05; }
 /* No facts below the lot: some floor under the last line. */
 .op-lot-grid:not(:has(.op-notes)) { padding-bottom: var(--space-3); }
 .op-lines { display: none; }
-/* Phones: one line of arrows down the aisle, about one for every row of bays. The gap is part of the drawing. */
-.op-aisle-arrows { grid-column: 2; grid-row: 3 / span var(--rows); background: var(--paint); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 680'%3E%3Cpath d='M30 60V256H0L40 390L80 256H50V60Z'/%3E%3C/svg%3E") 50% 0 / 20px 170px repeat-y; }
+/* Phones: one line of arrows down the aisle, about one for every row of bays. The gap is part of the drawing;
+   `space` prints whole arrows only. */
+.op-aisle-arrows { grid-column: 2; grid-row: 3 / span var(--rows); background: var(--paint); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 680'%3E%3Cpath d='M30 60V256H0L40 390L80 256H50V60Z'/%3E%3C/svg%3E") 50% 0 / 20px 170px no-repeat space; }
 .op-aisle, .op-search, .op-notes { grid-column: 1 / -1; padding-inline: var(--gutter); }
 .op-aisle { padding-top: var(--space-2); }
 .op-aisle h1 { margin: 0; line-height: .94; }
@@ -358,7 +366,7 @@ h3 { line-height: 1.05; }
 .op-stall { position: relative; display: block; height: calc(232 * var(--u) + 10px); filter: drop-shadow(4px 5px 0 var(--shade)); }
 .op-stall .op-car {
   /* All noses at the same distance from the mouth, short cars too; --roll brings the chosen car out. */
-  --out: calc((500 - var(--l)) / 2 * var(--u) + var(--roll, 0px));
+  --out: calc((520 - var(--l)) / 2 * var(--u) + var(--roll, 0px));
   position: absolute; left: 50%; top: 50%; translate: calc(-50% + var(--dx) * var(--out)) calc(-50% + var(--dy) * var(--out));
   rotate: calc(var(--turn) + var(--skew, 0deg)); transition: translate .45s cubic-bezier(.3, .1, .2, 1);
 }
@@ -393,7 +401,9 @@ h3 { line-height: 1.05; }
     --u: min(var(--bay) / 256, 37svh / 520);
     --len: calc(552 * var(--u));
     isolation: isolate;
-    grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: minmax(var(--len), auto);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    /* All rows explicit: the lines are out of the flow and only find rows named here (and need both ends of theirs). */
+    grid-template-rows: minmax(var(--len), auto) repeat(5, auto);
     width: calc(7 * var(--bay)); margin-inline: auto;
   }
   .op-lines {
@@ -407,7 +417,7 @@ h3 { line-height: 1.05; }
       linear-gradient(90deg, var(--paint) var(--w), transparent 0) calc(var(--start) - var(--w) / 2) 0 / var(--bay) 100%;
   }
   .op-lines-far { --wall: 0%; --stop-at: 14px; grid-row: 1; top: 0; }
-  .op-lines-near { --wall: 100%; --stop-at: calc(100% - 14px); grid-row: 5; bottom: 0; }
+  .op-lines-near { --wall: 100%; --stop-at: calc(100% - 14px); grid-row: 5 / 6; bottom: 0; }
   .op-aisle, .op-search, .op-notes { padding-inline: 0; }
   .op-aisle { grid-row: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-top: var(--space-3); }
   .op-title-l { font-size: 7.25rem; }
@@ -444,8 +454,10 @@ h3 { line-height: 1.05; }
     clip-path: polygon(16% 0, 26% 0, 47% 100%, 0 100%, 16% 0, 74% 0, 84% 0, 100% 100%, 53% 100%, 74% 0); transition: opacity .3s;
   }
   .op-near .op-bay-text::before { inset: -4px 6% -26px; scale: 1 -1; }
-  .op-photo-bay { grid-column: 5 / -1; grid-row: 1; height: var(--len); margin: 0 calc(var(--w) / -2); padding: 14px 14px 18px; background: var(--bg); }
-  .op-photo-bay img { height: 100%; aspect-ratio: auto; }
+  /* Below the lot; its side lines run down to the edge of the floor. */
+  .op-photo-bay { grid-row: 6; margin: var(--space-4) calc(var(--w) / -2) 0; padding: 14px 14px 22px; }
+  .op-photo-bay img { aspect-ratio: 5 / 2; }
+  .op-lot-grid:has(.op-photo-bay) { padding-bottom: 0; }
 }
 @media (min-width: 900px) and (prefers-color-scheme: dark) {
   .op-bay a { --beam: .1; }
@@ -520,6 +532,17 @@ h3 { line-height: 1.05; }
 :is(.op-route, .adimlar) { --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 330 80' preserveAspectRatio='none'%3E%3Cpath d='M0 30H196V0L330 40L196 80V50H0Z'/%3E%3C/svg%3E"); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-4) var(--space-3); margin: 0; padding: 0; list-style: none; }
 :is(.op-route, .adimlar) li::before { content: ""; box-sizing: border-box; display: block; height: 72px; max-width: 250px; margin-bottom: 1.25rem; background: var(--paint); mask: var(--arrow) left center / 100% 60px no-repeat; }
 :is(.op-route, .adimlar) li:last-child::before { background: none; border: var(--w) solid var(--paint); border-left: 0; mask: none; }
+/* Phones: one thin line down the aisle with a small head at every step; the last step is the bay it ends in. */
+@media (max-width: 719px) {
+  :is(.op-route, .adimlar) { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  :is(.op-route, .adimlar) li { position: relative; padding: 0 0 var(--space-3) 2.75rem; }
+  :is(.op-route, .adimlar) li:last-child { padding-bottom: 0; }
+  :is(.op-route, .adimlar) li::before {
+    position: absolute; top: 0; bottom: 0; left: 0; width: 22px; height: auto; margin: 0;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 28'%3E%3Cpath d='M0 0H22L11 28Z'/%3E%3C/svg%3E") 50% 0 / 22px 28px no-repeat, linear-gradient(currentColor 0 0) 50% 0 / 4px 100% no-repeat;
+  }
+  :is(.op-route, .adimlar) li:last-child::before { bottom: auto; height: 32px; border: 4px solid var(--paint); border-top: 0; }
+}
 :is(.op-route, .adimlar) h3 { font-size: 2rem; margin-bottom: .4rem; }
 :is(.op-route, .adimlar) p { margin: 0; color: var(--ink-muted); max-width: 40ch; }
 
@@ -581,19 +604,18 @@ h3 { line-height: 1.05; }
 .sss-liste { max-width: 860px; border-top: var(--w) solid var(--paint); }
 .sss { border-bottom: var(--w) solid var(--paint); }
 .sss > summary { min-height: 68px; font: 800 1.625rem/1.1 var(--font-display); }
-.sss > summary::after { content: ""; flex: none; width: 58px; height: 10px; background: repeating-linear-gradient(110deg, var(--accent) 0 10px, var(--accent-ink) 10px 20px); transform-origin: 100% 50%; transition: transform .35s cubic-bezier(.3, .1, .2, 1); }
+.sss > summary::after { content: ""; flex: none; width: 58px; height: 10px; background: repeating-linear-gradient(110deg, var(--accent) 0 10px, var(--accent-ink) 10px 20px); box-shadow: 0 0 0 2px var(--ink); transform-origin: 100% 50%; transition: transform .35s cubic-bezier(.3, .1, .2, 1); }
 .sss[open] > summary::after { content: ""; transform: rotate(68deg); }
 .sss p { padding-right: 5rem; }
 
-/* Closing call: the yellow zone. */
-.cta-bant { margin-top: 0; padding-block: var(--space-5); }
-.cta-bant, .page[data-page="home"] main > .cta-bant:nth-of-type(n) { --bg: var(--accent); --ink: var(--accent-ink); --focus: var(--accent-ink); background: var(--accent); color: var(--accent-ink); }
+/* Closing call: its ground follows its place like every section of the home page; elsewhere it is painted. */
+.cta-bant { margin-top: 0; padding-block: var(--space-5); background-color: var(--bg); color: var(--ink); }
 .cta-bant h2 { color: inherit; font-size: var(--step-4); font-weight: 900; margin-bottom: .5rem; }
 .cta-bant p { color: inherit; font-size: 1.1875rem; }
-.cta-bant .btn-ters { background: var(--accent-ink); color: var(--accent); }
-.cta-bant .btn-ters:hover { background: var(--accent-ink); color: var(--accent); text-decoration: underline; }
-.cta-bant .btn-ters-cizgi, .cta-bant .btn-ters-cizgi:hover { border-color: var(--accent-ink); color: var(--accent-ink); }
-.cta-bant :focus-visible { outline-color: var(--accent-ink); }
+.cta-bant .btn-ters, .cta-bant .btn-ters:hover { background: var(--btn-bg); color: var(--btn-ink); }
+.cta-bant .btn-ters:hover { text-decoration: underline; }
+.cta-bant .btn-ters-cizgi, .cta-bant .btn-ters-cizgi:hover { border-color: currentColor; color: inherit; }
+.cta-bant :focus-visible { outline-color: var(--focus); }
 main:has(> .bolum:last-child) { padding-bottom: 0; }
 
 /* ---- Heads of the inner pages: painted to both edges of the screen, a row of empty bays at the lower edge ---- */
@@ -601,8 +623,9 @@ main:has(> .bolum:last-child) { padding-bottom: 0; }
 .yol a, .yol li + li::before { color: inherit; }
 .sayfa-ust { position: relative; margin-bottom: var(--space-4); padding-block: var(--space-3) calc(64px + var(--space-4)); }
 .sayfa-ust h1 { width: 125%; font-size: var(--step-5); line-height: .94; margin-bottom: var(--space-2); transform: scaleX(.8); transform-origin: 0 0; }
-.sayfa-ust::after { --bays: 3; content: ""; position: absolute; bottom: 0; left: 50%; width: 100vw; height: 64px; margin-left: -50vw; background: linear-gradient(90deg, var(--paint) var(--w), transparent 0) calc(50vw - min(580px, 50vw) + var(--gutter)) 0 / calc((min(1160px, 100vw) - 2 * var(--gutter)) / var(--bays)) 100%; }
-@media (min-width: 900px) { .sayfa-ust::after { --bays: 7; } }
+.sayfa-ust::after { bottom: 0; height: 64px; }
+.sayfa-ust::after, .page[data-page="home"] main > section:nth-of-type(3n)::before { --bays: 3; content: ""; position: absolute; left: 50%; width: 100vw; margin-left: -50vw; background: linear-gradient(90deg, var(--paint) var(--w), transparent 0) calc(50vw - min(580px, 50vw) + var(--gutter)) 0 / calc((min(1160px, 100vw) - 2 * var(--gutter)) / var(--bays)) 100%; }
+@media (min-width: 900px) { .sayfa-ust::after, .page[data-page="home"] main > section:nth-of-type(3n)::before { --bays: 7; } }
 
 /* An article is long: only its head is painted, the text stands on concrete below the row of bays. */
 .sayfa-ust:has(> .metin) { --btn-bg: var(--base-brand); --btn-ink: var(--base-on-brand); display: flex; flex-direction: column; margin-bottom: 0; padding-block: 0; background: none; box-shadow: none; }

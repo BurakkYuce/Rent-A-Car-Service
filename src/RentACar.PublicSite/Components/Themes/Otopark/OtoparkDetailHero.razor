@@ -14,7 +14,7 @@
                     <h1><span class="op-tall">@Model.Listing.Baslik</span></h1>
                     @if (Model.MetaLine is { Length: > 0 } meta) { <p>@meta</p> }
                 </div>
-                <div class="op-detail-car" aria-hidden="true"><span class="op-stall"><OtoparkCar Name="@Model.Listing.Baslik" Features="Model.Listing.Features" /></span></div>
+                <div class="op-detail-car" aria-hidden="true"><span class="op-stall"><OtoparkCar Name="@Model.Listing.Baslik" Features="Model.Listing.Features" Slug="@Model.Listing.Slug" /></span></div>
             </div>
             <div class="detay-hizli op-quick">
                 <p class="op-price"><span class="op-amount">@PriceText.Tl(Model.Listing.GunlukFiyat)</span> <span>/ gün</span> <span class="kdv">@Model.VatText</span></p>
@@ -39,7 +39,7 @@
             }
             else
             {
-                <div class="op-cover-empty"><OtoparkCar Name="@Model.Listing.Baslik" Features="Model.Listing.Features" /></div>
+                <div class="op-cover-empty"><OtoparkCar Name="@Model.Listing.Baslik" Features="Model.Listing.Features" Slug="@Model.Listing.Slug" /></div>
             }
         </figure>
 

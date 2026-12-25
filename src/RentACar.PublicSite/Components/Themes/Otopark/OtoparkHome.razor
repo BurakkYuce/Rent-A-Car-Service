@@ -1,8 +1,8 @@
 @* Theme "otopark": Home slot. FIXED signature (Components/Themes/README.md): Model (HomeModel).
 
    Welcome area (OtoparkHero), then the sections in the COMPANY'S order; questions and closing call are the shared parts,
-   dressed in css. No wrapper element: sections are direct children of <main>, and css paints every second one (floor and
-   concrete take turns whatever the order). *@
+   dressed in css. No wrapper element: sections are direct children of <main>, and css gives them their ground by position
+   (one painted, two concrete), whatever the order. *@
 
 <OtoparkHero Model="Model" TodayHours="@_today" />
 
@@ -19,7 +19,7 @@
             <section class="bolum" id="@s.Id" aria-labelledby="@s.TitleId">
                 <div class="wrap">
                     <SectionHead Section="s" />
-                    <ThemedFleet Model="Model.Fleet" />
+                    <ThemedFleet Model="_fleet" />
                 </div>
             </section>
             break;
@@ -137,6 +137,7 @@
     [Parameter, EditorRequired] public HomeModel Model { get; set; } = default!;
 
     private string? _today;
+    private FleetModel _fleet = default!;
     private string? _rating;
     private IReadOnlyList<FactLine> _facts = [];
     private IReadOnlyList<(BranchOffice Office, string? Today)> _offices = [];
@@ -146,6 +147,10 @@
         var day = SiteDate.TodayDayOfWeek;
         _facts = SiteFactsText.Lines(Model.Branding?.Facts);
         _rating = SiteFactsText.Rating(Model.Branding?.Facts);
+        // The lot above shows the first cars already: a larger fleet goes on with the others, then starts over.
+        var cards = Model.Fleet.Cards;
+        _fleet = cards.Count <= OtoparkHero.LotSize ? Model.Fleet
+            : Model.Fleet with { Cards = [.. cards.Skip(OtoparkHero.LotSize), .. cards.Take(OtoparkHero.LotSize)] };
 
         var branches = BranchOffices.Ordered(Model.Branches).ToList();
         _offices = [.. BranchOffices.Build(branches, Model.Branding, MaxOffices)

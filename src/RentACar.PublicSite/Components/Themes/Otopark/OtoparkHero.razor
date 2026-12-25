@@ -9,7 +9,7 @@
    One list for both layouts: it is display:contents, so the bays are items of the hero grid. Wide screens put them in the
    rows above and below the aisle (op-near / op-far), phones in two columns with the aisle between them (op-left /
    op-right). The form comes first in the document and is usable in the first frame; the cars' short roll into their bays
-   hides nothing. The welcome image stands in a bay of three widths. *@
+   hides nothing. The lot holds ONLY cars: the welcome image, seen from the side, stands in a wide bay below it. *@
 
 <section class="op-lot @(_rows == 1 ? "op-one-row" : null)" aria-labelledby="welcome-title">
     <div class="op-lot-grid">
@@ -35,7 +35,7 @@
                 {
                     <li class="op-bay @(b.Far ? "op-far" : "op-near") @(b.Index % 2 == 0 ? "op-left" : "op-right")">
                         <a href="@b.Card.DetailUrl">
-                            <span class="op-stall"><OtoparkCar Name="@b.Card.Baslik" Features="b.Card.AllFeatures" Index="b.Index" /></span>
+                            <span class="op-stall"><OtoparkCar Name="@b.Card.Baslik" Features="b.Card.AllFeatures" Slug="@b.Card.Slug" /></span>
                             <span class="op-bay-text">
                                 <span class="op-bay-name">@b.Name</span>
                                 @if (b.Variant is not null) { <span class="op-bay-variant">@b.Variant</span> }
@@ -55,7 +55,7 @@
 
         @if (Model.Welcome.Image is { } image)
         {
-            <div class="op-photo-bay"><SectionImage Image="image" Sizes="(min-width: 900px) 500px, 100vw" Priority="true" /></div>
+            <div class="op-photo-bay"><SectionImage Image="image" Sizes="(min-width: 900px) 1120px, 100vw" /></div>
         }
 
         @if (_founded is not null || _rating is not null || TodayHours is not null || Model.Fleet.Cards.Count > _bays.Count)
@@ -85,8 +85,8 @@
 
     /// <summary>Cars in one row of the lot.</summary>
     private const int RowSize = 6;
-    /// <summary>Cars above the aisle when the welcome image takes three bays of that row.</summary>
-    private const int RowSizeWithImage = 4;
+    /// <summary>Most cars in the lot. OtoparkHome starts the fleet section with the cars after these.</summary>
+    public const int LotSize = 2 * RowSize;
 
     private sealed record Bay(ListingCard Card, int Index, bool Far, string Name, string? Variant);
 
@@ -105,11 +105,10 @@
         _founded = SiteFactsText.Founded(Model.Branding?.Facts);
         _rating = SiteFactsText.Rating(Model.Branding?.Facts);
 
-        var far = Model.Welcome.Image is null ? RowSize : RowSizeWithImage;
-        var cards = Model.Fleet.Cards.Take(far + RowSize).ToList();
+        var cards = Model.Fleet.Cards.Take(LotSize).ToList();
         _places = Math.Max(4, cards.Count + cards.Count % 2);
-        _rows = cards.Count > far ? 2 : 1;
-        if (_rows == 2) far = Math.Min(far, (cards.Count + 1) / 2);
+        _rows = cards.Count > RowSize ? 2 : 1;
+        var far = _rows == 2 ? (cards.Count + 1) / 2 : RowSize;
         _bays = [.. cards.Select((c, i) => { var (name, variant) = Split(c); return new Bay(c, i, i < far, name, variant); })];
     }
 
