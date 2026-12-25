@@ -2,19 +2,13 @@ import {
   EINVOICE_SCENARIOS,
   SECRET_FIELDS,
   SETTINGS_FIELDS,
-  SITE_THEMES,
   type SettingsDto,
   integratorOptions,
-  isHexColor,
   needsTxtRecord,
-  paletteAfterThemeChange,
-  palettesFor,
   secretsToClear,
   settingsBody,
   settingsFormValue,
   settingsServerValues,
-  siteThemeFormValue,
-  themePreviewUrl,
 } from './settings-model';
 
 /** Elle kurulmuş GET yanıtı: sırlar yalnız `*Tanimli` bayrağıyla gelir. */
@@ -35,91 +29,6 @@ const DTO = {
 } as unknown as SettingsDto;
 
 describe('ayarlar modeli', () => {
-  it('site teması: kayıtsızsa anahtar seçili; kayıtlıysa aynen; önizleme adresi ?tema=', () => {
-    expect(SITE_THEMES).toEqual(['anahtar', 'kiyas', 'paket']);
-    expect(settingsFormValue(DTO).siteTemasi).toBe('anahtar');
-    expect(settingsFormValue({ ...DTO, siteTemasi: 'kiyas' } as SettingsDto).siteTemasi).toBe(
-      'kiyas',
-    );
-    expect(themePreviewUrl('kiyi.site.test', 'paket')).toBe('//kiyi.site.test/?tema=paket');
-    expect(themePreviewUrl('kiyi.site.test', 'anahtar')).toBe('//kiyi.site.test/?tema=anahtar');
-  });
-
-  it('site teması: eski anahtar yeni karşılığıyla seçili görünür (pazar/tarife → anahtar, rota/kontuar → kiyas, vitrin → paket)', () => {
-    expect(settingsFormValue({ ...DTO, siteTemasi: 'tarife' } as SettingsDto).siteTemasi).toBe(
-      'anahtar',
-    );
-    expect(settingsFormValue({ ...DTO, siteTemasi: ' Kontuar ' } as SettingsDto).siteTemasi).toBe(
-      'kiyas',
-    );
-    expect(siteThemeFormValue('')).toBe('anahtar');
-    expect(siteThemeFormValue('VITRIN')).toBe('paket'); // Türkçe küçültme ı üretir; anahtar yine bulunur
-    expect(siteThemeFormValue('pazar')).toBe('anahtar');
-    expect(siteThemeFormValue('rota')).toBe('kiyas');
-    // Tanınmayan değer uydurulmaz: aynen kalır (radyo seçimsiz; sunucu kaydı reddeder).
-    expect(siteThemeFormValue('mavi')).toBe('mavi');
-    // Gövdeye yeni anahtar gider.
-    const body = settingsBody(
-      settingsFormValue({ ...DTO, siteTemasi: 'vitrin' } as SettingsDto),
-      'v7',
-    );
-    expect(body['siteTemasi']).toBe('paket');
-  });
-
-  it('palet setleri temaya göre; boş tema varsayılan tema (anahtar); katalog yoksa boş', () => {
-    const swatch = {
-      zemin: '#ffffff',
-      murekkep: '#000000',
-      ana: '#0b5d6b',
-      vurgu: null,
-      geceZemin: '#111111',
-    };
-    const dto = {
-      ...DTO,
-      sitePaletSecenekleri: [
-        { tema: 'anahtar', paletler: [{ anahtar: 'zumrut', ad: 'Zümrüt', ...swatch }] },
-        { tema: 'kiyas', paletler: [{ anahtar: 'mavi', ad: 'Mavi', ...swatch }] },
-        {
-          tema: 'paket',
-          paletler: [
-            { anahtar: 'kiremit', ad: 'Kiremit', ...swatch },
-            { anahtar: 'zeytin', ad: 'Zeytin', ...swatch },
-          ],
-        },
-      ],
-    } as unknown as SettingsDto;
-    expect(palettesFor(dto, 'paket').map((p) => p.anahtar)).toEqual(['kiremit', 'zeytin']);
-    expect(palettesFor(dto, 'kiyas').map((p) => p.anahtar)).toEqual(['mavi']);
-    expect(palettesFor(dto, null).map((p) => p.anahtar)).toEqual(['zumrut']);
-    expect(palettesFor(dto, '').map((p) => p.anahtar)).toEqual(['zumrut']);
-    expect(palettesFor(null, 'paket')).toEqual([]);
-    expect(settingsFormValue(dto).sitePaleti).toBeNull(); // kayıtsız = temanın varsayılanı (null gider)
-
-    // Tema değişince: yeni temaya aitse korunur, değilse temizlenir; katalog yoksa dokunulmaz.
-    const paket = palettesFor(dto, 'paket');
-    expect(paletteAfterThemeChange('zeytin', paket)).toBe('zeytin');
-    expect(paletteAfterThemeChange('mavi', paket)).toBeNull();
-    expect(paletteAfterThemeChange(null, paket)).toBeNull();
-    expect(paletteAfterThemeChange('', paket)).toBeNull();
-    expect(paletteAfterThemeChange('mavi', [])).toBe('mavi');
-  });
-
-  it('önizleme adresi tema + palet + yalnız geçerli renk (%23 ile) taşır', () => {
-    expect(themePreviewUrl('kiyi.site.test', 'paket', 'zeytin', '#C0392B')).toBe(
-      '//kiyi.site.test/?tema=paket&palet=zeytin&renk=%23C0392B',
-    );
-    expect(themePreviewUrl('kiyi.site.test', 'paket', null, 'kirmizi')).toBe(
-      '//kiyi.site.test/?tema=paket',
-    );
-    expect(themePreviewUrl('kiyi.site.test', 'anahtar', 'lacivert', null)).toBe(
-      '//kiyi.site.test/?tema=anahtar&palet=lacivert',
-    );
-    expect(isHexColor('#0b5d6b')).toBe(true);
-    for (const bad of ['0b5d6b', '#0b5d6', '#0b5d6bb', '#0b5d6g', null, 7]) {
-      expect(isHexColor(bad)).toBe(false);
-    }
-  });
-
   it('form değeri sır alanlarını DAİMA boş kurar (yanıtta sır yok)', () => {
     const v = settingsFormValue(DTO);
     for (const s of SECRET_FIELDS) expect(v[s]).toBeNull();

@@ -4,7 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { uniqueId } from '@shared/form/field/field-context';
 import { BaseControl, controlProviders } from '@shared/form/controls/base-control';
 
-import type { SitePaletteOption } from './settings-model';
+import type { SitePaletteOption } from './site-design-model';
 
 /**
  * Site palet seti seçimi: renk çipli radyo kartları (`role="radiogroup"`, yerel radyolar → ok tuşları tarayıcıdan).
@@ -123,7 +123,7 @@ import type { SitePaletteOption } from './settings-model';
           <span class="ad"
             >{{ p.ad }}
             @if ($first) {
-              <span class="varsayilan">{{ 'sistem.ayarlar.palet.varsayilan' | transloco }}</span>
+              <span class="varsayilan">{{ 'sistem.siteDesign.palette.default' | transloco }}</span>
             }
           </span>
         </label>

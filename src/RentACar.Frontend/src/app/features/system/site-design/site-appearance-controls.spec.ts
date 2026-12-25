@@ -4,7 +4,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { provideTranslation } from '@core/i18n/translation';
 import { Alan } from '@shared/form/field/field';
 
-import type { SitePaletteOption } from './settings-model';
+import type { SitePaletteOption } from './site-design-model';
 import { SiteColorInput } from './site-color-input';
 import { SitePalettePicker } from './site-palette-picker';
 

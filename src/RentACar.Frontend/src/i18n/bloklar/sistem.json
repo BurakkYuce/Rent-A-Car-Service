@@ -475,35 +475,6 @@
       "yapilandirilmadi": "(Yapılandırılmadı)",
       "renkler": "Görünüm renk kodları",
       "renkAciklama": "Boş bırakılan renk koddaki varsayılanı kullanır. Dolu ise #rrggbb biçiminde olmalıdır.",
-      "siteGorunum": "Web sitesi görünümü",
-      "siteGorunumAciklama": "Firmanızın halka açık web sitesinde kullanılır. Logo yukarıdaki logo bölümünden yüklenir ve sitenin başlığında ve alt bilgisinde görünür.",
-      "siteVurguIpucu": "İsteğe bağlı, #rrggbb biçiminde. Seçili renk setinin ana rengi yerine düğme ve vurgu rengi olur; zemin ve yazı renkleri setten gelir. Site, yazıların okunabilmesi için bu rengi gerektiğinde koyulaştırır ya da açar.",
-      "palet": {
-        "ipucu": "Seçili temanın hazır renk setleri. Zemin, yazı ve çizgi renkleri açık ve koyu görünümde okunabilir olacak şekilde ayarlıdır. Tema değişince seçim o temanın varsayılan setine döner.",
-        "varsayilan": "Varsayılan"
-      },
-      "renk": {
-        "secici": "Renk seçici",
-        "temizle": "Temizle"
-      },
-      "tema": {
-        "ipucu": "Sitenin tasarımı. Logonuz ve renkleriniz her temada kullanılır; içerik ve fiyatlar aynı kalır.",
-        "onizleAciklama": "Önizleme bağlantısı kaydetmeden, sitenizi seçilen tema, renk seti ve ana renkle yeni sekmede açar. Önizleme arama motorlarına kapalıdır.",
-        "onizle": "{{ad}} temasını önizle",
-        "onizleSecili": "Seçili görünümü önizle",
-        "anahtar": {
-          "ad": "Anahtar",
-          "aciklama": "İletişim önce: firma adı, kuruluş yılı, Google puanı, bugünkü çalışma saati ve WhatsApp ile Ara düğmeleri ilk ekranda. Fotoğrafsız da düzgün görünür; telefonla çalışan yerel firma için."
-        },
-        "kiyas": {
-          "ad": "Kıyas",
-          "aciklama": "Liste ve şeffaf fiyat önce: vites, yakıt ve koltuk süzgeci, depozito-km-yaş rozetleri ve gün × fiyat dökümü. Havalimanı çevresinde, çok sınıflı filosu olan firma için."
-        },
-        "paket": {
-          "ad": "Paket",
-          "aciklama": "Aylık ve kurumsal kiralama önce: aylık fiyat önde, aylık fiyat tablosu ve kurumsal teklif bölümü; sade, tipografik. Uzun dönem ve kurumsal müşteriyle çalışan firma için."
-        }
-      },
       "siteBilgi": {
         "baslik": "Web sitesi bilgileri",
         "aciklama": "Müşterinin kiralamadan önce sorduğu bilgiler. Firmanızın halka açık web sitesinde gösterilir; boş bıraktığınız bilgi sitede hiç görünmez. Metinleri siz yazarsınız, sistem sizin adınıza taahhüt yazmaz. Çalışma saatleri şube kartından gelir.",
@@ -575,9 +546,6 @@
         "renkAlacakli": "Alacaklı cari",
         "renkRezAtananPlaka": "Plakası atanmış rezervasyon",
         "renkKiralanmayan": "Kiralanmayan araç",
-        "siteVurguRengi": "Kendi ana rengim",
-        "siteTemasi": "Site teması",
-        "sitePaleti": "Renk seti",
         "smtpHost": "SMTP sunucusu",
         "smtpPort": "SMTP portu",
         "smtpKullanici": "SMTP kullanıcı",
@@ -674,6 +642,118 @@
           "onay": "Bu numaraya gerçek bir WhatsApp mesajı gönderilecek. Devam edilsin mi?",
           "dugme": "Test mesajı gönder"
         }
+      }
+    },
+    "siteDesign": {
+      "title": "Site Tasarımı",
+      "description": "Firmanızın web sitesinin görünüşü ve ana sayfadaki yazılar. Araç, fiyat ve iletişim bilgileri kendi ekranlarından gelir.",
+      "noSite": "Web siteniz henüz yayında değil. Tasarımı şimdi hazırlayabilirsiniz; siteyi Ayarlar ekranından açınca kullanılır.",
+      "openSettings": "Ayarları aç",
+      "save": "Tasarımı kaydet",
+      "saved": "Site tasarımı kaydedildi.",
+      "look": "Görünüm",
+      "lookDescription": "Logo ve \"kiralamadan önce\" bilgileri Ayarlar ekranındadır.",
+      "theme": {
+        "label": "Tema",
+        "hint": "Sitenin tasarımı. Yazılarınız, araçlarınız ve logonuz her temada aynı kalır.",
+        "anahtar": {
+          "name": "Anahtar",
+          "description": "İletişim önce: firma adı, kuruluş yılı, Google puanı, bugünkü çalışma saati ve WhatsApp ile Ara düğmeleri ilk ekranda. Fotoğrafsız da düzgün görünür; telefonla çalışan yerel firma için."
+        },
+        "kiyas": {
+          "name": "Kıyas",
+          "description": "Liste ve şeffaf fiyat önce: vites, yakıt ve koltuk süzgeci, depozito-km-yaş rozetleri ve gün × fiyat dökümü. Havalimanı çevresinde, çok sınıflı filosu olan firma için."
+        },
+        "paket": {
+          "name": "Paket",
+          "description": "Aylık ve kurumsal kiralama önce: aylık fiyat önde, aylık fiyat tablosu ve kurumsal teklif bölümü; sade, tipografik. Uzun dönem ve kurumsal müşteriyle çalışan firma için."
+        }
+      },
+      "palette": {
+        "label": "Renk seti",
+        "hint": "Seçili temanın hazır renk setleri. Zemin, yazı ve çizgi renkleri açık ve koyu görünümde okunabilir olacak şekilde ayarlıdır. Tema değişince seçim o temanın varsayılan setine döner.",
+        "default": "Varsayılan"
+      },
+      "color": {
+        "label": "Kendi ana rengim",
+        "hint": "İsteğe bağlı, #rrggbb biçiminde. Seçili renk setinin ana rengi yerine düğme ve vurgu rengi olur; zemin ve yazı renkleri setten gelir. Site, yazıların okunabilmesi için bu rengi gerektiğinde koyulaştırır ya da açar.",
+        "picker": "Renk seçici",
+        "clear": "Temizle"
+      },
+      "preview": {
+        "description": "Önizleme, seçtiğiniz görünümü kaydetmeden sitenizde yeni sekmede açar. Yazı, sıra ve gizleme değişiklikleri kaydettikten sonra görünür.",
+        "theme": "{{ad}} temasını önizle",
+        "current": "Seçili görünümü önizle"
+      },
+      "sections": "Ana sayfa bölümleri",
+      "sectionsDescription": "Bölümler sitede bu sırayla çıkar. Boş bıraktığınız başlık ve metin için gri yazılı varsayılan kullanılır. İçeriği olmayan bölüm sitede hiç görünmez.",
+      "sectionTitle": "Başlık",
+      "sectionText": "Metin",
+      "visible": "Sitede göster",
+      "moveUp": "{{ad}} bölümünü yukarı taşı",
+      "moveDown": "{{ad}} bölümünü aşağı taşı",
+      "moved": "{{ad}} bölümü {{sira}}. sırada.",
+      "edit": "Başlık ve metin",
+      "openSource": "İçeriği düzenle",
+      "section": {
+        "Welcome": {
+          "name": "Karşılama alanı",
+          "hint": "Sitenin ilk ekranı. Başlık boşsa şubenizin bölgesiyle kurulur; alt başlık boşsa çıkmaz."
+        },
+        "Announcement": {
+          "name": "Duyuru",
+          "hint": "Metin yazarsanız görünür. Kampanya ya da çalışma saati değişikliği gibi kısa bir haber için."
+        },
+        "Fleet": {
+          "name": "Araçlar",
+          "hint": "Yayındaki ilanlarınız. Yayında ilan yoksa görünmez."
+        },
+        "HowItWorks": {
+          "name": "Nasıl çalışır",
+          "hint": "Adımları boş satırla ayırın; her adımın ilk satırı başlığıdır."
+        },
+        "Terms": {
+          "name": "Kiralama koşulları",
+          "hint": "Depozito, km, yaş ve ehliyet bilgileri Ayarlar ekranından gelir."
+        },
+        "About": {
+          "name": "Hakkımızda",
+          "hint": "Metin yazarsanız görünür. Paragrafları boş satırla ayırın."
+        },
+        "Reviews": {
+          "name": "Google yorumları",
+          "hint": "Google puanınız ve bağlantısı Ayarlar ekranından gelir; girilmemişse görünmez."
+        },
+        "Branches": {
+          "name": "Şubeler",
+          "hint": "Şube adresi, telefonu ve çalışma saatleri şube tanımlarından gelir."
+        },
+        "Blog": {
+          "name": "Blog",
+          "hint": "Yayındaki son yazılarınız. Yazı yoksa görünmez."
+        },
+        "Faq": {
+          "name": "Sık sorulan sorular",
+          "hint": "Yayındaki sorularınız. Soru yoksa görünmez."
+        },
+        "Contact": {
+          "name": "İletişim çağrısı",
+          "hint": "Kapanıştaki telefon ve WhatsApp bandı. Gizlerseniz müsaitlik ve araç sayfalarında da çıkmaz."
+        }
+      },
+      "image": {
+        "file": "{{ad}} görseli (PNG, JPEG veya WebP; en çok 8 MB)",
+        "current": "{{ad}} için yüklü görsel",
+        "none": "Görsel yüklü değil.",
+        "upload": "Görseli yükle",
+        "remove": "Görseli kaldır",
+        "notSelected": "Görsel dosyası seçilmedi.",
+        "tooLarge": "Görsel en fazla 8 MB olabilir.",
+        "uploaded": "Görsel yüklendi.",
+        "removed": "Görsel kaldırıldı.",
+        "removeTitle": "Görsel kaldırılsın mı?",
+        "removeMessage": "Görsel sitenizden hemen kalkar.",
+        "immediate": "Görsel yüklendiği anda sitede kullanılır; ayrıca kaydetmeniz gerekmez."
       }
     }
   }

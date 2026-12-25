@@ -10990,6 +10990,158 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/ui/v1/site-design': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SiteDesignDto'];
+          };
+        };
+      };
+    };
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SiteDesignRequest'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SiteDesignDto'];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/ui/v1/site-design/images/{kind}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          kind: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'image/png': string;
+            'image/jpeg': string;
+            'image/webp': string;
+          };
+        };
+        /** @description Not Found */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/problem+json': components['schemas']['ProblemDetails'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          kind: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'multipart/form-data': {
+            dosya?: components['schemas']['IFormFile'];
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SiteSectionImageDto'];
+          };
+        };
+      };
+    };
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          kind: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No Content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/ui/v1/site-icerik/sayfalar': {
     parameters: {
       query?: never;
@@ -33079,10 +33231,6 @@ export interface components {
       renkAlacakli?: null | string;
       renkRezAtananPlaka?: null | string;
       renkKiralanmayan?: null | string;
-      siteVurguRengi?: null | string;
-      siteTemasi?: null | string;
-      sitePaleti?: null | string;
-      sitePaletSecenekleri?: components['schemas']['SiteThemePalettesDto'][];
       donemselFaturalamaJob?: boolean;
       donemselOtomatikTahsilat?: boolean;
       /** Format: int32 */
@@ -33180,9 +33328,6 @@ export interface components {
       renkAlacakli?: null | string;
       renkRezAtananPlaka?: null | string;
       renkKiralanmayan?: null | string;
-      siteVurguRengi?: null | string;
-      siteTemasi?: null | string;
-      sitePaleti?: null | string;
       donemselFaturalamaJob?: boolean;
       donemselOtomatikTahsilat?: boolean;
       /** Format: int32 */
@@ -33331,6 +33476,22 @@ export interface components {
       /** Format: date-time */
       seyrusiferBitis: null | string;
     };
+    SiteDesignDto: {
+      siteTemasi: null | string;
+      sitePaleti: null | string;
+      siteVurguRengi: null | string;
+      sitePaletSecenekleri: components['schemas']['SiteThemePalettesDto'][];
+      sections: components['schemas']['SiteSectionDto'][];
+      webSitesiAdresi: null | string;
+      surum: null | string;
+    };
+    SiteDesignRequest: {
+      siteTemasi: null | string;
+      sitePaleti: null | string;
+      siteVurguRengi: null | string;
+      sections: null | components['schemas']['SiteSectionRequest'][];
+      surum?: null | string;
+    };
     SitePaletteOptionDto: {
       anahtar: string;
       ad: string;
@@ -33339,6 +33500,27 @@ export interface components {
       ana: string;
       vurgu: null | string;
       geceZemin: string;
+    };
+    SiteSectionDto: {
+      kind: string;
+      visible: boolean;
+      title: null | string;
+      text: null | string;
+      defaultTitle: null | string;
+      defaultText: null | string;
+      /** Format: int32 */
+      maxText: number | string;
+      allowsImage: boolean;
+      imageVersion: null | string;
+    };
+    SiteSectionImageDto: {
+      imageVersion: null | string;
+    };
+    SiteSectionRequest: {
+      kind: null | string;
+      visible: boolean;
+      title: null | string;
+      text: null | string;
     };
     SiteTalebiOzeti: {
       /** Format: int32 */

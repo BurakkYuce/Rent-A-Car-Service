@@ -1,0 +1,55 @@
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-bosluk-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rc-bosluk-2) var(--rc-bosluk-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.section-name {
+  flex: 1 1 16rem;
+  min-width: 0;
+
+  > h3 {
+    margin: 0;
+    font-size: var(--rc-yazi-md);
+  }
+}
+
+.section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rc-bosluk-2);
+  align-items: center;
+}
+
+.section-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-bosluk-3);
+  padding-block-start: var(--rc-bosluk-3);
+}
+
+summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+// The page is long: saving stays within reach.
+.save-bar {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  padding-block: var(--rc-bosluk-3);
+  border-block-start: 1px solid var(--rc-kenar);
+  background-color: var(--rc-zemin);
+}

@@ -1,0 +1,250 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import { collectErrors, logIn, problem, seriousViolations } from './common';
+import { ADMIN_BEN, siteDesign, siteDesignEndpoints, type Write } from './system-fakes';
+
+/** The e2e tsconfig has no Node types; Playwright runs in Node and wants a Buffer. */
+declare const Buffer: { from(data: string, encoding: 'base64'): never };
+
+/** Website design screen: look, home page sections (text, order, visibility), images and the 409 rule. */
+const NETWORK_ERROR = [/Failed to load resource: the server responded with a status of 4\d\d/];
+
+interface SentSection {
+  readonly kind: string;
+  readonly visible: boolean;
+  readonly title: string | null;
+  readonly text: string | null;
+}
+
+const body = (w: Write | undefined) => JSON.parse(w?.govde ?? '{}') as Record<string, unknown>;
+const sentSections = (w: Write | undefined) => body(w)['sections'] as readonly SentSection[];
+const card = (page: Page, kind: string) => page.locator(`[data-section="${kind}"]`);
+const save = (page: Page) => page.getByRole('button', { name: 'Tasarımı kaydet' }).click();
+
+test.beforeEach(async ({ page }) => {
+  await logIn(page, ADMIN_BEN);
+});
+
+async function open(page: Page) {
+  await page.goto('/app/site-design');
+  await expect(page.getByRole('heading', { level: 1, name: 'Site Tasarımı' })).toBeVisible();
+  await expect(card(page, 'Welcome')).toBeVisible();
+}
+
+test('site design: palette follows the theme; previews carry theme, palette and colour; look is saved', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const writes = await siteDesignEndpoints(page);
+  await open(page);
+  const themes = page.getByRole('radiogroup', { name: 'Tema' });
+  const sets = page.getByRole('radiogroup', { name: 'Renk seti' });
+  await expect(themes.getByRole('radio', { name: /^Anahtar:/ })).toBeChecked();
+  await expect(sets.getByRole('radio', { name: /^Zümrüt ve kehribar/ })).toBeChecked();
+  await expect(page.getByRole('textbox', { name: 'Kendi ana rengim' })).toHaveValue('#0b5d6b');
+
+  const perTheme = page.getByRole('link', { name: 'Paket temasını önizle' });
+  await expect(perTheme).toHaveAttribute('href', '//ornek.site.test/?tema=paket&renk=%230b5d6b');
+  await expect(perTheme).toHaveAttribute('target', '_blank');
+  await expect(perTheme).toHaveAttribute('rel', 'noopener noreferrer');
+
+  await themes.getByRole('radio', { name: /^Kıyas:/ }).check();
+  await expect(sets.getByRole('radio')).toHaveCount(2);
+  await sets.getByRole('radio', { name: /^Turkuaz ve turuncu/ }).check();
+  const current = page.getByRole('link', { name: 'Seçili görünümü önizle' });
+  await expect(current).toHaveAttribute(
+    'href',
+    '//ornek.site.test/?tema=kiyas&palet=turkuaz&renk=%230b5d6b',
+  );
+
+  await themes.getByRole('radio', { name: /^Paket:/ }).check();
+  await expect(sets.getByRole('radio', { name: /^Koyu kiremit/ })).toBeChecked();
+  await sets.getByRole('radio', { name: /^Zeytin/ }).check();
+  await page.getByRole('button', { name: 'Temizle' }).click();
+  await expect(current).toHaveAttribute('href', '//ornek.site.test/?tema=paket&palet=zeytin');
+
+  await save(page);
+  await expect.poll(() => writes.length).toBe(1);
+  expect(body(writes[0])).toMatchObject({
+    siteTemasi: 'paket',
+    sitePaleti: 'zeytin',
+    siteVurguRengi: null,
+    surum: 'd1',
+  });
+  expect(errors).toEqual([]);
+});
+
+test('site design: texts, order and visibility go into one save; welcome area stays fixed; axe in both themes', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const writes = await siteDesignEndpoints(page);
+  await open(page);
+  const welcome = card(page, 'Welcome');
+  const title = welcome.getByRole('textbox', { name: 'Başlık' });
+  await expect(title).toHaveAttribute('placeholder', 'İzmir araç kiralama');
+  await expect(welcome.getByRole('checkbox')).toHaveCount(0);
+  await expect(welcome.getByRole('button', { name: /taşı$/ })).toHaveCount(0);
+  await title.fill('Kıyı Rent');
+
+  await expect(page.getByRole('button', { name: 'Duyuru bölümünü yukarı taşı' })).toBeDisabled();
+  const up = page.getByRole('button', { name: 'Araçlar bölümünü yukarı taşı' });
+  await up.click();
+  // At the top the pressed button is disabled: the focus moves to its neighbour instead of getting lost.
+  await expect(up).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Araçlar bölümünü aşağı taşı' })).toBeFocused();
+  await expect(page.getByText('Araçlar bölümü 2. sırada.')).toBeAttached();
+
+  await page.getByRole('checkbox', { name: 'Google yorumları: Sitede göster' }).uncheck();
+  await expect(card(page, 'About').getByRole('textbox', { name: 'Metin' })).toBeHidden();
+  await card(page, 'About').getByText('Başlık ve metin').click();
+  await card(page, 'About').getByRole('textbox', { name: 'Metin' }).fill('2009 yılından beri.');
+
+  expect(await seriousViolations(page)).toEqual([]);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  expect(await seriousViolations(page)).toEqual([]);
+
+  await save(page);
+  await expect.poll(() => writes.length).toBe(1);
+  const sent = sentSections(writes[0]);
+  expect(sent.map((s) => s.kind)).toEqual([
+    'Welcome',
+    'Fleet',
+    'Announcement',
+    'HowItWorks',
+    'Terms',
+    'About',
+    'Reviews',
+    'Branches',
+    'Blog',
+    'Faq',
+    'Contact',
+  ]);
+  expect(sent[0]).toEqual({ kind: 'Welcome', visible: true, title: 'Kıyı Rent', text: null });
+  expect(sent[5]?.text).toBe('2009 yılından beri.');
+  expect(sent.filter((s) => !s.visible).map((s) => s.kind)).toEqual(['Reviews']);
+  expect(errors).toEqual([]);
+});
+
+test('site design: a rejected section text opens its closed card and keeps the form', async ({
+  page,
+}) => {
+  collectErrors(page, NETWORK_ERROR);
+  const message = 'Metin en fazla 4000 karakter olabilir.';
+  await siteDesignEndpoints(page, {
+    put: (r) =>
+      problem(r, 400, 'dogrulama', 'Doğrulama hatası.', {
+        errors: { 'sections.Faq.text': [message] },
+      }),
+  });
+  await open(page);
+  await card(page, 'Welcome').getByRole('textbox', { name: 'Başlık' }).fill('Kıyı Rent');
+  await save(page);
+  await expect(card(page, 'Faq').getByText(message)).toBeVisible();
+  await expect(card(page, 'Faq').getByRole('textbox', { name: 'Metin' })).toBeFocused();
+  await expect(card(page, 'Welcome').getByRole('textbox', { name: 'Başlık' })).toHaveValue(
+    'Kıyı Rent',
+  );
+});
+
+test('site design: a conflict keeps the typed text, takes over the rest and saves with the new version', async ({
+  page,
+}) => {
+  collectErrors(page, [...NETWORK_ERROR, /409/]);
+  const base = siteDesign();
+  let current: ReturnType<typeof siteDesign> = base;
+  let n = 0;
+  const writes = await siteDesignEndpoints(page, {
+    current: () => current,
+    put: (r) => {
+      if (++n === 1) {
+        current = siteDesign({
+          surum: 'd2',
+          siteTemasi: 'kiyas',
+          sections: base.sections.map((s) =>
+            s.kind === 'Welcome'
+              ? { ...s, title: 'Başka oturumun başlığı', text: 'Yeni alt başlık' }
+              : s,
+          ),
+        });
+        return problem(r, 409, 'cakisma', 'Kayıt siz düzenlerken değişti.');
+      }
+      return r.fulfill({ json: current });
+    },
+  });
+  await open(page);
+  const welcome = card(page, 'Welcome');
+  await welcome.getByRole('textbox', { name: 'Başlık' }).fill('Benim başlığım');
+  await save(page);
+  await expect(welcome.getByText('Bu alan siz düzenlerken değişti')).toBeVisible();
+  await expect(welcome.getByRole('textbox', { name: 'Başlık' })).toHaveValue('Benim başlığım');
+  await expect(welcome.getByRole('textbox', { name: 'Metin' })).toHaveValue('Yeni alt başlık');
+  await expect(
+    page.getByRole('radiogroup', { name: 'Tema' }).getByRole('radio', { name: /^Kıyas:/ }),
+  ).toBeChecked();
+
+  await save(page);
+  await expect.poll(() => writes.length).toBe(2);
+  expect(body(writes[1])).toMatchObject({ siteTemasi: 'kiyas', surum: 'd2' });
+  expect(sentSections(writes[1])[0]).toEqual({
+    kind: 'Welcome',
+    visible: true,
+    title: 'Benim başlığım',
+    text: 'Yeni alt başlık',
+  });
+});
+
+test('site design: an image is stored at once, removed only after confirmation, and does not touch the form', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const writes = await siteDesignEndpoints(page);
+  await open(page);
+  const welcome = card(page, 'Welcome');
+  await welcome.getByRole('textbox', { name: 'Başlık' }).fill('Kıyı Rent');
+  await welcome.getByRole('button', { name: 'Görseli yükle' }).click();
+  await expect(welcome.getByText('Görsel dosyası seçilmedi.')).toBeVisible();
+  expect(writes).toHaveLength(0);
+
+  await welcome
+    .getByLabel(/^Karşılama alanı görseli/)
+    .setInputFiles({
+      name: 'kapak.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(btoa('png'), 'base64'),
+    });
+  await welcome.getByRole('button', { name: 'Görseli yükle' }).click();
+  await expect(welcome.getByRole('img')).toHaveAttribute(
+    'src',
+    '/api/ui/v1/site-design/images/Welcome?v=101',
+  );
+  expect(writes[0]).toMatchObject({
+    method: 'POST',
+    path: '/api/ui/v1/site-design/images/Welcome',
+  });
+
+  await welcome.getByRole('button', { name: 'Görseli kaldır' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await dialog.getByRole('button', { name: 'Vazgeç' }).click();
+  expect(writes).toHaveLength(1);
+  await welcome.getByRole('button', { name: 'Görseli kaldır' }).click();
+  await dialog.getByRole('button', { name: 'Görseli kaldır' }).click();
+  await expect(welcome.getByText('Görsel yüklü değil.')).toBeVisible();
+  expect(writes[1]?.method).toBe('DELETE');
+  await expect(welcome.getByRole('textbox', { name: 'Başlık' })).toHaveValue('Kıyı Rent');
+  expect(errors).toEqual([]);
+});
+
+test('site design: a company without the website module sees the reason and no request goes out', async ({
+  page,
+}) => {
+  await logIn(page, { ...ADMIN_BEN, moduller: { webSitesi: false } });
+  let calls = 0;
+  await page.route('**/api/ui/v1/site-design**', (r) => {
+    calls++;
+    return r.fulfill({ status: 404 });
+  });
+  await page.goto('/app/site-design');
+  await expect(page.getByText('Web sitesi modülü bu firmada açık değil.')).toBeVisible();
+  expect(calls).toBe(0);
+});

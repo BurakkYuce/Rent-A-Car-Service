@@ -63,71 +63,6 @@ export const settings = (extra: Record<string, unknown> = {}) => ({
   renkAlacakli: null,
   renkRezAtananPlaka: null,
   renkKiralanmayan: null,
-  siteVurguRengi: '#0b5d6b',
-  siteTemasi: null,
-  sitePaleti: null,
-  sitePaletSecenekleri: [
-    {
-      tema: 'anahtar',
-      paletler: [
-        {
-          anahtar: 'zumrut',
-          ad: 'Zümrüt ve kehribar',
-          zemin: '#fbf8f3',
-          murekkep: '#1e2329',
-          ana: '#0f6e5a',
-          vurgu: '#f2b33d',
-          geceZemin: '#111614',
-        },
-      ],
-    },
-    {
-      tema: 'kiyas',
-      paletler: [
-        {
-          anahtar: 'mavi',
-          ad: 'Kobalt mavi',
-          zemin: '#f4f6f8',
-          murekkep: '#14171c',
-          ana: '#1d4ed8',
-          vurgu: '#fbbf24',
-          geceZemin: '#0d1117',
-        },
-        {
-          anahtar: 'turkuaz',
-          ad: 'Turkuaz ve turuncu',
-          zemin: '#f2f6f6',
-          murekkep: '#10201f',
-          ana: '#0f766e',
-          vurgu: '#f59e0b',
-          geceZemin: '#0b1414',
-        },
-      ],
-    },
-    {
-      tema: 'paket',
-      paletler: [
-        {
-          anahtar: 'kiremit',
-          ad: 'Koyu kiremit',
-          zemin: '#f3f2ee',
-          murekkep: '#111316',
-          ana: '#8c2f1b',
-          vurgu: null,
-          geceZemin: '#121314',
-        },
-        {
-          anahtar: 'zeytin',
-          ad: 'Zeytin',
-          zemin: '#f2f2ec',
-          murekkep: '#14160f',
-          ana: '#4a5a23',
-          vurgu: null,
-          geceZemin: '#11120e',
-        },
-      ],
-    },
-  ],
   donemselFaturalamaJob: false,
   donemselOtomatikTahsilat: false,
   minKiraGun: null,
@@ -249,3 +184,135 @@ export async function usersEndpoints(page: Page): Promise<Write[]> {
   );
   return writes;
 }
+
+const siteSection = (kind: string, extra: Record<string, unknown> = {}) => ({
+  kind,
+  visible: true,
+  title: null,
+  text: null,
+  defaultTitle: null,
+  defaultText: null,
+  maxText: 4000,
+  allowsImage: false,
+  imageVersion: null,
+  ...extra,
+});
+
+export const siteDesign = (extra: Record<string, unknown> = {}) => ({
+  siteVurguRengi: '#0b5d6b',
+  siteTemasi: null,
+  sitePaleti: null,
+  sitePaletSecenekleri: [
+    {
+      tema: 'anahtar',
+      paletler: [
+        {
+          anahtar: 'zumrut',
+          ad: 'Zümrüt ve kehribar',
+          zemin: '#fbf8f3',
+          murekkep: '#1e2329',
+          ana: '#0f6e5a',
+          vurgu: '#f2b33d',
+          geceZemin: '#111614',
+        },
+      ],
+    },
+    {
+      tema: 'kiyas',
+      paletler: [
+        {
+          anahtar: 'mavi',
+          ad: 'Kobalt mavi',
+          zemin: '#f4f6f8',
+          murekkep: '#14171c',
+          ana: '#1d4ed8',
+          vurgu: '#fbbf24',
+          geceZemin: '#0d1117',
+        },
+        {
+          anahtar: 'turkuaz',
+          ad: 'Turkuaz ve turuncu',
+          zemin: '#f2f6f6',
+          murekkep: '#10201f',
+          ana: '#0f766e',
+          vurgu: '#f59e0b',
+          geceZemin: '#0b1414',
+        },
+      ],
+    },
+    {
+      tema: 'paket',
+      paletler: [
+        {
+          anahtar: 'kiremit',
+          ad: 'Koyu kiremit',
+          zemin: '#f3f2ee',
+          murekkep: '#111316',
+          ana: '#8c2f1b',
+          vurgu: null,
+          geceZemin: '#121314',
+        },
+        {
+          anahtar: 'zeytin',
+          ad: 'Zeytin',
+          zemin: '#f2f2ec',
+          murekkep: '#14160f',
+          ana: '#4a5a23',
+          vurgu: null,
+          geceZemin: '#11120e',
+        },
+      ],
+    },
+  ],
+  sections: [
+    siteSection('Welcome', {
+      maxText: 300,
+      allowsImage: true,
+      defaultTitle: 'İzmir araç kiralama',
+    }),
+    siteSection('Announcement'),
+    siteSection('Fleet', { defaultTitle: 'Araçlarımız' }),
+    siteSection('HowItWorks', { defaultTitle: 'Nasıl çalışır' }),
+    siteSection('Terms', { defaultTitle: 'Kiralamadan önce' }),
+    siteSection('About', { allowsImage: true, defaultTitle: 'Hakkımızda' }),
+    siteSection('Reviews'),
+    siteSection('Branches', { defaultTitle: 'Şubelerimiz' }),
+    siteSection('Blog', { defaultTitle: 'Blog' }),
+    siteSection('Faq', { defaultTitle: 'Sık sorulan sorular' }),
+    siteSection('Contact'),
+  ],
+  webSitesiAdresi: 'ornek.site.test',
+  surum: 'd1',
+  ...extra,
+});
+
+/** `/site-design` GET, PUT and the image endpoints; without `put` a write is recorded and the current design returned. */
+export async function siteDesignEndpoints(
+  page: Page,
+  opts: { current?: () => unknown; put?: Handler } = {},
+): Promise<Write[]> {
+  const writes: Write[] = [];
+  await page.route(
+    (u) => u.pathname.startsWith('/api/ui/v1/site-design'),
+    async (r) => {
+      const req = r.request();
+      const image = new URL(req.url()).pathname.includes('/images/');
+      if (req.method() === 'GET') {
+        return image
+          ? r.fulfill({ contentType: 'image/svg+xml', body: SITE_IMAGE })
+          : r.fulfill({ json: opts.current?.() ?? siteDesign() });
+      }
+      const w = record(r);
+      writes.push(w);
+      if (image) {
+        return req.method() === 'POST'
+          ? r.fulfill({ json: { imageVersion: '101' } })
+          : r.fulfill({ status: 204 });
+      }
+      return opts.put ? opts.put(r, w) : r.fulfill({ json: opts.current?.() ?? siteDesign() });
+    },
+  );
+  return writes;
+}
+
+const SITE_IMAGE = '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"/>';

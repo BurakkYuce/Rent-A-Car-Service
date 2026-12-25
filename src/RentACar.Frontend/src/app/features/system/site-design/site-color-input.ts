@@ -3,7 +3,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import { BaseControl, controlProviders } from '@shared/form/controls/base-control';
 
-import { isHexColor } from './settings-model';
+import { isHexColor } from './site-design-model';
 
 /**
  * "Kendi ana rengim": yerel renk seçici (`<input type="color">`) + `#rrggbb` metin alanı, ikisi aynı değeri
@@ -51,7 +51,7 @@ import { isHexColor } from './settings-model';
         type="color"
         [value]="pickerValue()"
         [disabled]="pasif()"
-        [attr.aria-label]="'sistem.ayarlar.renk.secici' | transloco"
+        [attr.aria-label]="'sistem.siteDesign.color.picker' | transloco"
         (input)="picked($event)"
         (blur)="touch()"
       />
@@ -77,7 +77,7 @@ import { isHexColor } from './settings-model';
         [disabled]="pasif() || deger() === null"
         (click)="clear()"
       >
-        {{ 'sistem.ayarlar.renk.temizle' | transloco }}
+        {{ 'sistem.siteDesign.color.clear' | transloco }}
       </button>
     </div>
   `,

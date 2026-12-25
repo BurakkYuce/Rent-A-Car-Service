@@ -49,6 +49,7 @@ kalıcı kararlar için `docs/KARARLAR.md`, son durum için `docs/roadmap/DEVIR.
 | Bir ekranın SPA kodu | `Frontend/src/app/features/<modül>/`, rota `pages.ts`, çeviri `src/i18n/bloklar/<blok>.json` |
 | SPA çekirdeği (API istemcisi, form, oturum) | `Frontend/src/app/core/`, `src/app/shared/` |
 | Eski Blazor adresi nereye gidiyor | `Web/Spa/Cutover.cs`, `SpaHosting.cs` |
+| Firma sitesi içeriği (karşılama, bölümler, görseller) | `Application/SiteDesign/`, uç `Web/Api/SystemAdmin/WebsiteApi.Design.cs`, ekran `/app/site-design` (`features/system/site-design/`) |
 | Firma sitesi teması, paleti, önizleme | `PublicSite/Components/Themes/README.md` (sözleşme), `PublicSite/SitePaletteCss.cs`, `SitePreview.cs` |
 | Firma sitesi alan adı, sertifika | `PublicSite` doğrulama ucu `/dogrulama/ask`, `deploy/Caddyfile.ornek` |
 | Platform (süper admin) konsolu | `Web/Api/Platform/`, `Frontend/src/app/features/platform/` |

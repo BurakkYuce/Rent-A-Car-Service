@@ -6,7 +6,7 @@ import { permissionGuard } from '@core/session/session-guard';
 
 /**
  * F11.2b sistem ve web sitesi ekranları (Blazor rotalarıyla aynı yollar). İzin kapıları uçlarla birebir:
- * - ManageUsers: kullanıcılar, ekran yetkileri, firma ayarları, mesaj şablonları, denetim;
+ * - ManageUsers: kullanıcılar, ekran yetkileri, firma ayarları, site tasarımı, mesaj şablonları, denetim;
  * - OperationsWrite: ofisler, ilanlar (+ web sitesi modülü, sayfada), site içeriği, blog, gelen talepler;
  * - yalnız oturum: bildirimler, genel arama, kendi parolası.
  */
@@ -85,6 +85,13 @@ export const SYSTEM_ROUTES: Routes = withTranslationBlock('sistem', [
     title: 'İlan Özellikleri — RentACar',
     canMatch: [permissionGuard('OperationsWrite')],
     loadComponent: () => import('./website/listing-features').then((m) => m.ListingFeatures),
+    canDeactivate: [unsavedChangesGuard],
+  },
+  {
+    path: 'site-design',
+    title: 'Site Tasarımı — RentACar',
+    canMatch: [permissionGuard('ManageUsers')],
+    loadComponent: () => import('./site-design/site-design-page').then((m) => m.SiteDesignPage),
     canDeactivate: [unsavedChangesGuard],
   },
   {

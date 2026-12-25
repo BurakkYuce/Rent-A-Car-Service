@@ -9,7 +9,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -29,7 +29,6 @@ import { TextInput } from '@shared/form/controls/text-input';
 import { Checkbox } from '@shared/form/controls/checkbox';
 import { NumberInput } from '@shared/form/controls/number-input';
 import { Selection } from '@shared/form/controls/selection';
-import { RadioGroup } from '@shared/form/controls/radio-group';
 import type { SecenekOgesi } from '@shared/form/controls/option';
 
 import { PageBand } from '../../../shell/page-band/page-band';
@@ -41,23 +40,16 @@ import {
   SECRET_CLEAR_FLAGS,
   SECRET_FLAGS,
   SETTINGS_FIELDS,
-  SITE_THEMES,
   SMTP_PORTS,
   type SecretField,
   type SettingsDto,
-  type SiteTheme,
   integratorOptions,
-  paletteAfterThemeChange,
-  palettesFor,
   secretsToClear,
   settingsBody,
   settingsFormValue,
   settingsServerValues,
-  themePreviewUrl,
 } from './settings-model';
 import { SettingsActions } from './settings-actions';
-import { SiteColorInput } from './site-color-input';
-import { SitePalettePicker } from './site-palette-picker';
 
 const ROOT = '/api/ui/v1/ayarlar' as const;
 type VehicleGroupPage = Schema<'SayfaOfVehicleGroupDto'>;
@@ -96,7 +88,6 @@ const MAX_LENGTH: Readonly<Partial<Record<string, number>>> = {
   eArsivSeriKodu: 3,
   whatsAppNumarasi: 32,
   ...Object.fromEntries(COLOR_FIELDS.map((c) => [c, 7])),
-  siteVurguRengi: 7,
   siteDepozitoAciklama: 256,
   siteSigortaOzeti: 512,
   siteIptalKosulu: 256,
@@ -122,10 +113,7 @@ const MAX_LENGTH: Readonly<Partial<Record<string, number>>> = {
     Checkbox,
     NumberInput,
     Selection,
-    RadioGroup,
     SettingsActions,
-    SitePalettePicker,
-    SiteColorInput,
   ],
   styleUrl: '../system.scss',
   templateUrl: './settings-page.html',
@@ -159,53 +147,6 @@ export class SettingsPage {
   protected readonly dto = signal<SettingsDto | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly submit = formSubmission();
-
-  /** Site teması radyo kartları: ad + bir cümle açıklama (etiket tek metin). */
-  protected readonly themeKeys = SITE_THEMES;
-  protected readonly themeOptions: readonly SecenekOgesi<string>[] = SITE_THEMES.map((k) => ({
-    deger: k,
-    etiket: `${this.themeName(k)}: ${this.t(`sistem.ayarlar.tema.${k}.aciklama`)}`,
-  }));
-
-  protected themeName(key: SiteTheme): string {
-    return this.t(`sistem.ayarlar.tema.${key}.ad`);
-  }
-
-  /** Formun canlı değeri (kaydedilmemiş seçim dahil): palet listesi ve önizleme bağlantıları bundan türer. */
-  private readonly formValue = toSignal(this.form.valueChanges, {
-    initialValue: this.form.getRawValue(),
-  });
-  private readonly selectedTheme = computed(() => {
-    const theme = this.formValue()['siteTemasi'];
-    return typeof theme === 'string' && theme !== '' ? theme : SITE_THEMES[0];
-  });
-
-  /** Seçili temanın palet setleri (ilk = varsayılan); tema değişince liste değişir. */
-  protected readonly palettes = computed(() => palettesFor(this.dto(), this.selectedTheme()));
-
-  /** Özel ana renk yokken renk seçicinin gösterdiği renk: seçili setin (yoksa varsayılan setin) ana rengi. */
-  protected readonly paletteDefaultColor = computed(() => {
-    const list = this.palettes();
-    const key = this.formValue()['sitePaleti'];
-    return (list.find((p) => p.anahtar === key) ?? list[0])?.ana ?? null;
-  });
-
-  /** "Seçili görünümü önizle": formdaki tema + palet + kendi ana renk (kaydetmeden). */
-  protected currentPreviewUrl(host: string): string {
-    const v = this.formValue();
-    const palette = v['sitePaleti'];
-    return themePreviewUrl(
-      host,
-      this.selectedTheme(),
-      typeof palette === 'string' ? palette : null,
-      v['siteVurguRengi'],
-    );
-  }
-
-  /** Tema önizlemesi: o tema + (geçerliyse) kendi ana renk; palet temaya özgü olduğundan taşınmaz. */
-  protected previewUrl(host: string, key: SiteTheme): string {
-    return themePreviewUrl(host, key, null, this.formValue()['siteVurguRengi']);
-  }
 
   protected readonly priceTypes: readonly SecenekOgesi<string>[] = PRICE_TYPES.map((p) => ({
     deger: p,
@@ -242,18 +183,6 @@ export class SettingsPage {
 
   constructor() {
     pageLeaveGuard(() => this.hasUnsavedChanges());
-    // Tema değişince yeni temaya ait olmayan palet seçimi temizlenir (null = temanın varsayılan seti); aksi halde
-    // sunucu kaydı 400 errors.sitePaleti ile reddederdi.
-    this.form.controls['siteTemasi'].valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((theme) => {
-        const control = this.form.controls['sitePaleti'];
-        const next = paletteAfterThemeChange(
-          control.value,
-          palettesFor(this.dto(), typeof theme === 'string' ? theme : null),
-        );
-        if (next !== control.value) control.setValue(next);
-      });
     this.load();
     this.api
       .get<VehicleGroupPage>('/api/ui/v1/arac-gruplari', {
