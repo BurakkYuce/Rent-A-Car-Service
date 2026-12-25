@@ -11,6 +11,7 @@
         @if (Model.MetaLine is { Length: > 0 } meta) { <p>@meta</p> }
         <div class="sl-quick">
             <p class="sl-price"><span class="sl-amount">@PriceText.Tl(Model.Listing.GunlukFiyat)</span> / gün <span class="sl-vat">@Model.VatText</span></p>
+            <StayTotal Stay="Model.Stay" />
             <div class="sl-action-pair">
                 <a class="btn btn-brand" href="@Model.QuoteUrl">Rezervasyon talebi</a>
                 @if (Model.WhatsAppLink is not null)
@@ -65,6 +66,7 @@
                 }
             </tbody>
         </table>
+        <StayTotal Stay="Model.Stay" />
         <div class="panel-eylem">
             <a class="btn btn-brand btn-genis" href="@Model.QuoteUrl">Rezervasyon talebi</a>
             @if (Model.WhatsAppLink is not null)
@@ -72,7 +74,7 @@
                 <a class="btn btn-cizgi btn-genis" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
             }
         </div>
-        <SearchForm Action="/musaitlik" Listing="@Model.Listing.Slug" Branches="Model.BranchNames"
+        <SearchForm Action="/musaitlik" Stay="Model.Search" Listing="@Model.Listing.Slug" Branches="Model.BranchNames"
                     ButtonText="Tarihlerime göre fiyatı gör" AriaLabel="Bu araç için tarih seç" />
     </aside>
 

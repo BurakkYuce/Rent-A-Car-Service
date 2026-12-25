@@ -24,8 +24,9 @@ public static class PublicBookingRequestEndpoints
             if (!await antiforgery.IsRequestValidAsync(req.HttpContext))
                 return Results.Redirect("/rezervasyon-talebi?hata=" + BookingRequestException.Generic);
             var f = req.Form;
+            string Retry(string code) => QuoteLink.Retry(code, f["ilan"], f["bas"], f["bit"], f["sube"], f["basSaat"], f["bitSaat"]);
             if (SiteDate.IsMalformedTime(f["basSaat"].ToString()) || SiteDate.IsMalformedTime(f["bitSaat"].ToString()))
-                return Results.Redirect("/rezervasyon-talebi?hata=" + BookingRequestException.InvalidTime);
+                return Results.Redirect(Retry(BookingRequestException.InvalidTime));
             var (start, end) = (ParseDate(f["bas"].ToString()), ParseDate(f["bit"].ToString()));
             // Saat yalnız İKİ tarih ve İKİ saat de geçerliyse kullanılır (/musaitlik ile aynı kural): İstanbul gün+saati
             // → UTC (Npgsql timestamptz yalnız UTC yazar). Biri bile BOŞSA ESKİ davranış: günün UTC gece yarısı
@@ -66,8 +67,7 @@ public static class PublicBookingRequestEndpoints
             catch (ValidationException ex)
             {
                 // Adrese yalnız KOD (serbest metin içerik sahteciliğine açık); sayfa metni koddan basar.
-                return Results.Redirect("/rezervasyon-talebi?hata="
-                    + (ex is BookingRequestException known ? known.Code : BookingRequestException.Generic));
+                return Results.Redirect(Retry(ex is BookingRequestException known ? known.Code : BookingRequestException.Generic));
             }
         }).RequireRateLimiting("booking-request");
 

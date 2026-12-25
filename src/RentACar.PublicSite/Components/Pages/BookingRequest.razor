@@ -13,12 +13,12 @@
    durur — ziyaretçi neyi istediğini görerek doldurur. Tarayıcı otomatik doldurma ipuçları
    (autocomplete/inputmode) mobilde yazmayı kısaltır. Zorunlu alanlar yazıyla da belirtilir. *@
 
-<PageTitle>Teklif İste — @(_branding?.BrandName ?? "RentPro")</PageTitle>
+<PageTitle>Rezervasyon Talebi — @(_branding?.BrandName ?? "RentPro")</PageTitle>
 
 <Breadcrumbs Items="Crumbs" />
 
 <div class="wrap sayfa-ust">
-    <h1>@(IsCorporate ? "Kurumsal teklif" : "Teklif isteyin")</h1>
+    <h1>@(IsCorporate ? "Kurumsal teklif" : "Rezervasyon talebi")</h1>
     <p class="giris">Bilgilerinizi bırakın, en kısa sürede size dönelim. Bu form bir rezervasyon oluşturmaz;
         ekibimiz size ulaşıp uygunluğu ve fiyatı teyit eder.</p>
 </div>
@@ -34,10 +34,10 @@
             <legend>Tarihler</legend>
             <div class="iki-sutun">
                 <label class="alan"><span>Alış tarihi <span class="zorunlu">(zorunlu)</span></span>
-                    <input name="bas" type="date" value="@Start" min="@Today" required />
+                    <input name="bas" type="date" value="@_dates.Start" min="@Today" required />
                 </label>
                 <label class="alan"><span>İade tarihi <span class="zorunlu">(zorunlu)</span></span>
-                    <input name="bit" type="date" value="@End" min="@Today" required />
+                    <input name="bit" type="date" value="@_dates.End" min="@Today" required />
                 </label>
             </div>
             <div class="iki-sutun">
@@ -83,6 +83,7 @@
         @if (_listing is not null)
         {
             <input type="hidden" name="ilanId" value="@_listing.ListingId" />
+            <input type="hidden" name="ilan" value="@_listing.Slug" />
         }
 
         @* HONEYPOT: CSS ile gizli; gerçek kullanıcı görmez/doldurmaz, bot doldurursa istek sessizce yutulur. *@
@@ -90,7 +91,7 @@
             <label>Web sitesi<input name="website" tabindex="-1" autocomplete="off" /></label>
         </div>
 
-        <button type="submit" class="btn btn-brand btn-genis">Teklif iste</button>
+        <button type="submit" class="btn btn-brand btn-genis">Talebi gönder</button>
     </form>
 
     @if (_listing is not null)
@@ -103,12 +104,13 @@
             <div class="ozet-kart-ic">
                 <p class="muted small">Seçtiğiniz araç</p>
                 <h2 id="ozet-baslik">@_listing.Baslik</h2>
+                <StayTotal Stay="_stay" />
                 <p class="fis-toplam">
                     <span class="tutar">@PriceText.Tl(_listing.GunlukFiyat)</span><span class="birim">/ gün</span>
                     <span class="kdv">@(_listing.KdvDahil ? "KDV dahil" : "KDV hariç")</span>
                 </p>
                 <p class="muted small">Fiyat ilandan okunur ve talebiniz onaylanırsa sözleşmeye aynen geçer.</p>
-                <a href="@($"/araclar/{_listing.Slug}")">Araç ayrıntıları</a>
+                <a href="@QuoteLink.Detail(_listing.Slug, Start, End, Branch, StartTime, EndTime)">Araç ayrıntıları</a>
             </div>
         </aside>
     }
@@ -116,7 +118,7 @@
 
 @code {
     private static readonly IReadOnlyList<Breadcrumbs.Item> Crumbs =
-        [new("Ana sayfa", "/"), new("Teklif iste", "/rezervasyon-talebi")];
+        [new("Ana sayfa", "/"), new("Rezervasyon talebi", "/rezervasyon-talebi")];
 
     /// <summary>PR-14: aramadan gelen ilan adresi (slug).</summary>
     [SupplyParameterFromQuery(Name = "ilan")] public string? Listing { get; set; }
@@ -140,14 +142,20 @@
     private IReadOnlyList<string> _branches = [];
     private FleetShowcaseDetail? _listing; // PR-14: slug'dan çözülen ilan (yayında değilse null)
 
+    private StayPrice? _stay;
+    /// <summary>Never empty: without chosen days the same default as every search form (tomorrow, three days).</summary>
+    private (string Start, string End) _dates;
+
     private static string Today => SiteDate.TodayIso;
 
     private static string FormTime(string? value) => SiteDate.ParseTime(value) is null ? SiteDate.DefaultTime : value!;
 
     protected override async Task OnInitializedAsync()
     {
+        _dates = SiteDate.FormDates(Start, End, DateTimeOffset.UtcNow);
         _branding = await Showcase.GetBrandingAsync();
         _branches = (await BranchSvc.ListActiveAsync()).Select(s => s.Ad).ToList();
         if (!string.IsNullOrWhiteSpace(Listing)) _listing = await Showcase.GetListingDetailAsync(Listing);
+        if (_listing is not null) _stay = StayPrice.For(_listing, Start, End, StartTime, EndTime);
     }
 }

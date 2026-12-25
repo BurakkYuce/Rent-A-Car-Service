@@ -327,7 +327,7 @@ public sealed partial class PublicSiteThemeContractTests
             var visible = WebUtility.HtmlDecode(ScriptBlock().Replace(html, ""));
             Assert.True(Regex.Matches(html, @"<h1[\s>]").Count == 1, $"{key} {path}: tek h1 değil"); // Hero / DetailHero / sayfa
             if (path is "/" or "/musaitlik" || path == dated)
-                Assert.Contains($"href=\"/araclar/{slug}\"", html); // Home/Fleet ilanı basıldı
+                Assert.Matches($"href=\"/araclar/{slug}[\"?]", html); // Home/Fleet ilanı basıldı
             if (path == dated)
                 Assert.Contains("role=\"status\"", html);            // arama sonucu duyurulur (FleetSummary.Live)
             if (path == "/")

@@ -19,13 +19,26 @@
 
 <div class="wrap sayfa-ust">
     <h1>Müsait araçlar ve fiyatlar</h1>
-    <p class="giris">Alış ve iade tarihini girin; o aralıkta boşta olan araçları ve gün sayısına göre toplam
-        fiyatı gösterelim. Tarih girmeden de tüm filoya göz atabilirsiniz.</p>
+    @if (!Found)
+    {
+        <p class="giris">Alış ve iade tarihini girin; o aralıkta boşta olan araçları ve gün sayısına göre toplam
+            fiyatı gösterelim. Tarih girmeden de tüm filoya göz atabilirsiniz.</p>
+    }
 
     @* PR-19: form ORTAK bileşen (T4) — Hero ile aynı alan adları/doğrulama. GET-querystring: JS yok,
        paylaşılabilir/geri-tuşuna dost URL. `ilan` taşınır: ilan detayından gelindiyse o araç öne alınır. *@
-    <SearchForm Inline="true" Start="@Start" End="@End" StartTime="@StartTime" EndTime="@EndTime" Branch="@Branch" Listing="@Listing"
-                Branches="_branches" ButtonText="Ara" />
+    @if (Found)
+    {
+        @* The cars come first: the answered search shrinks to one line and opens on a tap. *@
+        <details class="search-again">
+            <summary><span>@StayText</span> <span class="search-again-change">Değiştir</span></summary>
+            <SearchForm Inline="true" Stay="Query" Listing="@Listing" Branches="_branches" ButtonText="Ara" />
+        </details>
+    }
+    else
+    {
+        <SearchForm Inline="true" Stay="Query" Listing="@Listing" Branches="_branches" ButtonText="Ara" />
+    }
 
     @if (!string.IsNullOrEmpty(_error))
     {
@@ -82,6 +95,22 @@
     /// <summary>Fleet slotunun modeli (sonuç ya da tarihsiz filo); null → liste alanı boş.</summary>
     private FleetModel? _list;
 
+    private StayQuery Query => new(Start, End, StartTime, EndTime, Branch);
+
+    /// <summary>The search found at least one free car (before the filter).</summary>
+    private bool Found => _searched && _results is { Count: > 0 };
+
+    /// <summary>"26 Ara 10:00 – 29 Ara 10:00, Alsancak Ofis"; without times only the days.</summary>
+    private string StayText
+    {
+        get
+        {
+            string At(DateTimeOffset? day, TimeOnly? time) => PriceText.ShortDate(day!.Value) + (time is { } t ? $" {t:HH\\:mm}" : "");
+            var range = $"{At(_start, _fromTime)} – {At(_end, _toTime)}";
+            return string.IsNullOrWhiteSpace(Branch) ? range : $"{range}, {_branches.FirstOrDefault(b => b == Branch) ?? "Tüm şubeler"}";
+        }
+    }
+
     private string RangeText => _start is { } s && _end is { } e
         ? $"{PriceText.ShortDate(s)} – {PriceText.ShortDate(e)}" : "";
 
@@ -105,6 +134,7 @@
             var all = _results.Select((r, i) => ListingCard.From(r, QuoteLink.Build(r.Slug, Start, End, Branch, r.GunlukFiyat, StartTime, EndTime),
                 r.Slug == Listing ? "Baktığınız araç" : null, i == 0) with
             {
+                DetailUrl = QuoteLink.Detail(r.Slug, Start, End, Branch, StartTime, EndTime),
                 WhatsAppLink = WhatsAppAsk.Link(_branding, r.Baslik, fromDay, toDay, _fromTime, _toTime),
             }).ToList();
             var (cards, filter) = ApplyFilter(all);

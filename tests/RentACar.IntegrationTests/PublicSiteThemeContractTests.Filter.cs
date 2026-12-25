@@ -100,8 +100,8 @@ public sealed partial class PublicSiteThemeContractTests
 
         var dated = $"/musaitlik?bas={Day(30)}&bit={Day(33)}";
         var filtered = WebUtility.HtmlDecode(await client.GetStringAsync(dated + "&vites=Otomatik"));
-        Assert.Contains($"href=\"/araclar/{automatic}\"", filtered);
-        Assert.DoesNotContain($"href=\"/araclar/{manual}\"", filtered);
+        Assert.Contains($"href=\"/araclar/{automatic}?bas={Day(30)}&bit={Day(33)}\"", filtered); // the car keeps the chosen days
+        Assert.DoesNotContain($"/araclar/{manual}", filtered);
         Assert.Contains("1 araç müsait", filtered);
         Assert.Contains("₺5.400", filtered);                                              // 1.800 × 3
         Assert.Matches(@"name=""vites"" value=""Otomatik"" checked", filtered);

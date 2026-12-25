@@ -78,6 +78,7 @@
     [SupplyParameterFromQuery(Name = "bit")] public string? End { get; set; }
     [SupplyParameterFromQuery(Name = "basSaat")] public string? StartTime { get; set; }
     [SupplyParameterFromQuery(Name = "bitSaat")] public string? EndTime { get; set; }
+    [SupplyParameterFromQuery(Name = "sube")] public string? Branch { get; set; }
 
     private FleetShowcaseDetail? _detail;
     private FleetBranding? _branding;
@@ -90,8 +91,11 @@
         [new("Ana sayfa", "/"), new("Araçlar ve fiyatlar", "/musaitlik"), new(d.Baslik, $"/araclar/{d.Slug}")];
 
     private FleetModel SimilarFleet => new(
-        [.. _similar.Select(c => ListingCard.From(c, QuoteLink.Build(c.Slug, Start, End, null, c.GunlukFiyat, StartTime, EndTime)))],
+        [.. _similar.Select(c => ListingCard.From(c, QuoteLink.Build(c.Slug, Start, End, Branch, c.GunlukFiyat, StartTime, EndTime))
+            with { DetailUrl = QuoteLink.Detail(c.Slug, Start, End, Branch, StartTime, EndTime) })],
         FleetPlacement.Similar);
+
+    private static DateOnly? Day(DateTimeOffset? at) => at is { } t ? DateOnly.FromDateTime(t.Date) : null;
 
     private static string? MetaLine(FleetShowcaseDetail d)
     {
@@ -142,11 +146,15 @@
 
         if (await Showcase.GetCanonicalHostAsync() is { } host) _canonicalRoot = $"https://{host}";
         var branches = (await BranchSvc.ListActiveAsync()).Select(s => s.Ad).ToList();
-        var waLink = WhatsAppAsk.Link(_branding, _detail.Baslik);
+        var stay = StayPrice.For(_detail, Start, End, StartTime, EndTime);
+        var waLink = WhatsAppAsk.Link(_branding, _detail.Baslik, Day(stay?.Dates.Start), Day(stay?.Dates.End),
+            SiteDate.ParseTime(StartTime), SiteDate.ParseTime(EndTime));
 
         _hero = new DetailHeroModel(_detail, Rates(_detail),
-            QuoteLink.Build(_detail.Slug, Start, End, null, _detail.GunlukFiyat, StartTime, EndTime), branches)
+            QuoteLink.Build(_detail.Slug, Start, End, Branch, _detail.GunlukFiyat, StartTime, EndTime), branches)
         {
+            Stay = stay,
+            Search = new(Start, End, StartTime, EndTime, Branch),
             MetaLine = MetaLine(_detail),
             WhatsAppLink = waLink,
             Branding = _branding,

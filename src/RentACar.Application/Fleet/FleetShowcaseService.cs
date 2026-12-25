@@ -282,12 +282,22 @@ public sealed class FleetShowcaseService(
 
     /// <summary>Gün sayısına düşen GÜNLÜK eşdeğer fiyat. Toplam alanları /7 ve /30 ile günlüğe çevrilir.</summary>
     internal static decimal DailyEquivalent(WebIlan listing, int day)
+        => DailyEquivalent(listing.GunlukFiyat, listing.HaftalikToplam, listing.AylikToplam, day);
+
+    private static decimal DailyEquivalent(decimal daily, decimal? weekly, decimal? monthly, int day)
     {
-        if (day >= 30 && listing.AylikToplam is { } month && month > 0m) return R(month / 30m);
-        if (day >= 8 && listing.HaftalikToplam is { } week && week > 0m) return R(week / 7m);
+        if (day >= 30 && monthly is { } month && month > 0m) return R(month / 30m);
+        if (day >= 8 && weekly is { } week && week > 0m) return R(week / 7m);
         // Üst kademe girilmemişse bir alta düş (motorun `?? m.GunHaftalik` davranışıyla aynı).
-        if (day >= 30 && listing.HaftalikToplam is { } h2 && h2 > 0m) return R(h2 / 7m);
-        return listing.GunlukFiyat;
+        return daily;
+    }
+
+    /// <summary>Price of a stay on one listing: the same days, tier and rounding as the search result. Says nothing about
+    /// whether a car is free.</summary>
+    public static (int Days, decimal Total) PriceOfStay(FleetShowcaseDetail listing, DateTimeOffset from, DateTimeOffset to)
+    {
+        var days = BookingMath.ComputeDays(from, to);
+        return (days, R(DailyEquivalent(listing.GunlukFiyat, listing.HaftalikToplam, listing.AylikToplam, days) * days));
     }
 
     private static decimal R(decimal x) => Math.Round(x, 2, MidpointRounding.AwayFromZero);

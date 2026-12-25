@@ -22,6 +22,7 @@
                     }
                 </tbody>
             </table>
+            <StayTotal Stay="Model.Stay" />
             <div class="tb-detail-actions">
                 <a class="btn btn-brand" href="@Model.QuoteUrl">Rezervasyon talebi</a>
                 @if (Model.WhatsAppLink is not null)
@@ -66,7 +67,7 @@
 <div class="wrap">
     <section class="tb-dates" aria-labelledby="dates-title">
         <h2 id="dates-title">Tarihlerinize göre toplam fiyat</h2>
-        <SearchForm Action="/musaitlik" Listing="@Model.Listing.Slug" Branches="Model.BranchNames" Inline="true"
+        <SearchForm Action="/musaitlik" Stay="Model.Search" Listing="@Model.Listing.Slug" Branches="Model.BranchNames" Inline="true"
                     ButtonText="Fiyatı göster" AriaLabel="Bu araç için tarih seç" />
     </section>
     @if (SiteFactsText.Lines(Model.Branding?.Facts).Count > 0)

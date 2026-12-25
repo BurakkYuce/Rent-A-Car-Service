@@ -12,6 +12,22 @@ public sealed record SiteLink(string Href, string Label);
 /// <summary>Seçilen kiralama aralığı (Card slotunun isteğe bağlı <c>Dates</c> parametresi).</summary>
 public sealed record StayDates(DateTimeOffset Start, DateTimeOffset End, int Days);
 
+/// <summary>The stay as it stands in the address (<c>bas</c>, <c>bit</c>, <c>basSaat</c>, <c>bitSaat</c>, <c>sube</c>), unchecked.</summary>
+public sealed record StayQuery(string? Start, string? End, string? StartTime, string? EndTime, string? Branch);
+
+/// <summary>What the chosen days cost on ONE listing (listing page and request form); print it with <c>StayTotal</c>. It is a
+/// price, not a promise that a car is free (T1).</summary>
+public sealed record StayPrice(StayDates Dates, decimal Total)
+{
+    /// <summary>Null when the address carries no valid stay.</summary>
+    public static StayPrice? For(FleetShowcaseDetail listing, string? start, string? end, string? startTime, string? endTime)
+    {
+        if (SiteDate.Stay(start, end, startTime, endTime) is not { } stay) return null;
+        var (days, total) = FleetShowcaseService.PriceOfStay(listing, stay.Start, stay.End);
+        return total > 0m ? new(new(stay.Start, stay.End, days), total) : null;
+    }
+}
+
 /// <summary>
 /// Card slotunun <c>Card</c> parametresi — ilan kartının TEMADAN BAĞIMSIZ verisi. Sayfa kurar, tema yalnız basar.
 /// <see cref="Days"/>/<see cref="Total"/> null ise ziyaretçi tarih seçmemiştir: "müsait" DENMEZ, günlük fiyat
@@ -28,7 +44,8 @@ public sealed record ListingCard(
     /// <summary>İlk ekrandaki ilk kart: görsel tembel değil, yüksek öncelik (LCP).</summary>
     bool Priority = false)
 {
-    public string DetailUrl => $"/araclar/{Slug}";
+    /// <summary>Listing page; the search results add the chosen stay (<see cref="QuoteLink.Detail"/>).</summary>
+    public string DetailUrl { get; init; } = $"/araclar/{Slug}";
 
     /// <summary>"WhatsApp'tan sor" (araç + seçilen tarihlerle hazır mesaj, <see cref="WhatsAppAsk"/>); null → basılmaz.</summary>
     public string? WhatsAppLink { get; init; }
@@ -162,6 +179,10 @@ public sealed record DetailHeroModel(
     public string? MetaLine { get; init; }
     /// <summary>İlana özel WhatsApp bağlantısı; null → düğme basılmaz (T2).</summary>
     public string? WhatsAppLink { get; init; }
+    /// <summary>Hand it to the date form, so it opens with the chosen days.</summary>
+    public StayQuery? Search { get; init; }
+    /// <summary>Total of the chosen days, first thing next to the daily price; null = no dates chosen yet.</summary>
+    public StayPrice? Stay { get; init; }
     /// <summary>Firma bilgisi; null → nötr.</summary>
     public FleetBranding? Branding { get; init; }
 

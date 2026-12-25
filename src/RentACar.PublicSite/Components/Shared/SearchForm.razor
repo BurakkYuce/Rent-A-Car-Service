@@ -29,7 +29,7 @@
                 <option value="">Tüm şubeler</option>
                 @foreach (var s in Branches)
                 {
-                    <option value="@s" selected="@(s == Branch)">@s</option>
+                    <option value="@s" selected="@(s == Stay?.Branch)">@s</option>
                 }
             </select>
         </label>
@@ -51,15 +51,8 @@
     /// <summary>Formun gönderileceği adres. Boş = bulunulan sayfa (`/musaitlik` kendi içinde).</summary>
     [Parameter] public string? Action { get; set; }
 
-    /// <summary>Alış / iade günü ("yyyy-MM-dd"; URL'de <c>bas</c>/<c>bit</c>).</summary>
-    [Parameter] public string? Start { get; set; }
-    [Parameter] public string? End { get; set; }
-    /// <summary>Alış/iade saati ("HH:mm"; URL'de <c>basSaat</c>/<c>bitSaat</c>); biçimsiz ya da boşsa
-    /// <see cref="SiteDate.DefaultTime"/>.</summary>
-    [Parameter] public string? StartTime { get; set; }
-    [Parameter] public string? EndTime { get; set; }
-    /// <summary>Seçili şube (URL'de <c>sube</c>).</summary>
-    [Parameter] public string? Branch { get; set; }
+    /// <summary>Chosen stay from the address; a missing or malformed day or time falls back to the default.</summary>
+    [Parameter] public StayQuery? Stay { get; set; }
     /// <summary>Öne alınacak ilanın slug'ı (ilan detayından gelen arama; URL'de <c>ilan</c>).</summary>
     [Parameter] public string? Listing { get; set; }
 
@@ -80,9 +73,9 @@
 
     protected override void OnParametersSet()
     {
-        _dates = SiteDate.FormDates(Start, End, DateTimeOffset.UtcNow);
+        _dates = SiteDate.FormDates(Stay?.Start, Stay?.End, DateTimeOffset.UtcNow);
         // Biçimsiz saat basılmaz (tarayıcı geçersiz değeri boş gösterirdi): varsayılana düşer.
-        _startTime = SiteDate.ParseTime(StartTime) is null ? SiteDate.DefaultTime : StartTime!;
-        _endTime = SiteDate.ParseTime(EndTime) is null ? SiteDate.DefaultTime : EndTime!;
+        _startTime = SiteDate.ParseTime(Stay?.StartTime) is null ? SiteDate.DefaultTime : Stay!.StartTime!;
+        _endTime = SiteDate.ParseTime(Stay?.EndTime) is null ? SiteDate.DefaultTime : Stay!.EndTime!;
     }
 }

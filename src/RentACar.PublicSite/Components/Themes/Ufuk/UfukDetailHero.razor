@@ -33,6 +33,7 @@
                 <p><span class="uf-stone-price">@PriceText.Tl(Model.Listing.GunlukFiyat)</span> <span>/ gün, @Model.VatText</span></p>
             </div>
             <div class="uf-stone-body">
+                <StayTotal Stay="Model.Stay" />
                 @if (Model.Rates.Count > 1)
                 {
                     <table class="uf-rates">
@@ -73,7 +74,7 @@
                 </ul>
             }
             <h2>Tarihinizi seçin, toplamı görün</h2>
-            <SearchForm Action="/musaitlik" Listing="@Model.Listing.Slug" Branches="Model.BranchNames"
+            <SearchForm Action="/musaitlik" Stay="Model.Search" Listing="@Model.Listing.Slug" Branches="Model.BranchNames"
                         ButtonText="Toplam fiyatı göster" AriaLabel="Bu araç için tarih seç" />
             @if (_terms.Count > 0)
             {

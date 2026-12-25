@@ -53,5 +53,17 @@ public static class SiteDate
         return (Iso(start), Iso(end));
     }
 
+    /// <summary>
+    /// The stay in an address (<c>bas</c>, <c>bit</c>, <c>basSaat</c>, <c>bitSaat</c>), Istanbul offset; null when a day is
+    /// missing or malformed or the end is not after the start. The times count only when BOTH are valid.
+    /// </summary>
+    public static (DateTimeOffset Start, DateTimeOffset End, bool HasTime)? Stay(string? startDay, string? endDay, string? startTime, string? endTime)
+    {
+        if (ParseDay(startDay) is not { } from || ParseDay(endDay) is not { } to) return null;
+        var timed = ParseTime(startTime) is not null && ParseTime(endTime) is not null;
+        var (start, end) = (At(from, timed ? ParseTime(startTime)!.Value : default), At(to, timed ? ParseTime(endTime)!.Value : default));
+        return end > start ? (start, end, timed) : null;
+    }
+
     private static string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }
