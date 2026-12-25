@@ -77,11 +77,19 @@ public static class FinanceApi
 
         // ---- Fatura ----
         grp.MapGet("/invoices", async (InvoiceService svc, CancellationToken ct) =>
-            Results.Ok((await svc.ListAsync(ct)).Select(InvoiceResponse.From)));
+        {
+            var invoices = await svc.ListAsync(ct);
+            var visible = await svc.VisibleIdsAsync([.. invoices.Select(i => i.Id)], ct);
+            return Results.Ok(invoices.Where(i => visible.Contains(i.Id)).Select(InvoiceResponse.From));
+        });
 
         grp.MapGet("/invoices/{id:guid}", async (Guid id, InvoiceService svc, CancellationToken ct) =>
-            await svc.GetAsync(id, ct) is { } i ? Results.Ok(InvoiceResponse.From(i))
-                : Results.Json(new ApiError("not_found", "Fatura bulunamadı."), statusCode: StatusCodes.Status404NotFound));
+        {
+            if (await svc.GetAsync(id, ct) is not { } invoice)
+                return Results.Json(new ApiError("not_found", "Fatura bulunamadı."), statusCode: StatusCodes.Status404NotFound);
+            await svc.RequireInScopeAsync(id, ct);
+            return Results.Ok(InvoiceResponse.From(invoice));
+        });
 
         grp.MapPost("/invoices/from-rental/{rentalId:guid}", async (Guid rentalId, InvoiceService svc, RentalService rentals, CancellationToken ct,
             decimal? kdvRate = null) =>
@@ -89,7 +97,7 @@ public static class FinanceApi
             // İstemci-kontrollü kdvRate sınırı (0..1) → geçersizse 400 (adversarial: negatif 500'e kaçmasın).
             if (kdvRate is < 0m or > 1m)
                 throw new ValidationException("KDV oranı 0 ile 1 arasında olmalıdır.");
-            await CashEntryRules.RentalInScopeAsync(rentals, rentalId, ct, "rentalId"); // InvoiceService has no branch check
+            await CashEntryRules.RentalInScopeAsync(rentals, rentalId, ct, "rentalId"); // CreateFromRentalAsync has no branch check
             var id = await svc.CreateFromRentalAsync(rentalId, kdvRate, ct: ct);
             return Results.Created($"/api/v1/finance/invoices/{id}", InvoiceResponse.From((await svc.GetAsync(id, ct))!));
         });

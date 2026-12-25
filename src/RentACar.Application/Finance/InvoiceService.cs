@@ -32,6 +32,26 @@ public sealed class InvoiceService(
     public Task<IReadOnlyList<Invoice>> ListAsync(CancellationToken ct = default)
         => repository.ListAsync(ct);
 
+    /// <summary>
+    /// Invoices among <paramref name="invoiceIds"/> that the current user may see; one rule for the web and the external API.
+    /// A branch-restricted user sees the invoices of own branch's rentals; an invoice without a rental is firm-wide and hidden.
+    /// The other reads here do NOT check the scope (jobs and period invoicing use them), so endpoints must call this.
+    /// </summary>
+    public async Task<IReadOnlySet<Guid>> VisibleIdsAsync(IReadOnlyCollection<Guid> invoiceIds, CancellationToken ct = default)
+    {
+        var scope = BranchScope.EffectiveFilter(_currentUser);
+        if (scope.Unrestricted) return invoiceIds.ToHashSet();
+        return (await repository.ListBranchesAsync(invoiceIds, ct))
+            .Where(b => BranchScope.InScope(scope, b.SubeId, b.Office)).Select(b => b.InvoiceId).ToHashSet();
+    }
+
+    /// <summary>403 when the invoice is outside the caller's branch scope; call it BEFORE any state check.</summary>
+    public async Task RequireInScopeAsync(Guid invoiceId, CancellationToken ct = default)
+    {
+        if (!(await VisibleIdsAsync([invoiceId], ct)).Contains(invoiceId))
+            throw new NoPermissionException("Bu kayıt şube kapsamınız dışında.");
+    }
+
     /// <summary>FAZ-54 — süzgeçli fatura listesi (cari/araç künyesi çözümlenmiş). Salt okuma.</summary>
     public Task<IReadOnlyList<InvoiceRow>> SearchAsync(InvoiceFilter? filter = null, CancellationToken ct = default)
         => repository.SearchAsync(filter, ct);

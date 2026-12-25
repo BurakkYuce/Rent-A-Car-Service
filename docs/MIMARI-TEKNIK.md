@@ -330,6 +330,8 @@ Yetkilendirme uçta `RequirePermission(Permission.X)` ile ve servisin istediği 
   (`Application/Finance/CashEntryRules.cs`, `MoneyInputRules.cs`; `CashService` şubeyi denetlemez).
 - **Raporlar:** hepsi firma geneli; şubeye bağlı kullanıcıya 403 (`BranchScope.RequireFirmWide`, web ile aynı).
 - **Cari okuma:** işlem, finans ya da rapor izinlerinden biri.
+- **Fatura okuma:** şubeye bağlı kullanıcı yalnız kendi şubesinin kiralarına ait faturaları görür; başka şubenin ya da kirasız
+  (firma geneli) faturanın detayı 403. Kural web ile ortak: `InvoiceService.VisibleIdsAsync` / `RequireInScopeAsync`.
 - **KVKK:** cari yanıtında TC numarası yok (`tcKimlikVar`), bireysel caride vergi no yok (`vergiNoVar`), anonim carinin
   ad/iletişim/adresi `null` ve görünen adı "Anonim müşteri" (raporlarda da).
 - **Cari `PUT`:** görünen alanlar tam değiştirilir (`null` = boşalt). Yanıtta gösterilmeyen alanda `null` = koru,

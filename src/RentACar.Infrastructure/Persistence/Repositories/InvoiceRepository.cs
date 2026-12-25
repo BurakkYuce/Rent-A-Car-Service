@@ -23,6 +23,18 @@ public sealed class InvoiceRepository(IDbContextFactory<AppDbContext> factory) :
         return await db.Invoices.AsNoTracking().OrderByDescending(i => i.Tarih).ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<InvoiceBranch>> ListBranchesAsync(IReadOnlyCollection<Guid> invoiceIds, CancellationToken ct = default)
+    {
+        await using var db = await _factory.CreateDbContextAsync(ct);
+        return await (
+            from i in db.Invoices.AsNoTracking()
+            where invoiceIds.Contains(i.Id)
+            join s in db.Invoices on i.KaynakFaturaId equals s.Id into sources
+            from s in sources.DefaultIfEmpty()
+            join r in db.Rentals on i.RentalId ?? i.KaynakKiraId ?? s.RentalId ?? s.KaynakKiraId equals r.Id
+            select new InvoiceBranch(i.Id, r.CikisSubeId, r.CikisOfisi)).ToListAsync(ct);
+    }
+
     /// <summary>
     /// FAZ-54 — süzgeçli fatura listesi (canlı fatura_islem_listesi.aspx).
     /// Cari adı/özel kodu/vergi künyesi ve kira üzerinden plaka/sözleşme/ofis çözülür.
