@@ -6,6 +6,7 @@
 @inject BlogService Blog
 @inject SiteContentService Content
 @inject ThemeAccessor Themes
+@inject NavigationManager Nav
 
 @* Site kabuğu. Veri (marka, menü, sayfalar) BURADA toplanır; üst bar ve alt bilgi aktif temanın
    Header/Footer SLOTLARIYLA çizilir (Components/Themes/README.md — imzalar sabit). Alt eylem çubuğu ve
@@ -14,8 +15,9 @@
    MOBİL: iletişim (Ara / WhatsApp) ekranın altındaki sabit çubukta; kanal yoksa çubuk basılmaz (T2).
    `data-slot` sarmalayıcıları `display: contents` (base.css) — temanın yapışkan barı bozulmaz.
    `data-tema`: çözülen temanın KANONİK anahtarı (eski `?tema=pazar` → "anahtar"); kayıt sabitinden, kullanıcı
-   girdisi basılmaz. Testler ve tema css'i buna bakabilir. *@
-<div class="page @(_altbar ? "altbar-acik" : null)" data-tema="@_theme?.Key">
+   girdisi basılmaz. Testler ve tema css'i buna bakabilir.
+   `data-page="home|inner"`: lets a theme lay the header over the welcome image on the home page ONLY. *@
+<div class="page @(_altbar ? "altbar-acik" : null)" data-tema="@_theme?.Key" data-page="@(IsHome ? "home" : "inner")">
     <a class="gorunmez atla" href="#icerik">İçeriğe geç</a>
     <div data-slot="header">
         @if (_theme is not null)
@@ -47,6 +49,9 @@
 </div>
 
 @code {
+    /// <summary>Whether the path is "/" (query ignored). On a 404 the middleware re-executes and the address is not the root.</summary>
+    private bool IsHome => Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Length == 0;
+
     private SiteTheme? _theme;
     private FleetBranding? _branding;
     private ContactLinks _contact = ContactLinks.From(null);

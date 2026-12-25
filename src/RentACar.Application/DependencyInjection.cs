@@ -83,6 +83,7 @@ public static class DependencyInjection
         services.AddScoped<PlatformDocuments.PlatformDocumentService>(); // PR-B firma belgeleri (salt-okur)
         services.AddScoped<CompanyFiles.CompanyFileService>(); // firmanın KENDİ yüklediği dokümanlar
         services.AddScoped<Bookings.ContractShareService>(); // PR-C sözleşme paylaşım linki
+        services.AddScoped<SiteDesign.SiteDesignService>(); // theme, welcome area and home page sections
         services.AddScoped<SiteContent.SiteContentService>(); // PR-16 halka açık içerik sayfaları + SSS
         services.AddScoped<RateMatrixService>();
         services.AddScoped<CoverageProductService>();

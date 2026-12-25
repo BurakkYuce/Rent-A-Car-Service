@@ -115,8 +115,9 @@ public sealed class MenuKaydiTests
             "/app/odeme-tipleri", "/app/ozel-kodlar", "/app/personel", "/app/renkler", "/app/rezervasyon-kaynaklari",
             "/app/sigorta-sirketleri", "/app/site-icerik", "/app/subeler", "/app/takvim-abonelik", "/app/ulkeler",
             "/app/vites-turleri", "/app/web-sitesi", "/app/yakit-turleri", "/app/yetki",
+            "/app/site-design", // 2026-12: SPA only, no Blazor page before it
         ];
-        Assert.Equal(43, f11.Length);
+        Assert.Equal(44, f11.Length);
         // F9.3: Servis & Sigorta (3) + Fiyat & Tarife (11) gruplarının tamamı + grupsuz Vade Panosu (15).
         // F8.3: Finans grubunun tamamı (17; cari ekstresi ve fatura yazdır kimlikli olduğu için menüde yok) + 2026-10 HGS
         // Geçişleri (SPA'ya özgü, Blazor karşılığı yok).
@@ -162,6 +163,7 @@ public sealed class MenuKaydiTests
         ["/tarife-aktar"] = Permission.ManageUsers,
         ["/maliyet-hesapla"] = Permission.FinanceWrite,
         ["/maliyet-teklifleri"] = Permission.FinanceWrite,
+        ["/app/site-design"] = Permission.ManageUsers, // moved from the settings screen with the same gate
     };
 
     [Fact]
@@ -226,7 +228,7 @@ public sealed class MenuKaydiTests
     /// <summary>F4.6 ÖNCESİ MainLayout görünürlüğü (AuthorizeView Roles) — elle yazılmış oracle.</summary>
     private static bool IsPreviouslyVisible(LayoutOgesi o, UserRole rol)
     {
-        if (o.Rota == "/tarife-aktar") return rol == UserRole.Admin;                         // iç içe Roles="Admin"
+        if (o.Rota is "/tarife-aktar" or "/app/site-design") return rol == UserRole.Admin; // iç içe Roles="Admin"
         if (OperationGroups.Contains(o.Grup)) return rol is UserRole.Admin or UserRole.Yonetici or UserRole.Operator;
         if (o.Grup is "Finans" or "Raporlar") return rol is UserRole.Admin or UserRole.Yonetici or UserRole.Muhasebe;
         if (o.Grup == "Sistem") return rol == UserRole.Admin;

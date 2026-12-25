@@ -208,10 +208,6 @@ main:has(> .bolum:last-child) { padding-bottom: 0; }
   .pk-hero-ic { grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); gap: var(--space-5); align-items: end; }
 }
 
-/* ---- Bölüm başı ---- */
-.pk-bolum-bas { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; margin-bottom: var(--space-3); }
-.pk-bolum-bas .bolum-baslik { margin: 0; }
-
 /* ---- İlan kartı: büyük, iki sütun ---- */
 .pk-ilanlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .pk-ilanlar > li { display: flex; min-width: 0; }

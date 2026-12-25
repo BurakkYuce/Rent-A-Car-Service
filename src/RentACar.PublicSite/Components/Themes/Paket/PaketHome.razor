@@ -1,72 +1,103 @@
 @using System.Globalization
 
-@* Tema "paket" — Home slotu. İmza SABİT (Components/Themes/README.md): Model (HomeModel).
+@* Theme "paket": Home slot. FIXED signature (Components/Themes/README.md): Model (HomeModel).
 
-   Sıra (aylık/uzun dönem ve kurumsal müşteri; günlük fiyatı değil aylık tutarı arar):
-     1. Hero — geniş başlık, en düşük aylık fiyat (yoksa günlük), araçlar/teklif, tarihle toplam formu
-     2. Araçlar — iki sütun büyük kart (ilan yoksa yok, T2)
-     3. Aylık fiyat tablosu — her ilanın 30 günlük toplamı ve günlük fiyatı; aylık toplamı girilmemiş ilanda
-        "Teklif alın" (fiyat uydurulmaz). Hiçbir ilanda aylık toplam yoksa tablo yok.
-     4. Kiralama koşulları — firmanın beyanları (boş alan satır üretmez; hepsi boşsa yok)
-     5. Kurumsal teklif (koyu bant, id="kurumsal") — mevcut talep formuna GET ile geçer: YALNIZ başlangıç/bitiş tarihi
-        ve kurumsal işareti (/rezervasyon-talebi?bas&bit&kurumsal=1). Serbest metin (araç adedi, şehir, firma) adrese
-        GİRMEZ (KVKK); talep sayfasının POST formundaki not alanına yazılır. YENİ POST UCU YOK.
-     6. Teslim noktaları (bugünkü saat), SSS.
-   Sarmalayıcı öğe YOK: bölümler doğrudan <main>'in çocuğu. Animasyon yok. *@
+   Monthly, long-term and corporate customers: welcome area (PaketHero) and the sections in the company's order. Below the
+   fleet a monthly price table ("Teklif alın" for a listing without a 30-day total; no table when none has one). Last the
+   corporate request (id="kurumsal"; the header links to it, so it is always printed): it passes ONLY the dates and the
+   corporate flag to the request form by GET (no free text in the address, KVKK). Other sections go to DefaultSection. *@
 
-<ThemedHero BrandName="@Model.BrandName" Branding="Model.Branding" Branches="Model.BranchNames" Cards="Model.Cards" Area="@Model.Area" />
+<PaketHero Model="Model" />
 
-@if (Model.Fleet.Cards.Count > 0)
+@foreach (var s in Model.Sections)
 {
-    <section class="bolum pk-filo" id="filo" aria-labelledby="@Model.Fleet.TitleId">
-        <div class="wrap">
-            <ThemedFleet Model="Model.Fleet" />
-        </div>
-    </section>
-}
-
-@if (Model.Fleet.Cards.Any(k => k.AylikToplam is not null))
-{
-    <section class="bolum pk-aylik" id="aylik" aria-labelledby="aylik-baslik">
-        <div class="wrap">
-            <h2 id="aylik-baslik" class="bolum-baslik">Aylık fiyatlar</h2>
-            <div class="pk-tablo-kap">
-                <table class="pk-aylik-tablo">
-                    <thead><tr><th scope="col">Araç</th><th scope="col">30 gün</th><th scope="col">Günlük</th></tr></thead>
-                    <tbody>
-                        @foreach (var k in Model.Fleet.Cards)
-                        {
-                            <tr>
-                                <th scope="row"><a href="@k.DetailUrl">@k.Baslik</a></th>
-                                <td>
-                                    @if (k.AylikToplam is { } month) { <span class="pk-tablo-tutar">@PriceText.Tl(month)</span> }
-                                    else { <a href="@k.QuoteUrl">Teklif alın</a> }
-                                </td>
-                                <td>@PriceText.Tl(k.GunlukFiyat)</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-            <p class="pk-not">@(Model.Fleet.Cards.All(k => k.KdvDahil) ? "Fiyatlar KDV dahil." : "KDV durumu her aracın sayfasında yazılı.")</p>
-        </div>
-    </section>
-}
-
-@if (_facts.Count > 0)
-{
-    <section class="bolum pk-kosul" id="kosullar" aria-labelledby="kosul-baslik">
-        <div class="wrap">
-            <h2 id="kosul-baslik" class="bolum-baslik">Kiralama koşulları</h2>
-            <dl class="pk-kosul-liste">
-                @foreach (var f in _facts) { <div><dt>@f.Label</dt><dd>@f.Text</dd></div> }
-            </dl>
-            @if (Model.TermsPage is { Length: > 0 } terms)
+    switch (s.Kind)
+    {
+        case SiteSectionKind.Fleet:
+            <section class="bolum pk-filo" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    <p class="linkler"><a href="/musaitlik">Tüm araçlar ve tarihle fiyat</a></p>
+                    <ThemedFleet Model="Model.Fleet" />
+                </div>
+            </section>
+            @if (Model.Fleet.Cards.Any(k => k.AylikToplam is not null))
             {
-                <p class="linkler"><a href="@terms">Kiralama koşullarının tamamı</a></p>
+                <section class="bolum pk-aylik" id="aylik" aria-labelledby="aylik-baslik">
+                    <div class="wrap">
+                        <h2 id="aylik-baslik" class="bolum-baslik">Aylık fiyatlar</h2>
+                        <div class="pk-tablo-kap">
+                            <table class="pk-aylik-tablo">
+                                <thead><tr><th scope="col">Araç</th><th scope="col">30 gün</th><th scope="col">Günlük</th></tr></thead>
+                                <tbody>
+                                    @foreach (var k in Model.Fleet.Cards)
+                                    {
+                                        <tr>
+                                            <th scope="row"><a href="@k.DetailUrl">@k.Baslik</a></th>
+                                            <td>
+                                                @if (k.AylikToplam is { } month) { <span class="pk-tablo-tutar">@PriceText.Tl(month)</span> }
+                                                else { <a href="@k.QuoteUrl">Teklif alın</a> }
+                                            </td>
+                                            <td>@PriceText.Tl(k.GunlukFiyat)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="pk-not">@(Model.Fleet.Cards.All(k => k.KdvDahil) ? "Fiyatlar KDV dahil." : "KDV durumu her aracın sayfasında yazılı.")</p>
+                    </div>
+                </section>
             }
-        </div>
-    </section>
+            break;
+        case SiteSectionKind.Terms:
+            <section class="bolum pk-kosul" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    @if (_facts.Count > 0)
+                    {
+                        <dl class="pk-kosul-liste">
+                            @foreach (var f in _facts) { <div><dt>@f.Label</dt><dd>@f.Text</dd></div> }
+                        </dl>
+                    }
+                    @if (Model.TermsPage is { Length: > 0 } terms)
+                    {
+                        <p class="linkler"><a href="@terms">Kiralama koşullarının tamamı</a></p>
+                    }
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.Branches:
+            <section class="bolum pk-ofis" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    <ul class="pk-ofisler">
+                        @foreach (var (office, today) in _offices)
+                        {
+                            <li>
+                                <h3>@office.Name</h3>
+                                @if (office.Address is not null) { <p class="pk-ofis-adres">@office.Address</p> }
+                                @if (today is not null) { <p class="pk-acik">Bugün @today açık</p> }
+                                @if (office.TelLink is not null || office.MapLink is not null)
+                                {
+                                    <p class="pk-ofis-eylem">
+                                        @if (office.TelLink is not null) { <a href="@office.TelLink">@office.Phone</a> }
+                                        @if (office.MapLink is not null)
+                                        {
+                                            @* External link: opens in the visitor's own map app (no embed because of the CSP). *@
+                                            <a href="@office.MapLink" target="_blank" rel="noopener noreferrer">Haritada aç</a>
+                                        }
+                                    </p>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </section>
+            break;
+        default:
+            <DefaultSection Section="s" Model="Model" />
+            break;
+    }
 }
 
 <section class="pk-kurumsal" id="kurumsal" aria-labelledby="kurumsal-baslik">
@@ -90,39 +121,6 @@
         </form>
     </div>
 </section>
-
-@if (_offices.Count > 0)
-{
-    <section class="bolum pk-ofis" id="ofis" aria-labelledby="ofis-baslik">
-        <div class="wrap">
-            <h2 id="ofis-baslik" class="bolum-baslik">@(_offices.Count == 1 ? "Teslim noktası" : "Teslim noktaları")</h2>
-            <ul class="pk-ofisler">
-                @foreach (var (office, today) in _offices)
-                {
-                    <li>
-                        <h3>@office.Name</h3>
-                        @if (office.Address is not null) { <p class="pk-ofis-adres">@office.Address</p> }
-                        @if (today is not null) { <p class="pk-acik">Bugün @today açık</p> }
-                        @if (office.TelLink is not null || office.MapLink is not null)
-                        {
-                            <p class="pk-ofis-eylem">
-                                @if (office.TelLink is not null) { <a href="@office.TelLink">@office.Phone</a> }
-                                @if (office.MapLink is not null)
-                                {
-                                    @* Dış bağlantı: kullanıcının kendi harita uygulamasında açılır (gömme YOK — CSP). *@
-                                    <a href="@office.MapLink" target="_blank" rel="noopener noreferrer">Haritada aç</a>
-                                }
-                            </p>
-                        }
-                    </li>
-                }
-            </ul>
-        </div>
-    </section>
-}
-
-@* Görünen soru adedi = FAQPage JSON-LD adedi (SEO L-4): Model.FaqCount değiştirilmez. *@
-<FaqSection Questions="Model.Faq" Count="Model.FaqCount" />
 
 @code {
     private const int MaxOffices = 4;

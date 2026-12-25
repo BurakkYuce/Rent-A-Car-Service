@@ -144,6 +144,7 @@ public static class DependencyInjection
             Persistence.Repositories.CompanyFileRepository>(); // firma dokümanları (tenant-owned)
         services.AddScoped<RentACar.Application.Bookings.IContractShareRepository,
             Persistence.Repositories.ContractShareRepository>(); // PR-C
+        services.AddScoped<RentACar.Application.SiteDesign.ISiteDesignRepository, Persistence.Repositories.SiteDesignRepository>();
         services.AddScoped<RentACar.Application.SiteContent.ISiteContentRepository,
             Persistence.Repositories.SiteContentRepository>(); // PR-16
         services.AddScoped<IRateMatrixRepository, RateMatrixRepository>();

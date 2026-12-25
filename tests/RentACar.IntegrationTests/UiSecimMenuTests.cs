@@ -435,8 +435,8 @@ public sealed class UiSecimMenuTests(WebFixture fx)
         Assert.Contains("/app/web-sitesi", admin);        // F11.3: Web Sitesi grubu spa
         Assert.Contains("/app/site-icerik", admin);
         Assert.Equal(2, body.GetProperty("ogeler").EnumerateArray().Count(e => e.GetProperty("rota").GetString() == "/app/gelen-talepler"));
-        // Modül açık: 128 + Web Sitesi grubu 4 = 132 spa öğe.
-        Assert.Equal(132, body.GetProperty("ogeler").EnumerateArray().Count(e => e.GetProperty("sahip").GetString() == "spa"));
+        // Modül açık: 128 + Web Sitesi grubu 5 = 133 spa öğe.
+        Assert.Equal(133, body.GetProperty("ogeler").EnumerateArray().Count(e => e.GetProperty("sahip").GetString() == "spa"));
         Assert.Equal(0, body.GetProperty("rozetler").GetProperty("yeni-talep").GetInt32());
     }
 }

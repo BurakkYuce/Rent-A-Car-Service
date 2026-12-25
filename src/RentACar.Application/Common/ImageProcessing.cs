@@ -8,6 +8,9 @@ namespace RentACar.Application.Common;
 /// </summary>
 public static class ImageProcessing
 {
+    /// <summary>Largest bitmap to decode (about 160 MB as RGBA).</summary>
+    private const long MaxDecodePixels = 40_000_000;
+
     public static byte[]? TryCreateThumbnail(byte[] source, int maxEdge = 400, int quality = 80)
     {
         try
@@ -20,6 +23,8 @@ public static class ImageProcessing
             // GetScaledDimensions JPEG'de native DCT ölçekli decode verir (1/2,1/4,1/8) → ~1-2 MB.
             var info = codec.Info;
             var pre = codec.GetScaledDimensions(Math.Min(1f, (float)maxEdge / Math.Max(info.Width, info.Height)));
+            // PNG and WebP have no native scaling: a file of a few MB can hold a huge picture (decompression bomb).
+            if ((long)pre.Width * pre.Height > MaxDecodePixels) return null;
             using var decoded = SKBitmap.Decode(codec, new SKImageInfo(pre.Width, pre.Height));
             if (decoded is null) return null;
 

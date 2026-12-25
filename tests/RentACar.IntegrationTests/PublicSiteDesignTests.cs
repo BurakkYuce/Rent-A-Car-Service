@@ -64,10 +64,7 @@ public sealed class PublicSiteDesignTests(PostgresFixture fx)
         using (var host = new TestHost(fx.AppConnectionString))
         using (var s = host.ScopeFor(tenant))
         {
-            var svc = s.ServiceProvider.GetRequiredService<TenantSettingsService>();
-            var m = await svc.GetAsync();
-            m.SiteVurguRengi = "#ffd400";
-            await svc.SaveAsync(m);
+            await s.ServiceProvider.GetRequiredService<ITenantSettingsRepository>().UpsertAsync(x => x.SiteVurguRengi = "#ffd400");
         }
 
         using var factory = new PublicSiteFactory(fx, tenant);
@@ -88,11 +85,10 @@ public sealed class PublicSiteDesignTests(PostgresFixture fx)
         var html = WebUtility.HtmlDecode(await factory.Client().GetStringAsync("/"));
 
         Assert.Contains("name=\"bas\"", html);
-        Assert.DoesNotContain("Kiralamadan önce", html);         // firma beyanı girilmemiş → bölüm yok (T2)
+        Assert.DoesNotContain("id=\"terms\"", html);         // firma beyanı girilmemiş → bölüm yok (T2)
         Assert.DoesNotContain("bölgesinde araç kiralama", html); // şube il/ilçesi yok → bölge cümlesi yok (T2)
         Assert.DoesNotContain("Günlük fiyatlar", html);
-        Assert.DoesNotContain("id=\"filo\"", html);
-        Assert.DoesNotContain("Örnek hesap", html);
+        Assert.DoesNotContain("id=\"fleet\"", html);
 
         foreach (Match tag in Regex.Matches(html, "<script[^>]*>"))
             Assert.True(tag.Value.Contains("src=", StringComparison.Ordinal)

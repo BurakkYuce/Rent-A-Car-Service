@@ -94,6 +94,8 @@ public sealed class AppDbContext : DbContext
     public DbSet<SozlesmePdf> SozlesmePdfler => Set<SozlesmePdf>();   // PR-C anlık görüntü (tenant-owned + RLS)
     public DbSet<SayfaIcerik> SayfaIcerikler => Set<SayfaIcerik>();   // PR-16 halka açık içerik sayfası
     public DbSet<SssKaydi> SssKayitlari => Set<SssKaydi>();           // PR-16 sık sorulan sorular
+    /// <summary>Home page sections of the company's website (one row per tenant and kind).</summary>
+    public DbSet<SiteSection> SiteSections => Set<SiteSection>();
     public DbSet<TalepNotu> TalepNotlari => Set<TalepNotu>();         // PR-17 talep takip geçmişi
     public DbSet<RentalAddOn> RentalAddOns => Set<RentalAddOn>();
     public DbSet<TenantSequence> TenantSequences => Set<TenantSequence>();

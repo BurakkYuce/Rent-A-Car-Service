@@ -121,7 +121,7 @@ public sealed partial class PublicSiteThemeContractTests
         Assert.Contains("href=\"https://maps.app.goo.gl/ornek\"", home);
         Assert.Contains("Alsancak bugün 08:00–21:00 açık", home);  // iki şube: hangisi olduğu söylenir
         Assert.Contains("Depozito ₺5.000", home);                  // tezgâh çipi
-        Assert.Contains("Kiralamadan önce", home);
+        Assert.Contains("Kiralama koşulları</h2>", home);
         Assert.Contains("<dt>Sigorta</dt><dd>Kasko dahil.</dd>", home);
         Assert.Contains("Fiyatları göster", home);
 
@@ -146,7 +146,7 @@ public sealed partial class PublicSiteThemeContractTests
 
         var home = await client.GetStringAsync("/");
         Assert.Contains("data-tema=\"anahtar\"", home);
-        foreach (var absent in new[] { "an-guven", "an-cipler", "an-yorum", "kosul-baslik", "yılından beri", "Google yorum", "bugün ", "Bugün " })
+        foreach (var absent in new[] { "an-guven", "an-cipler", "an-yorum", "id=\"terms\"", "yılından beri", "Google yorum", "bugün ", "Bugün " })
             Assert.DoesNotContain(absent, WebUtility.HtmlDecode(home));
 
         var list = await client.GetStringAsync("/musaitlik");

@@ -1,0 +1,13 @@
+@* Section image uploaded by the company. `alt` is empty: the image decorates the heading next to it (there is no
+   description field). Its size is unknown, so css RESERVES THE SPACE: give Class `aspect-ratio` + `object-fit: cover`. *@
+<img class="@Class" src="@Image.SmallUrl" srcset="@Image.SrcSet" sizes="@Sizes" alt=""
+     loading="@(Priority ? null : "lazy")" fetchpriority="@(Priority ? "high" : null)" decoding="async" />
+
+@code {
+    [Parameter, EditorRequired] public SiteImage Image { get; set; } = default!;
+    [Parameter] public string? Class { get; set; }
+    /// <summary>Width of the image on screen (css `sizes`).</summary>
+    [Parameter] public string Sizes { get; set; } = "100vw";
+    /// <summary>First-screen image (welcome): not lazy, high priority (LCP).</summary>
+    [Parameter] public bool Priority { get; set; }
+}

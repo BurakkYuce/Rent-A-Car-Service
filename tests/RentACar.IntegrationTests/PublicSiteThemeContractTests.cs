@@ -252,15 +252,9 @@ public sealed partial class PublicSiteThemeContractTests(PostgresFixture fx)
     }
 
     // Slot imzaları SÖZLEŞMEDİR (README): DynamicComponent eksik/yanlış adlı parametreyi ÇALIŞMA ANINDA reddeder.
-    // Her temanın yedi slot bileşeni tam bu [Parameter] kümesini taşır — yeni tema PR'ı derlemede değil burada yakalanır.
+    // The six slot components of every theme carry exactly this [Parameter] set; a new theme that differs fails here.
     private static readonly Dictionary<string, (string Name, Type Type)[]> SlotParameters = new()
     {
-        ["Hero"] =
-        [
-            ("BrandName", typeof(string)), ("Branding", typeof(FleetBranding)),
-            ("Branches", typeof(IReadOnlyList<string>)), ("Cards", typeof(IReadOnlyList<FleetShowcaseCard>)),
-            ("Area", typeof(string)),
-        ],
         ["Card"] = [("Card", typeof(ListingCard)), ("Dates", typeof(StayDates))],
         ["Header"] = [("Branding", typeof(FleetBranding)), ("Nav", typeof(IReadOnlyList<SiteLink>))],
         ["Footer"] =
@@ -275,12 +269,12 @@ public sealed partial class PublicSiteThemeContractTests(PostgresFixture fx)
 
     [Theory]
     [MemberData(nameof(Themes))]
-    public void Tema_yedi_slotu_sozlesme_imzalariyla_tasir(string key)
+    public void Theme_carries_the_six_slots_with_contract_signatures(string key)
     {
         var theme = SiteThemes.Resolve(key);
         var slots = new Dictionary<string, Type>
         {
-            ["Hero"] = theme.Hero, ["Card"] = theme.Card, ["Header"] = theme.Header, ["Footer"] = theme.Footer,
+            ["Card"] = theme.Card, ["Header"] = theme.Header, ["Footer"] = theme.Footer,
             ["Home"] = theme.Home, ["Fleet"] = theme.Fleet, ["DetailHero"] = theme.DetailHero,
         };
         Assert.Equal(SlotParameters.Keys.Order(), slots.Keys.Order());
@@ -298,9 +292,9 @@ public sealed partial class PublicSiteThemeContractTests(PostgresFixture fx)
         }
 
         // Her tema KENDİ bileşenlerini taşır (başka temanın bileşenine düşmek dağıtımı test etmez).
-        Assert.Equal(7, slots.Values.Distinct().Count());
+        Assert.Equal(6, slots.Values.Distinct().Count());
         Assert.All(SiteThemes.All.Where(t => t != theme), other =>
-            Assert.Empty(slots.Values.Intersect([other.Hero, other.Card, other.Header, other.Footer, other.Home, other.Fleet, other.DetailHero])));
+            Assert.Empty(slots.Values.Intersect([other.Card, other.Header, other.Footer, other.Home, other.Fleet, other.DetailHero])));
     }
 
     [Fact]

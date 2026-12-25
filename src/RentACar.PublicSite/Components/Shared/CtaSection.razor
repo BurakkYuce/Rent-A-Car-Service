@@ -1,29 +1,31 @@
-@using RentACar.Application.Common
-@* PR-19 — kapanış çağrısı. Metin sabit, iletişim kanalları TENANT'tan (T1).
-   Phone yoksa "ara" düğmesi basılmaz; hiçbir kanal yoksa yalnız müsaitlik CTA'sı kalır (T2).
-   Görünüm: ters zemin (base.css .cta-bant); temanın süsü tema css'inde (tarife: kesikli yol çizgisi). *@
+@using RentACar.Application.Fleet
+@* Closing call to action: the `Contact` section of the home page and the same band at the end of the availability and
+   listing pages. Title and text are the company's (ERP, site design screen); a company that hides the section has the
+   band nowhere (the caller decides). A missing channel has no button (T2); the availability button is always there.
+   Look: inverted ground (base.css .cta-bant); a theme adds its decoration in its own css. *@
 
-<section class="cta-bant" aria-labelledby="cta-baslik">
+<section class="cta-bant" id="@Section.Id" aria-labelledby="@Section.TitleId">
     <div class="wrap cta-ic">
         <div>
-            <h2 id="cta-baslik">Uygun aracı birlikte bulalım</h2>
-            <p>Tarihlerinizi girin, müsait araçları görün; ya da doğrudan bize ulaşın.</p>
+            <h2 id="@Section.TitleId">@Section.Title</h2>
+            @foreach (var p in Section.Paragraphs) { <p>@p</p> }
         </div>
         <div class="cta-dugmeler">
             <a class="btn btn-ters" href="/musaitlik">Müsait araçları gör</a>
-            @if (PhoneLink.Tel(Phone) is { } tel)
+            @if (_contact.TelLink is not null) { <a class="btn btn-ters-cizgi" href="@_contact.TelLink">@_contact.Phone</a> }
+            @if (_contact.WaLink is not null)
             {
-                <a class="btn btn-ters-cizgi" href="@tel">@Phone</a>
-            }
-            @if (PhoneLink.Wa(WhatsApp ?? Phone, "Merhaba, araç kiralama hakkında bilgi almak istiyorum.") is { } wa)
-            {
-                <a class="btn btn-ters-cizgi" href="@wa" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                <a class="btn btn-ters-cizgi" href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp</a>
             }
         </div>
     </div>
 </section>
 
 @code {
-    [Parameter] public string? Phone { get; set; }
-    [Parameter] public string? WhatsApp { get; set; }
+    [Parameter, EditorRequired] public HomeSection Section { get; set; } = default!;
+    [Parameter] public FleetBranding? Branding { get; set; }
+
+    private ContactLinks _contact = ContactLinks.From(null);
+
+    protected override void OnParametersSet() => _contact = ContactLinks.From(Branding);
 }

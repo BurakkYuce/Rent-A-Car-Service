@@ -220,15 +220,11 @@ public sealed partial class PublicSiteThemeContractTests
         await db.SaveChangesAsync();
         if (theme is not null || palette is not null || color is not null)
         {
-            // Ayar satırı RLS'li: firmanın kendi bağlamında, gerçek servisle yazılır.
+            // The settings row is under RLS: written in the company's own context, without validation, so that a stale palette can be tried.
             using var host = new TestHost(fx.AppConnectionString);
             using var s = host.ScopeFor(t.Id);
-            var svc = s.ServiceProvider.GetRequiredService<TenantSettingsService>();
-            var m = await svc.GetAsync();
-            m.SiteTemasi = theme;
-            m.SitePaleti = palette;
-            m.SiteVurguRengi = color;
-            await svc.SaveAsync(m);
+            await s.ServiceProvider.GetRequiredService<ITenantSettingsRepository>()
+                .UpsertAsync(x => (x.SiteTemasi, x.SitePaleti, x.SiteVurguRengi) = (theme, palette, color));
         }
         return t.Id;
     }
@@ -478,7 +474,7 @@ public sealed partial class PublicSiteThemeContractTests
     }
 
     /// <summary>Kayıtlı set ve özel ana renk basılır; önizleme kaydı ezer; kayıtlı set temaya ait değilse (tema sonradan
-    /// değişti — servis yalnız biçimi doğrular) temanın varsayılan seti basılır.</summary>
+    /// değişti) temanın varsayılan seti basılır.</summary>
     [Fact]
     public async Task Kayitli_set_ve_ozel_renk_basilir_temaya_ait_olmayan_set_varsayilana_duser()
     {

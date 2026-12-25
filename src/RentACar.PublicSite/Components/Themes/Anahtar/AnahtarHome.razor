@@ -1,103 +1,98 @@
-@* Tema "anahtar" — Home slotu. İmza SABİT (Components/Themes/README.md): Model (HomeModel).
+@* Theme "anahtar": Home slot. FIXED signature (Components/Themes/README.md): Model (HomeModel).
 
-   Sıra (telefonla/WhatsApp'la çalışan yerel firma; müşteri önce "kim bunlar, açıklar mı, nasıl ulaşırım" diye bakar):
-     1. Hero — firma adı, yıl, Google puanı, bugünkü saat, WhatsApp + Ara, kompakt arama (tezgâh)
-     2. Araçlar ve günlük fiyatlar (ilan yoksa bölüm yok, T2)
-     3. Kiralamadan önce — firmanın KENDİ beyanları: depozito, km, sürücü, sigorta, iptal (boş alan satır üretmez;
-        hepsi boşsa bölüm yok) + kiralama koşulları sayfası bağlantısı (varsa)
-     4. Google yorumları — tek satır, profile bağlantılı (puan yoksa yok)
-     5. Ofis / şubeler — adres, bugünkü saat, çalışma saatleri, telefon, "Haritada aç"
-     6. SSS (görünen adet = FAQPage adedi, SEO L-4)
-   Kalıp bölümler (üç adım, "neden biz", kapanış bandı) bilinçli olarak YOK: iletişim zaten her ekranda.
-   Sarmalayıcı öğe YOK: bölümler doğrudan <main>'in çocuğu. *@
+   A local company that works by phone and WhatsApp. Welcome area (AnahtarHero) and the sections in the company's order;
+   the theme draws four of them itself, the rest go to DefaultSection. NO wrapper element: sections are direct children
+   of <main>. *@
 
-<CascadingValue Name="AnahtarTodayHours" Value="_today" IsFixed="true">
-    <ThemedHero BrandName="@Model.BrandName" Branding="Model.Branding" Branches="Model.BranchNames" Cards="Model.Cards" Area="@Model.Area" />
-</CascadingValue>
+<AnahtarHero Model="Model" TodayHours="@_today" />
 
-@if (Model.Fleet.Cards.Count > 0)
+@foreach (var s in Model.Sections)
 {
-    <section class="bolum an-filo" id="filo" aria-labelledby="@Model.Fleet.TitleId">
-        <div class="wrap">
-            <ThemedFleet Model="Model.Fleet" />
-        </div>
-    </section>
-}
-
-@if (_facts.Count > 0)
-{
-    <section class="bolum an-kosullar" id="kosullar" aria-labelledby="kosul-baslik">
-        <div class="wrap">
-            <h2 id="kosul-baslik" class="bolum-baslik">Kiralamadan önce</h2>
-            <dl class="an-kosul-liste">
-                @foreach (var f in _facts)
-                {
-                    <div><dt>@f.Label</dt><dd>@f.Text</dd></div>
-                }
-            </dl>
-            @if (Model.TermsPage is { Length: > 0 } terms)
-            {
-                <p class="linkler"><a href="@terms">Kiralama koşullarının tamamı</a></p>
-            }
-        </div>
-    </section>
-}
-
-@if (_rating is not null && Model.Branding?.Facts is { } facts)
-{
-    <section class="an-yorum" aria-labelledby="yorum-baslik">
-        <div class="wrap an-yorum-ic">
-            <h2 id="yorum-baslik" class="an-yorum-baslik">
-                <span class="an-yildiz" aria-hidden="true">★</span> @_rating
-                <span class="an-yorum-sayi">@SiteFactsText.RatingNote(facts)</span>
-            </h2>
-            <p>
-                <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">Yorumları Google'da okuyun</a>
-                @if (SiteFactsText.RatingMonth(facts) is { } month) { <span class="muted"> (@month itibarıyla)</span> }
-            </p>
-        </div>
-    </section>
-}
-
-@if (_offices.Count > 0)
-{
-    <section class="bolum an-ofis" id="ofis" aria-labelledby="ofis-baslik">
-        <div class="wrap">
-            <h2 id="ofis-baslik" class="bolum-baslik">@(_offices.Count == 1 ? "Ofisimiz" : "Şubelerimiz")</h2>
-            <ul class="an-ofisler">
-                @foreach (var (office, today) in _offices)
-                {
-                    <li>
-                        <h3>@office.Name</h3>
-                        @if (office.Address is not null) { <p class="an-ofis-adres">@office.Address</p> }
-                        @if (today is not null) { <p class="an-guven-acik">Bugün @today açık</p> }
-                        @if (office.Hours.Count > 0)
+    switch (s.Kind)
+    {
+        case SiteSectionKind.Fleet:
+            <section class="bolum an-filo" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    <ThemedFleet Model="Model.Fleet" />
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.Terms:
+            <section class="bolum an-kosullar" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    @if (_facts.Count > 0)
+                    {
+                        <dl class="an-kosul-liste">
+                            @foreach (var f in _facts)
+                            {
+                                <div><dt>@f.Label</dt><dd>@f.Text</dd></div>
+                            }
+                        </dl>
+                    }
+                    @if (Model.TermsPage is { Length: > 0 } terms)
+                    {
+                        <p class="linkler"><a href="@terms">Kiralama koşullarının tamamı</a></p>
+                    }
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.Reviews when Model.Branding?.Facts is { } facts:
+            <section class="an-yorum" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap an-yorum-ic">
+                    <div><SectionHead Section="s" /></div>
+                    <p class="an-yorum-baslik">
+                        <span class="an-yildiz" aria-hidden="true">★</span> @_rating
+                        <span class="an-yorum-sayi">@SiteFactsText.RatingNote(facts)</span>
+                    </p>
+                    <p>
+                        <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">Yorumları Google'da okuyun</a>
+                        @if (SiteFactsText.RatingMonth(facts) is { } month) { <span class="muted"> (@month itibarıyla)</span> }
+                    </p>
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.Branches:
+            <section class="bolum an-ofis" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    <ul class="an-ofisler">
+                        @foreach (var (office, today) in _offices)
                         {
-                            <p class="an-ofis-saat">
-                                <span class="an-ofis-etiket">Çalışma saatleri</span>
-                                @foreach (var line in office.Hours) { <span>@line</span> }
-                            </p>
-                        }
-                        @if (office.TelLink is not null || office.MapLink is not null)
-                        {
-                            <p class="an-ofis-eylem">
-                                @if (office.TelLink is not null) { <a class="btn btn-cizgi" href="@office.TelLink">@office.Phone</a> }
-                                @if (office.MapLink is not null)
+                            <li>
+                                <h3>@office.Name</h3>
+                                @if (office.Address is not null) { <p class="an-ofis-adres">@office.Address</p> }
+                                @if (today is not null) { <p class="an-guven-acik">Bugün @today açık</p> }
+                                @if (office.Hours.Count > 0)
                                 {
-                                    @* Dış bağlantı: kullanıcının kendi harita uygulamasında açılır (gömme YOK — CSP). *@
-                                    <a class="btn btn-cizgi" href="@office.MapLink" target="_blank" rel="noopener noreferrer">Haritada aç</a>
+                                    <p class="an-ofis-saat">
+                                        <span class="an-ofis-etiket">Çalışma saatleri</span>
+                                        @foreach (var line in office.Hours) { <span>@line</span> }
+                                    </p>
                                 }
-                            </p>
+                                @if (office.TelLink is not null || office.MapLink is not null)
+                                {
+                                    <p class="an-ofis-eylem">
+                                        @if (office.TelLink is not null) { <a class="btn btn-cizgi" href="@office.TelLink">@office.Phone</a> }
+                                        @if (office.MapLink is not null)
+                                        {
+                                            @* External link: opens in the visitor's own map app (no embed because of the CSP). *@
+                                            <a class="btn btn-cizgi" href="@office.MapLink" target="_blank" rel="noopener noreferrer">Haritada aç</a>
+                                        }
+                                    </p>
+                                }
+                            </li>
                         }
-                    </li>
-                }
-            </ul>
-        </div>
-    </section>
+                    </ul>
+                </div>
+            </section>
+            break;
+        default:
+            <DefaultSection Section="s" Model="Model" />
+            break;
+    }
 }
-
-@* Görünen soru adedi = FAQPage JSON-LD adedi (SEO L-4): Model.FaqCount değiştirilmez. *@
-<FaqSection Questions="Model.Faq" Count="Model.FaqCount" />
 
 @code {
     /// <summary>Ofis bloğunda en fazla kaç şube.</summary>

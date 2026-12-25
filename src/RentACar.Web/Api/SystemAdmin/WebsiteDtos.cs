@@ -50,6 +50,42 @@ public sealed record ListingFeaturesResultDto(bool Yayinda, ListingDetailDto Ila
 /// <summary>Durum: <c>Yayinda</c> ya da <c>Pasif</c> (taslağa geri alınamaz).</summary>
 public sealed record ListingStatusRequest(string? Durum);
 
+// ---------------------------------------------------------------- site design
+
+/// <summary>Palettes of one theme (<c>SitePaletteKeys</c>); <c>Paletler[0]</c> is the default.</summary>
+public sealed record SiteThemePalettesDto(string Tema, IReadOnlyList<SitePaletteOptionDto> Paletler);
+
+/// <summary>Palette card: name and colour chips ("#rrggbb"; a null <c>Vurgu</c> follows the main colour).</summary>
+public sealed record SitePaletteOptionDto(string Anahtar, string Ad, string Zemin, string Murekkep, string Ana,
+    string? Vurgu, string GeceZemin);
+
+/// <summary>
+/// Home page section; its place in the list is its order. <c>Kind</c>: <c>Welcome</c> (always first and visible),
+/// <c>Announcement</c>, <c>Fleet</c>, <c>HowItWorks</c>, <c>Terms</c>, <c>About</c>, <c>Reviews</c>, <c>Branches</c>,
+/// <c>Blog</c>, <c>Faq</c>, <c>Contact</c>. <c>DefaultTitle/DefaultText</c>: what the site prints when the field is empty
+/// (placeholder). <c>ImageVersion</c>: a stamp that changes with the image, null when there is none.
+/// </summary>
+public sealed record SiteSectionDto(string Kind, bool Visible, string? Title, string? Text, string? DefaultTitle,
+    string? DefaultText, int MaxText, bool AllowsImage, string? ImageVersion);
+
+/// <summary>Site design. Null theme, palette or colour = the default. <c>WebSitesiAdresi</c>: active host (for the preview).</summary>
+public sealed record SiteDesignDto(string? SiteTemasi, string? SitePaleti, string? SiteVurguRengi,
+    IReadOnlyList<SiteThemePalettesDto> SitePaletSecenekleri, IReadOnlyList<SiteSectionDto> Sections,
+    string? WebSitesiAdresi, string? Surum);
+
+public sealed record SiteSectionRequest(string? Kind, bool Visible, string? Title, string? Text);
+
+/// <summary>
+/// Full replacement: <c>sections</c> carries every kind exactly once, in the wanted order. Texts are PLAIN TEXT (the site
+/// encodes them). Images are not in this body (<c>/images/{kind}</c>). <c>surum</c> is REQUIRED once a settings row exists.
+/// An old theme key is accepted and stored as its new one.
+/// </summary>
+public sealed record SiteDesignRequest(string? SiteTemasi, string? SitePaleti, string? SiteVurguRengi,
+    IReadOnlyList<SiteSectionRequest>? Sections, string? Surum = null);
+
+/// <summary>New stamp of the uploaded section image.</summary>
+public sealed record SiteSectionImageDto(string? ImageVersion);
+
 // ---------------------------------------------------------------- site içeriği
 
 public sealed record PageRowDto(Guid Id, string Slug, string Baslik, int Sira, bool Yayinda);

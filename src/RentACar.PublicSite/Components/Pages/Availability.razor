@@ -4,9 +4,10 @@
 @using RentACar.Application.Common
 @using RentACar.Application.Fleet
 @using RentACar.Application.PublicSite
-@using RentACar.PublicSite.Components.Shared
+@using RentACar.Application.SiteDesign
 @inject FleetShowcaseService Showcase
 @inject BranchService BranchSvc
+@inject SiteDesignService Design
 
 <PageTitle>Müsaitlik ve Fiyat — @(_branding?.BrandName ?? "RentPro")</PageTitle>
 
@@ -41,7 +42,7 @@
 </div>
 
 @* Ana sayfa ve detayla AYNI kapanış çağrısı — anlatı tek yerde. *@
-<CtaSection Phone="@_branding?.Phone" WhatsApp="@_branding?.WhatsApp" />
+@if (_cta is not null) { <CtaSection Section="_cta" Branding="_branding" /> }
 
 @code {
     [CascadingParameter] public HttpContext? Http { get; set; }
@@ -65,6 +66,7 @@
         [new("Ana sayfa", "/"), new("Araçlar ve fiyatlar", "/musaitlik")];
 
     private FleetBranding? _branding;
+    private HomeSection? _cta;
     private string? _canonicalRoot;
     private string? _crumbRoot;
     private IReadOnlyList<string> _branches = [];
@@ -172,6 +174,8 @@
     private async Task LoadAsync()
     {
         _branding = await Showcase.GetBrandingAsync();
+        _cta = (await Design.PublicSectionsAsync()).Where(s => s.Kind == SiteSectionKind.Contact)
+            .Select(HomeSection.From).FirstOrDefault(); // no band when the company hides the section
         // Kök KANONİK host'tan (istek host'u DEĞİL — SEO H-3); og:url, breadcrumb ve canonical aynı kök.
         _canonicalRoot = await Showcase.GetCanonicalRootAsync();
         _crumbRoot = _canonicalRoot;

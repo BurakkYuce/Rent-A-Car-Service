@@ -5,6 +5,7 @@
 @using RentACar.PublicSite.Components.Shared
 @inject FleetShowcaseService Showcase
 @inject BranchService BranchSvc
+@inject RentACar.Application.SiteDesign.SiteDesignService Design
 
 @* PR-20 — araç detayı: arama motorundan gelen ziyaretçinin İNDİĞİ sayfa; karar noktası.
 
@@ -61,7 +62,7 @@
 
     @* Ana sayfayla AYNI bileşenler — anlatı tek yerde, iki sayfada kopyalanmıyor. *@
     <TrustSection />
-    <CtaSection Phone="@_branding?.Phone" WhatsApp="@_branding?.WhatsApp" />
+    @if (_cta is not null) { <CtaSection Section="_cta" Branding="_branding" /> }
 }
 
 @code {
@@ -80,6 +81,7 @@
 
     private FleetShowcaseDetail? _detail;
     private FleetBranding? _branding;
+    private HomeSection? _cta;
     private string? _canonicalRoot;
     private DetailHeroModel? _hero;
     private IReadOnlyList<FleetShowcaseCard> _similar = [];
@@ -135,6 +137,8 @@
             if (Http is not null) Http.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
         }
+        _cta = (await Design.PublicSectionsAsync()).Where(s => s.Kind == SiteSectionKind.Contact)
+            .Select(HomeSection.From).FirstOrDefault(); // no band when the company hides the section
 
         if (await Showcase.GetCanonicalHostAsync() is { } host) _canonicalRoot = $"https://{host}";
         var branches = (await BranchSvc.ListActiveAsync()).Select(s => s.Ad).ToList();

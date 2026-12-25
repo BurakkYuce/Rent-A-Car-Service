@@ -11837,6 +11837,166 @@
         }
       }
     },
+    "/api/ui/v1/site-design": {
+      "get": {
+        "tags": [
+          "Web Sitesi"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteDesignDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Web Sitesi"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteDesignRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteDesignDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ui/v1/site-design/images/{kind}": {
+      "post": {
+        "tags": [
+          "Web Sitesi"
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dosya": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSectionImageDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Web Sitesi"
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Web Sitesi"
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ui/v1/site-icerik/sayfalar": {
       "get": {
         "tags": [
@@ -71729,30 +71889,6 @@
               "string"
             ]
           },
-          "siteVurguRengi": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "siteTemasi": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "sitePaleti": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "sitePaletSecenekleri": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SiteThemePalettesDto"
-            }
-          },
           "donemselFaturalamaJob": {
             "type": "boolean"
           },
@@ -72235,24 +72371,6 @@
             ]
           },
           "renkKiralanmayan": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "siteVurguRengi": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "siteTemasi": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "sitePaleti": {
             "type": [
               "null",
               "string"
@@ -72928,6 +73046,106 @@
           }
         }
       },
+      "SiteDesignDto": {
+        "required": [
+          "siteTemasi",
+          "sitePaleti",
+          "siteVurguRengi",
+          "sitePaletSecenekleri",
+          "sections",
+          "webSitesiAdresi",
+          "surum"
+        ],
+        "type": "object",
+        "properties": {
+          "siteTemasi": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sitePaleti": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "siteVurguRengi": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sitePaletSecenekleri": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteThemePalettesDto"
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SiteSectionDto"
+            }
+          },
+          "webSitesiAdresi": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "surum": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SiteDesignRequest": {
+        "required": [
+          "siteTemasi",
+          "sitePaleti",
+          "siteVurguRengi",
+          "sections"
+        ],
+        "type": "object",
+        "properties": {
+          "siteTemasi": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sitePaleti": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "siteVurguRengi": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sections": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SiteSectionRequest"
+            }
+          },
+          "surum": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "SitePaletteOptionDto": {
         "required": [
           "anahtar",
@@ -72963,6 +73181,115 @@
           },
           "geceZemin": {
             "type": "string"
+          }
+        }
+      },
+      "SiteSectionDto": {
+        "required": [
+          "kind",
+          "visible",
+          "title",
+          "text",
+          "defaultTitle",
+          "defaultText",
+          "maxText",
+          "allowsImage",
+          "imageVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "defaultTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "defaultText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxText": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "allowsImage": {
+            "type": "boolean"
+          },
+          "imageVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SiteSectionImageDto": {
+        "required": [
+          "imageVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "imageVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SiteSectionRequest": {
+        "required": [
+          "kind",
+          "visible",
+          "title",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "visible": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

@@ -22,7 +22,6 @@ public sealed record ThemeFont(string Family, string Weight, string File, string
 /// <param name="Description">Bir cümlelik açıklama (ERP radyo kartı).</param>
 /// <param name="CssPath">wwwroot'a göre tema css'i, ör. "css/tema-anahtar.css".</param>
 /// <param name="FontPreloads">Önyüklenecek yazı tipi dosyaları (<see cref="Fonts"/>'taki File değerlerinden).</param>
-/// <param name="Hero">Hero slotu bileşeni.</param>
 /// <param name="Card">İlan kartı slotu bileşeni.</param>
 /// <param name="Header">Üst bar slotu bileşeni.</param>
 /// <param name="Footer">Alt bilgi slotu bileşeni.</param>
@@ -30,7 +29,7 @@ public sealed record ThemeFont(string Family, string Weight, string File, string
 /// <param name="Fleet">İlan koleksiyonu slotu (<see cref="FleetModel"/>).</param>
 /// <param name="DetailHero">İlan detayının üst bölümü slotu (<see cref="DetailHeroModel"/>).</param>
 public sealed record SiteTheme(string Key, string Name, string Description, string CssPath,
-    IReadOnlyList<string> FontPreloads, Type Hero, Type Card, Type Header, Type Footer,
+    IReadOnlyList<string> FontPreloads, Type Card, Type Header, Type Footer,
     Type Home, Type Fleet, Type DetailHero)
 {
     /// <summary>Temanın @font-face listesi (latin + latin-ext). Boşsa tema sistem yazı tipi kullanır.</summary>
@@ -74,7 +73,7 @@ public static class SiteThemes
         "İletişim önce: firma adı, kuruluş yılı, Google puanı, bugünkü çalışma saati ve WhatsApp ile Ara düğmeleri ilk ekranda. Fotoğrafsız da düzgün görünür; telefonla çalışan yerel firma için.",
         "css/tema-anahtar.css",
         [.. AnahtarFonts.Select(f => f.File)],
-        typeof(AnahtarHero), typeof(AnahtarCard), typeof(AnahtarHeader), typeof(AnahtarFooter),
+        typeof(AnahtarCard), typeof(AnahtarHeader), typeof(AnahtarFooter),
         typeof(AnahtarHome), typeof(AnahtarFleet), typeof(AnahtarDetailHero))
     {
         Fonts = AnahtarFonts,
@@ -99,7 +98,7 @@ public static class SiteThemes
         "Liste ve şeffaf fiyat önce: vites/yakıt/koltuk süzgeci, depozito-km-yaş rozetleri ve gün × fiyat dökümü. Havalimanı çevresinde, çok sınıflı filosu olan firma için.",
         "css/tema-kiyas.css",
         [.. KiyasFonts.Select(f => f.File)],
-        typeof(KiyasHero), typeof(KiyasCard), typeof(KiyasHeader), typeof(KiyasFooter),
+        typeof(KiyasCard), typeof(KiyasHeader), typeof(KiyasFooter),
         typeof(KiyasHome), typeof(KiyasFleet), typeof(KiyasDetailHero))
     {
         Fonts = KiyasFonts,
@@ -125,7 +124,7 @@ public static class SiteThemes
         "Aylık ve kurumsal kiralama önce: aylık fiyat önde, aylık fiyat tablosu ve kurumsal teklif bölümü; sade, tipografik. Uzun dönem ve kurumsal müşteriyle çalışan firma için.",
         "css/tema-paket.css",
         [.. PaketFonts.Select(f => f.File)],
-        typeof(PaketHero), typeof(PaketCard), typeof(PaketHeader), typeof(PaketFooter),
+        typeof(PaketCard), typeof(PaketHeader), typeof(PaketFooter),
         typeof(PaketHome), typeof(PaketFleet), typeof(PaketDetailHero))
     {
         Fonts = PaketFonts,

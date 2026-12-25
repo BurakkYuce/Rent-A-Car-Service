@@ -1,3 +1,4 @@
+using RentACar.Application.Blog;
 using RentACar.Application.Common;
 using RentACar.Application.Fleet;
 using RentACar.Application.SiteContent;
@@ -74,7 +75,7 @@ public sealed record FleetEmptyState(string Title, string Text, IReadOnlyList<Si
 /// <summary>
 /// Fleet slotunun modeli — ilan koleksiyonunun TEMADAN BAĞIMSIZ verisi. Sayfa kurar (kart verisi, teklif
 /// bağlantısı, işaret, öncelik, özet metni); tema yalnız sunar: ızgara, liste, şerit.
-/// Kartlar boşsa ve <see cref="Empty"/> null ise slot HİÇBİR ŞEY basmaz (T2).
+/// The CALLER always prints the section heading. With no cards and a null <see cref="Empty"/> the slot prints NOTHING (T2).
 /// </summary>
 /// <param name="Cards">Basılacak ilanlar (sıra sayfanınki; ilk ekrandaki ilk kart <c>Priority</c>).</param>
 /// <param name="Placement">Basıldığı yer.</param>
@@ -82,10 +83,6 @@ public sealed record FleetModel(IReadOnlyList<ListingCard> Cards, FleetPlacement
 {
     /// <summary>Seçilen aralık (tüm kartlar için aynı); null → tarihsiz gezinti, "müsait" DENMEZ (T1).</summary>
     public StayDates? Dates { get; init; }
-    /// <summary>Bölüm başlığı (h2); null → başlığı sayfa ya da çağıran slot basar.</summary>
-    public string? Title { get; init; }
-    /// <summary>Başlığın id'si — çağıran bölüm <c>aria-labelledby</c> ile buna bağlanır.</summary>
-    public string? TitleId { get; init; }
     /// <summary>Kartların üstündeki sonuç özeti; yalnız kart varken basılır.</summary>
     public FleetSummary? Summary { get; init; }
     /// <summary>Özetin altındaki bilgi notu (ör. "X bu tarihlerde müsait değil"); yalnız kart varken basılır.</summary>
@@ -101,34 +98,44 @@ public sealed record FleetModel(IReadOnlyList<ListingCard> Cards, FleetPlacement
 }
 
 /// <summary>
-/// Home slotunun modeli — ana sayfa GÖVDESİNİN temadan bağımsız verisi. Sayfa (Pages/Home.razor) toplar; tema
-/// bölümleri seçer ve sıralar. SEO (başlık, meta, JSON-LD) sayfada kalır, temaya taşınmaz.
+/// Model of the Home slot: the theme-independent data of the home page BODY, gathered by Pages/Home.razor. WHICH sections
+/// there are, their ORDER, TITLES and TEXTS belong to the company (ERP, site design screen): the theme walks
+/// <see cref="Sections"/> from first to last and only decides how they look. SEO (title, meta, JSON-LD) stays on the page.
 /// </summary>
-/// <param name="Branding">Firma bilgisi (ad, iletişim, adres, logo sürümü); null → nötr.</param>
-/// <param name="Cards">Yayındaki ilanlar, ham (Hero slotunun girdisi).</param>
-/// <param name="Fleet">Filo bölümünün hazır koleksiyonu (Fleet slotuna aynen verilir; başlık "Filomuz").</param>
-/// <param name="Faq">Yayındaki SSS'nin TAMAMI (FaqSection "Tüm sorular (N)" bağlantısı için).</param>
-/// <param name="FaqCount">Ana sayfada GÖRÜNEN soru adedi. FAQPage JSON-LD tam bu kadar soru yayınlar (SEO L-4):
-/// SSS basan tema bu sayıyı değiştirmez.</param>
-/// <param name="BranchNames">Aktif şube adları (arama formunun seçim kutusu).</param>
-/// <param name="Branches">Aktif şubeler (adres, il/ilçe, konum, çalışma saati — ofis/harita bloğu için).</param>
-/// <param name="Pages">Firmanın yayındaki içerik sayfaları (yasal metinler hariç; servis sırasıyla).</param>
-/// <param name="Area">Hizmet bölgesi ("Esenyurt, İstanbul"); null → bölge cümlesi basılmaz (T2).</param>
-/// <param name="TermsPage">Kiralama koşulları sayfasının adresi; null → bağlantı basılmaz (T2).</param>
+/// <param name="Branding">Company details (name, contact, address, logo version, stated facts); null = neutral.</param>
+/// <param name="Welcome">Welcome area (first screen).</param>
+/// <param name="Sections">Sections to print, in the company's order. Hidden sections and those without data are NOT here.</param>
+/// <param name="Cards">Published listings, raw (e.g. for the lowest price in the welcome area).</param>
+/// <param name="Fleet">Listing collection; hand it to the Fleet slot as it is in the <c>Fleet</c> section.</param>
+/// <param name="Faq">ALL published questions (for the "all questions (N)" link).</param>
+/// <param name="FaqCount">Number of questions SHOWN on the home page. The FAQPage JSON-LD publishes exactly that many (SEO
+/// L-4), so a theme must not change it.</param>
+/// <param name="Posts">Published blog posts, newest first (the theme takes the first few).</param>
+/// <param name="BranchNames">Names of the active branches (select box of the search form).</param>
+/// <param name="Branches">Active branches (print them with <see cref="BranchOffices.Build"/>).</param>
+/// <param name="Pages">The company's published content pages (without the legal texts; in service order).</param>
+/// <param name="Area">Service area ("Esenyurt, İstanbul"); null = no area sentence (T2).</param>
+/// <param name="TermsPage">Address of the rental terms page; null = no link (T2).</param>
 public sealed record HomeModel(
     FleetBranding? Branding,
+    WelcomeArea Welcome,
+    IReadOnlyList<HomeSection> Sections,
     IReadOnlyList<FleetShowcaseCard> Cards,
     FleetModel Fleet,
     IReadOnlyList<SssSatiri> Faq,
     int FaqCount,
+    IReadOnlyList<BlogListItem> Posts,
     IReadOnlyList<string> BranchNames,
     IReadOnlyList<Branch> Branches,
     IReadOnlyList<SiteLink> Pages,
     string? Area,
     string? TermsPage)
 {
-    /// <summary>Marka adı (Hero slotunun <c>BrandName</c> parametresi); boşsa tema kendi nötr metnini kullanır.</summary>
+    /// <summary>Brand name; when empty the theme prints no company name at all.</summary>
     public string? BrandName => Branding?.BrandName;
+
+    /// <summary>In-page address of a section ("#fleet"); null when it is not printed, then do NOT print the link.</summary>
+    public string? Anchor(SiteSectionKind kind) => Sections.Any(s => s.Kind == kind) ? "#" + HomeSection.IdOf(kind) : null;
 }
 
 /// <summary>İlan tarifesinin bir satırı: "Haftalık, 7 gün" — toplam ve gün başı karşılığı (yuvarlanmış; günlük
