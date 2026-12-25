@@ -5,13 +5,14 @@
 # - Off-site: RACAR_BACKUP_REMOTE tanımlıysa rclone ile kopyalanır (ör. "b2:racar-yedek").
 #
 # Kullanım (cron/systemd-timer, günlük):
-#   RACAR_DB=racar RACAR_PG_USER=racar_owner RACAR_BACKUP_DIR=/var/backups/racar ./db-backup.sh
-# Şifre: ~/.pgpass (0600) — script şifre TUTMAZ.
+#   sudo -u postgres env RACAR_BACKUP_DIR=/var/backups/racar ./db-backup.sh
+# Bağlantı: yerel soket + postgres (peer) — parola gerekmez. racar_owner ile yedek ALINAMAZ: tablolarda
+# FORCE ROW LEVEL SECURITY var, pg_dump "query would be affected by row-level security policy" ile durur.
 set -euo pipefail
 
 DB="${RACAR_DB:-racar}"
-PG_USER="${RACAR_PG_USER:-racar_owner}"
-PG_HOST="${RACAR_PG_HOST:-localhost}"
+PG_USER="${RACAR_PG_USER:-postgres}"
+PG_HOST="${RACAR_PG_HOST:-/var/run/postgresql}"
 PG_PORT="${RACAR_PG_PORT:-5432}"
 DIR="${RACAR_BACKUP_DIR:-$HOME/racar-backups}"
 KEEP_DAYS="${RACAR_BACKUP_KEEP:-14}"
@@ -22,10 +23,13 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 FILE="$DIR/racar-$STAMP.dump"
 
 echo "[yedek] $DB → $FILE"
-pg_dump -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -Fc --no-password -f "$FILE" "$DB"
+# Önce .yarim adına: yarıda kalan döküm "en son yedek" gibi görünmesin (dogrula.sh ve tatbikat *.dump arar).
+trap 'rm -f "$FILE.yarim"' EXIT
+pg_dump -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -Fc --no-password -f "$FILE.yarim" "$DB"
 
 # Bütünlük: dosya okunabilir bir arşiv mi? (bozuk yedek sessizce dönmesin)
-pg_restore --list "$FILE" > /dev/null
+pg_restore --list "$FILE.yarim" > /dev/null
+mv "$FILE.yarim" "$FILE"
 SIZE="$(du -h "$FILE" | cut -f1)"
 echo "[yedek] tamam ($SIZE)"
 

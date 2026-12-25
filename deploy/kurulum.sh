@@ -72,13 +72,28 @@ id -u "$APP_USER" >/dev/null 2>&1 || useradd --system --create-home --shell /usr
 install -d -o "$APP_USER" -g "$APP_USER" -m 0750 "$APP_DIR" "$LOG_DIR"
 # DP key-ring /opt/racar ALTINDA DEĞİL: deploy dizini değişince ring ile birlikte PII gitmesin.
 install -d -o "$APP_USER" -g "$APP_USER" -m 0700 "$DP_DIR"
-install -d -m 0700 "$YEDEK_DIR"
+# Yedeği postgres kullanıcısı yazar (racar-backup.service). Root'a ait 0700 dizine yazamıyordu.
+install -d -o postgres -g postgres -m 0700 "$YEDEK_DIR"
 install -d -m 0750 "$ENV_DIR"
 tamam "$APP_USER · $APP_DIR · $DP_DIR · $LOG_DIR"
 
 # ---------------------------------------------------------------- 3. PostgreSQL rolleri
 bilgi "PostgreSQL rolleri (idempotent)"
-sudo -u postgres psql -q -f "$REPO_DIR/scripts/db-init-roles.sql" >/dev/null
+# racar_owner ve veritabanı: db-init-roles.sql ikisini de VAR sayar (docker'da imaj oluşturur).
+sudo -u postgres psql -q -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
+DO $$
+BEGIN
+   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'racar_owner') THEN
+      CREATE ROLE racar_owner LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+   END IF;
+END
+$$;
+SELECT 'CREATE DATABASE racar OWNER racar_owner'
+ WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'racar')\gexec
+SQL
+# stdin'den: dosyayı root okur (postgres kullanıcısı repo dizinine giremeyebilir).
+# shellcheck disable=SC2024
+sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d racar < "$REPO_DIR/scripts/db-init-roles.sql" >/dev/null
 # GÜVENLİK KİLİDİ: tenant izolasyonunun TAMAMI racar_app'in RLS'i atlayamamasına dayanır.
 if sudo -u postgres psql -tAc \
     "select rolbypassrls or rolsuper from pg_roles where rolname='racar_app'" | grep -qi '^t'; then
@@ -100,11 +115,22 @@ else
         -e "s|Pii__HmacKey=DEGISTIR_openssl_rand_base64_48|Pii__HmacKey=$(openssl rand -base64 48)|" \
         -e "s|Jwt__Key=DEGISTIR_openssl_rand_base64_48|Jwt__Key=$(openssl rand -base64 48)|" \
         "$REPO_DIR/deploy/ortam.ornek" > "$ENV_FILE"
-    sudo -u postgres psql -q -c "ALTER ROLE racar_app  WITH PASSWORD '$APP_PW';"
-    sudo -u postgres psql -q -c "ALTER ROLE racar_owner WITH PASSWORD '$OWNER_PW';"
     uyari "$ENV_FILE üretildi; Platform__AdminUser/AdminPasswordHash HÂLÂ 'DEGISTIR' — doldurmadan ERP açılmaz."
 fi
 chown root:"$APP_USER" "$ENV_FILE"; chmod 0640 "$ENV_FILE"
+# Rol parolaları HER koşuda env dosyasından eşitlenir (tek kaynak: uygulamanın okuduğu dosya). Yalnız ilk
+# kurulumda yazılsaydı, yarıda kalmış bir kurulumun ikinci koşusu rolleri parolasız bırakırdı.
+rol_parolasi() { # <rol> <env anahtarı>
+    local satir pw
+    satir="$(grep -E "^$2=" "$ENV_FILE" | head -1 || true)"
+    [[ "$satir" == *"Username=$1;"* ]] || { uyari "$2 içinde Username=$1 yok — rol parolası eşitlenmedi."; return 0; }
+    pw="$(sed -n 's/.*Password=\([^;]*\).*/\1/p' <<<"$satir")"
+    [[ -n "$pw" && "$pw" != DEGISTIR* ]] || { uyari "$2 parolası doldurulmamış — rol parolası eşitlenmedi."; return 0; }
+    sudo -u postgres psql -q -v ON_ERROR_STOP=1 -v pw="$pw" <<<"ALTER ROLE $1 WITH PASSWORD :'pw';"
+}
+rol_parolasi racar_app ConnectionStrings__Default
+rol_parolasi racar_owner ConnectionStrings__Migrator
+tamam "Rol parolaları $ENV_FILE ile eşit"
 # Var olan dosya ezilmediği için F2.2'den önce kurulmuş sunucularda bu satır elle eklenir.
 grep -q '^RACAR_GH_TOKEN=' "$ENV_FILE" \
     || uyari "$ENV_FILE içinde RACAR_GH_TOKEN yok — yayinla.sh SPA artifact'ını indiremez (docs/ops/f2-2-sunucu-adimlari.md)."

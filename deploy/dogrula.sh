@@ -38,8 +38,9 @@ if ss -tlnH 2>/dev/null | awk '{print $4}' | grep -qE '^(0\.0\.0\.0|\[::\]|\*):(
 else
     ok "5220/5230/5240 yalnız 127.0.0.1"
 fi
-if ss -tlnH 2>/dev/null | awk '{print $4}' | grep -qE ':5432$' | grep -qv '127.0.0.1'; then
-    kotu "PostgreSQL dışarı açık olabilir — kontrol et"
+PG_ACIK="$(ss -tlnH 2>/dev/null | awk '{print $4}' | grep -E ':5432$' | grep -vE '^(127\.0\.0\.1|\[::1\]):' || true)"
+if [[ -n "$PG_ACIK" ]]; then
+    kotu "PostgreSQL DIŞARI açık: $(tr '\n' ' ' <<<"$PG_ACIK")"
 else
     ok "PostgreSQL dışarı kapalı"
 fi
@@ -50,9 +51,11 @@ if sudo -u postgres psql -tAc "select rolbypassrls or rolsuper from pg_roles whe
 else
     ok "racar_app NOBYPASSRLS"
 fi
+# Üç platform tablosu bilinçli RLS'siz (kiracı henüz bilinmeden okunurlar) — liste ModelGuardTests ile aynı.
 RLSSIZ=$(sudo -u postgres psql -d racar -tAc \
     "select count(*) from pg_tables t join pg_class c on c.relname=t.tablename
      where t.schemaname='public' and not c.relrowsecurity
+       and t.tablename not in ('TenantDomains', 'PlatformBelgeHedefler', 'PaylasimLinkler')
        and exists (select 1 from information_schema.columns
                    where table_name=t.tablename and column_name='TenantId')" 2>/dev/null || echo "?")
 if [[ "$RLSSIZ" == "0" ]]; then ok "TenantId taşıyan tüm tablolarda RLS açık"
@@ -90,11 +93,11 @@ else
         for h in content-security-policy x-content-type-options x-frame-options referrer-policy strict-transport-security; do
             grep -qi "^$h:" <<<"$BASLIK" && ok "başlık: $h" || kotu "başlık EKSİK: $h"
         done
-        # EN KRİTİK: antiforgery ve HSTS ikisi de !IsDevelopment()'e kapılı. Env yanlışsa İKİSİ BİRDEN
-        # sessizce kapanır — token'sız POST 400 dönmüyorsa ASPNETCORE_ENVIRONMENT yanlıştır.
-        KOD=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST "https://$DOMAIN/kiralar/create" -d x=1 2>/dev/null || echo 000)
+        # Belirteçsiz yazma reddedilmeli. Çıkış ucu: gövde istemez, oturumsuz çağrıda yan etkisi yoktur;
+        # CSRF kapalı olsaydı 204 dönerdi. (Ortam yanlışsa yukarıdaki HSTS başlığı eksik çıkar.)
+        KOD=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST -H 'Content-Length: 0' "https://$DOMAIN/api/ui/v1/oturum/cikis" 2>/dev/null || true)
         [[ "$KOD" == "400" ]] && ok "CSRF koruması aktif (token'sız POST → 400)" \
-            || kotu "Token'sız POST → $KOD (400 bekleniyordu). ASPNETCORE_ENVIRONMENT=Production mu?"
+            || kotu "Token'sız POST → ${KOD:-000} (400 bekleniyordu) — CSRF koruması çalışmıyor olabilir"
         # Yeni arayüz (F2.2): kabuk anonim 200, veri uçları oturumsuz 401 (JSON; /login'e 302 DEĞİL).
         # -w çıktısı hata olsa da basılır; `|| true` "000" üstüne ikinci bir değer eklemesin diye.
         KOD=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$DOMAIN/app/" 2>/dev/null || true)

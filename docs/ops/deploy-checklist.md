@@ -27,12 +27,13 @@ PostgreSQL 15+ olmalı (Ubuntu 24.04 → 16 gelir, uygun).
 (§10). Sunucuda `npm ci` = root olarak rastgele lifecycle betikleri + derleme OOM'unun Postgres'i öldürmesi.
 
 ## 2. PostgreSQL — roller + veritabanı (TEK SEFERLİK, kritik)
-İki rol modeli (CLAUDE.md §4): `racar_owner` (DDL/migration, RLS bypass edebilir — uygulama KULLANMAZ),
+İki rol modeli (CLAUDE.md §4): `racar_owner` (DDL/migration; BYPASSRLS'i YOK, `FORCE` politikalarına o da tabi — uygulama KULLANMAZ),
 `racar_app` (runtime, **NOSUPERUSER NOBYPASSRLS** — uygulama DAİMA bununla bağlanır → RLS zorunlu).
 ```bash
-sudo -u postgres psql -f scripts/db-init-roles.sql   # racar_owner/racar_app + db racar + grant (idempotent)
+sudo ./deploy/kurulum.sh   # racar_owner + racar_app + db racar + grant + /etc/racar/racar.env (idempotent)
 ```
-- Rol şifrelerini **güçlü** yap (script'teki dev şifrelerini DEĞİŞTİR: `racar_owner_pw`/`racar_app_pw`).
+- Rol şifrelerini script üretir ve `racar.env`'e yazar; her koşuda roller bu dosyayla eşitlenir. `scripts/db-init-roles.sql`
+  tek başına YETMEZ: yalnız `racar_app`'i (dev şifresiyle) kurar, `racar_owner` ile veritabanını var sayar.
 - `racar_app`'in `NOBYPASSRLS` olduğunu DOĞRULA: `\du racar_app` → "Bypass RLS" YOK olmalı. (Tenant izolasyonunun temeli.)
 - Migration + seed **açılışta otomatik** çalışır (Migrator bağlantısıyla); elle migration gerekmez.
   Üretimde `Seed__Parola` verilmezse demo firmalar (yucerent/demo) ve kullanıcıları **oluşturulmaz**
@@ -53,7 +54,7 @@ Secret'ları **appsettings.json'a KOYMA** (repo'ya sızar). Env değişkeni veya
 | `Platform:AdminPasswordHash` | Web | app'in hasher'ı (`PlatformCredentials.HashPassword`) | Düz şifre DEĞİL, hash. Üretmek için yardım iste (ya da geçici snippet). |
 | `RACAR_GH_TOKEN` (env var) | **yalnız `yayinla.sh`** | GitHub → fine-grained token, **yalnız bu repo, Contents: Read-only** | Yeni arayüz artifact'ını (`spa-<sha>`) indirmek için. Uygulama OKUMAZ. Yoksa/geçersizse yayın reddedilir. Adımlar: [f2-2-sunucu-adimlari.md](f2-2-sunucu-adimlari.md). Süresi dolunca yenile. |
 
-Örnek `/etc/racar/racar-web.env` (systemd `EnvironmentFile`):
+Örnek `/etc/racar/racar.env` (systemd `EnvironmentFile`):
 ```
 ASPNETCORE_ENVIRONMENT=Production
 ConnectionStrings__Default=Host=localhost;Port=5432;Database=racar;Username=racar_app;Password=GÜÇLÜ_APP_PW
@@ -75,7 +76,7 @@ sudo mkdir -p /var/lib/racar/dp-keys && sudo chown <appuser> /var/lib/racar/dp-k
 dotnet publish src/RentACar.Web -c Release -o /opt/racar/web
 # (API'yi de yayınlıyorsan: src/RentACar.Api -c Release -o /opt/racar/api, ayrı port + Jwt:Key)
 ```
-systemd unit (`/etc/systemd/system/racar-web.service`): `EnvironmentFile=/etc/racar/racar-web.env`,
+systemd unit (`/etc/systemd/system/racar-web.service`): `EnvironmentFile=/etc/racar/racar.env`,
 `ExecStart=/usr/bin/dotnet /opt/racar/web/RentACar.Web.dll`, `Environment=ASPNETCORE_URLS=http://127.0.0.1:5220`,
 `User=<appuser>`, `Restart=always`. Sonra `systemctl enable --now racar-web`.
 
@@ -94,7 +95,7 @@ systemd unit (`/etc/systemd/system/racar-publicsite.service`): `ExecStart=/usr/b
 
 **Bu unit'e de ŞART:** `ASPNETCORE_ENVIRONMENT=Production`, `ConnectionStrings__Default` (racar_app),
 `Pii__HmacKey` ve **`RACAR_DP_KEYS=/var/lib/racar/dp-keys`** — Web ile AYNI dizin (§3). En pratiği aynı
-`EnvironmentFile=/etc/racar/racar-web.env`'i kullanmak. PublicSite bu ring'i antiforgery token'ları için
+`EnvironmentFile=/etc/racar/racar.env`'i kullanmak. PublicSite bu ring'i antiforgery token'ları için
 kullanıyor: ayrı/geçici ring, her redeploy'da açık sekmelerdeki talep ve müsaitlik formlarını 400'e düşürür.
 Eksikse uygulama açılışta reddeder (Web/Api ile aynı guard).
 
@@ -307,7 +308,8 @@ Yedekleri şifreli + sunucu-dışı sakla. Restore tatbikatı yap (yedeğin ger�
 - [ ] `racar_app` NOBYPASSRLS (`\du`).
 - [ ] **Env teyidi (EN KRİTİK):** `ASPNETCORE_ENVIRONMENT=Production` — antiforgery + HSTS ikisi de `!IsDevelopment()`'e
       kapılı, env yanlışsa **ikisi birden sessizce kapanır.** Kanıt testi: prod URL'ine **token'sız POST** at →
-      **400** dönmeli (`curl -si -X POST https://<domain>/kiralar/create -d x=1` → 400 Bad Request). 200/302 → env yanlış.
+      **400** dönmeli (`curl -si -X POST -H 'Content-Length: 0' https://<domain>/api/ui/v1/oturum/cikis` → 400, `xsrf_gecersiz`).
+      204 → CSRF kapalı. Ortamı HSTS başlığı kanıtlar (aşağıdaki madde): başlık yoksa env yanlış.
 - [ ] **Güvenlik başlıkları (uygulamadan):** `curl -sI https://<domain>/` → `content-security-policy` (script-src 'self' …),
       `x-content-type-options: nosniff`, `x-frame-options: SAMEORIGIN`, `referrer-policy`, `permissions-policy`,
       `strict-transport-security: max-age=31536000; includeSubDomains`; `server` başlığı YOK. **securityheaders.com** ile A+ hedefle.
