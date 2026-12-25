@@ -1,19 +1,15 @@
 @* Theme "tabela": welcome area, printed by TabelaHome (it is not a slot of its own).
 
    A sign gantry over the road. The panels hang on the truss: the company's title (the page's only <h1>), the search form
-   and the price sign, where a price stands exactly where a road sign shows the kilometres. Behind them there is only sky;
-   the company's image, when there is one, is the view under the gantry, so no text ever stands on it.
-   Source order is the phone's order: title, search, prices, facts. Everything but the title and the search is printed
+   and the price sign, where a price stands exactly where a road sign shows the kilometres. Behind them there is only sky.
+   The company's image, when there is one, hangs on a roadside billboard behind the guard rail: whole, nothing on top of it.
+   Source order is the phone's order: title, search, prices, facts, billboard. Everything but the title and the search is printed
    only when its data exists (T2). *@
 
-<section class="tb-hero @(Model.Welcome.Image is null ? null : "tb-hero-view")" aria-labelledby="welcome-title">
-    @if (Model.Welcome.Image is { } image)
-    {
-        <SectionImage Image="image" Class="tb-view" Priority="true" />
-    }
+<section class="tb-hero" aria-labelledby="welcome-title">
     <div class="tb-gantry">
         <TabelaTruss />
-        <div class="tb-panels @(_prices.Count == 0 ? "tb-panels-two" : null)">
+        <div class="tb-panels @(_prices.Count == 0 ? "tb-panels-two" : null) @(Model.Welcome.Image is null ? null : "tb-panels-photo")">
             <div class="tb-sign tb-headline">
                 <TabelaHangers />
                 <h1 id="welcome-title" class="@TitleSize">@Model.Welcome.Title</h1>
@@ -66,6 +62,13 @@
                     @if (TodayHours is not null) { <li>@TodayHours</li> }
                     @if (_founded is not null) { <li>@_founded</li> }
                 </ul>
+            }
+
+            @if (Model.Welcome.Image is { } image)
+            {
+                <div class="tb-billboard">
+                    <SectionImage Image="image" Sizes="(min-width: 700px) 410px, 100vw" Priority="true" />
+                </div>
             }
         </div>
     </div>

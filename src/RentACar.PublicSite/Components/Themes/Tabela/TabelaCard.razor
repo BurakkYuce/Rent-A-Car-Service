@@ -74,6 +74,6 @@
         if (!string.IsNullOrWhiteSpace(Card.YearRange)) parts.Add($"{Card.YearRange} model");
         if (Card.VehicleCount > 1) parts.Add(Card.Days is null ? $"{Card.VehicleCount} araç" : $"{Card.VehicleCount} araç müsait");
         parts.AddRange(TabelaSignText.SpecsOutsideTitle(Card));
-        _meta = string.Join(", ", parts);
+        _meta = string.Join(", ", parts.Select(p => p.Replace(' ', '\u00a0'))); // a line breaks between facts, not inside one
     }
 }

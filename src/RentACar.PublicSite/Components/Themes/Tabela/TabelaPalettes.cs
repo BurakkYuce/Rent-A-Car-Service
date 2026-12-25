@@ -35,21 +35,22 @@ public static class TabelaPalettes
         ["back"] = "#1b242b", ["back-ink"] = "#cfd8dd",
     };
 
+    // BgAlt is the page ground with some of the palette's sky in it: the second tone of the home page.
     public static readonly SitePalette Otoyol = new("otoyol", "Otoyol",
-        new SchemeColors("#eaf3f8", "#ffffff", "#14212a", "#00703c", "#f7c600") { Extras = Day("#00703c", "#ffffff", "#a3d2ef") },
-        new SchemeColors("#0d1418", "#151f25", "#e8eef0", "#4fbd86", "#f7c600") { Extras = Night("#006b39", "#ffffff", "#0a1a2a") });
+        new SchemeColors("#eaf3f8", "#ffffff", "#14212a", "#00703c", "#f7c600") { BgAlt = "#d1e7f5", Extras = Day("#00703c", "#ffffff", "#a3d2ef") },
+        new SchemeColors("#0d1418", "#151f25", "#e8eef0", "#4fbd86", "#f7c600") { BgAlt = "#132029", Extras = Night("#006b39", "#ffffff", "#0a1a2a") });
 
     public static readonly SitePalette Devlet = new("devlet", "Devlet yolu",
-        new SchemeColors("#eaf2f9", "#ffffff", "#131f2e", "#0b4ea2", "#f7c600") { Extras = Day("#0b4ea2", "#ffffff", "#bcdcf0") },
-        new SchemeColors("#0c1219", "#141d28", "#e6edf5", "#84b3f0", "#f7c600") { Extras = Night("#0f57b0", "#ffffff", "#0b1622") });
+        new SchemeColors("#eaf2f9", "#ffffff", "#131f2e", "#0b4ea2", "#f7c600") { BgAlt = "#d3e7f5", Extras = Day("#0b4ea2", "#ffffff", "#bcdcf0") },
+        new SchemeColors("#0c1219", "#141d28", "#e6edf5", "#84b3f0", "#f7c600") { BgAlt = "#131f2e", Extras = Night("#0f57b0", "#ffffff", "#0b1622") });
 
     public static readonly SitePalette Turistik = new("turistik", "Turistik",
-        new SchemeColors("#f0f3f1", "#ffffff", "#271c14", "#6f4320", "#e0a526") { Extras = Day("#6f4320", "#ffffff", "#b5dde2") },
-        new SchemeColors("#12130f", "#1c1c17", "#efebe4", "#dba878", "#e0a526") { Extras = Night("#7a4a24", "#ffffff", "#0e1c22") });
+        new SchemeColors("#f0f3f1", "#ffffff", "#271c14", "#6f4320", "#e0a526") { BgAlt = "#dbebec", Extras = Day("#6f4320", "#ffffff", "#b5dde2") },
+        new SchemeColors("#12130f", "#1c1c17", "#efebe4", "#dba878", "#e0a526") { BgAlt = "#1b211e", Extras = Night("#7a4a24", "#ffffff", "#0e1c22") });
 
     public static readonly SitePalette SehirIci = new("sehirici", "Şehir içi",
-        new SchemeColors("#e4ebef", "#f7fafb", "#14181c", "#1d3a52", "#c8102e") { Extras = Day("#ffffff", "#14181c", "#b7c8d3") },
-        new SchemeColors("#0e1316", "#171e22", "#e9eef1", "#9fc0d8", "#d3203c") { Extras = Night("#eef1f2", "#14181c", "#111a21") });
+        new SchemeColors("#e4ebef", "#f7fafb", "#14181c", "#1d3a52", "#c8102e") { BgAlt = "#d2dde4", Extras = Day("#ffffff", "#14181c", "#b7c8d3") },
+        new SchemeColors("#0e1316", "#171e22", "#e9eef1", "#9fc0d8", "#d3203c") { BgAlt = "#19232a", Extras = Night("#eef1f2", "#14181c", "#111a21") });
 
     public static readonly IReadOnlyList<SitePalette> All = [Otoyol, Devlet, Turistik, SehirIci];
 }
