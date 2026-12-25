@@ -258,7 +258,9 @@ main :is(p, li, dd) > a:only-child:not(.btn, .uf-link) { padding-block: .75rem; 
 .uf-hairpin-tall { top: 78px; right: calc(var(--lane) - 22px); width: 100px; height: 72px; }
 .uf-land > .uf-run { top: 148px; }
 .uf-land .uf-car { --start: 12%; top: var(--start); left: 50%; margin: -12px 0 0 -24px; transform: rotate(90deg); }
-.uf-start { padding-top: 212px; padding-bottom: 2rem; }
+/* Its empty top lies over the sun, which is a link. */
+.uf-start { padding-top: 212px; padding-bottom: 2rem; pointer-events: none; }
+.uf-start > * { pointer-events: auto; }
 .uf-start h1 { margin-bottom: .75rem; font-size: var(--step-5); line-height: .98; }
 .uf-start .uf-title-l { font-size: calc(var(--step-5) * .78); }
 .uf-start .uf-title-xl { font-size: calc(var(--step-5) * .56); }

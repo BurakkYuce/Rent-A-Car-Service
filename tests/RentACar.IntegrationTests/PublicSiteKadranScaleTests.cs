@@ -21,6 +21,24 @@ public sealed class PublicSiteKadranScaleTests
         Assert.Equal(["₺1.650 Ekonomik /musaitlik?sinif=Ekonomik", "₺1.900 SUV /musaitlik?sinif=SUV"], stops.Select(s => $"{s.Price} {s.Label} {s.Href}"));
     }
 
+    /// <summary>Two classed cars among five: their classes would hide the cheapest car, so the dial shows cars.</summary>
+    [Fact]
+    public void A_few_classed_cars_do_not_hide_the_others()
+    {
+        var stops = KadranStop.Build([Car("a", "Fiat Egea", 900), Car("b", "Kia Rio", 950), Car("c", "Fiat Fiorino", 1000), Car("d", "Dacia Duster", 2250, "SUV"), Car("e", "Kia Cerato", 2000, "Orta")]);
+        Assert.Equal("₺900", stops[0].Price);
+        Assert.All(stops, s => Assert.False(s.ByClass));
+    }
+
+    /// <summary>Eight classes, six positions: five classes, the three dearest together in the last one.</summary>
+    [Fact]
+    public void Lever_keeps_the_dearest_classes_in_its_last_position()
+    {
+        var gears = KadranGear.Lever([.. Enumerable.Range(1, 8).Select(i => Car($"c{i}", $"Car {i}", i * 1000, $"Class {i}"))]);
+        Assert.Equal(["Class 1", "Class 2", "Class 3", "Class 4", "Class 5", "Diğer"], gears.Select(g => g.Name));
+        Assert.Equal([6000m, 7000m, 8000m], gears[^1].Cards.Select(c => c.GunlukFiyat));
+    }
+
     /// <summary>Nine different prices, five places: first, last and three evenly between them.</summary>
     [Fact]
     public void Without_classes_the_dial_spreads_cars_from_the_cheapest_to_the_dearest()

@@ -65,7 +65,7 @@ public sealed record KadranStop(string Price, string Label, string Href, string 
 
 /// <summary>One position of the gear lever on the home page: a class of cars, cheapest first.</summary>
 /// <param name="Key">Filter dimension ("sinif"; without classes "vites", "yakit" or "koltuk").</param>
-/// <param name="Value">Value of that dimension; null for the cars that do not state it.</param>
+/// <param name="Value">Value of that dimension; null for the cars that do not state it and for the groups without an own position.</param>
 public sealed record KadranGear(string Key, string? Value, IReadOnlyList<ListingCard> Cards)
 {
     /// <summary>The gate has room for three columns of two.</summary>
@@ -75,18 +75,28 @@ public sealed record KadranGear(string Key, string? Value, IReadOnlyList<Listing
     public decimal From => Cards[0].GunlukFiyat;
     public string Href => Value is null ? "/musaitlik" : $"/musaitlik?{Key}={Uri.EscapeDataString(Value)}";
 
-    /// <summary>Groups by the first filter dimension that tells cars apart, cheapest group first; no such dimension: empty.</summary>
+    /// <summary>Groups by the first filter dimension that tells cars apart and that at least half of them state, cheapest group
+    /// first; no such dimension: empty.</summary>
     public static IReadOnlyList<KadranGear> Build(IReadOnlyList<ListingCard> cards)
     {
         var same = StringComparer.Create(CultureInfo.GetCultureInfo("tr-TR"), ignoreCase: true);
         foreach (var (key, _, _) in FleetFilter.Dimensions)
         {
             var groups = cards.GroupBy(c => FleetFilter.ValueOf(c.AllFeatures, key) ?? "", same).ToList();
-            if (groups.Count(g => g.Key.Length > 0) < 2) continue;
+            var stated = groups.Where(g => g.Key.Length > 0).ToList();
+            if (stated.Count < 2 || stated.Sum(g => g.Count()) * 2 < cards.Count) continue;
             return [.. groups.Select(g => new KadranGear(key, g.Key.Length == 0 ? null : g.Key, [.. g.OrderBy(c => c.GunlukFiyat)]))
-                .OrderBy(g => g.Value is null).ThenBy(g => g.From).Take(Max)];
+                .OrderBy(g => g.Value is null).ThenBy(g => g.From)];
         }
         return [];
+    }
+
+    /// <summary>The gears of the lever: when there are more groups than positions, the last position holds all the others.</summary>
+    public static IReadOnlyList<KadranGear> Lever(IReadOnlyList<ListingCard> cards)
+    {
+        var all = Build(cards);
+        return all.Count <= Max ? all
+            : [.. all.Take(Max - 1), new KadranGear(all[0].Key, null, [.. all.Skip(Max - 1).SelectMany(g => g.Cards).OrderBy(c => c.GunlukFiyat)])];
     }
 }
 

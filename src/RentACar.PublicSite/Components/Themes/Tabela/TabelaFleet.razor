@@ -74,7 +74,7 @@ else if (Model.Empty is { } empty)
 
 @code {
     /// <summary>Lanes side by side on the home page, and cars in each; the rest are behind "Tüm araçlar".</summary>
-    private const int HomeLanes = 5, HomeCarsPerLane = 2;
+    private const int HomeLanes = 5, HomeCarsPerLane = 2, HomeCarsInOneLane = 8;
 
     [Parameter, EditorRequired] public FleetModel Model { get; set; } = default!;
 
@@ -89,7 +89,7 @@ else if (Model.Empty is { } empty)
         return lane.Cards.OrderBy(c => !models.Add(ListingTitle.Split(c.Baslik, c.AllFeatures).Name)).Take(PerLane);
     }
 
-    private int PerLane => Model.Placement == FleetPlacement.Home && _lanes.Count > 1 ? HomeCarsPerLane : int.MaxValue;
+    private int PerLane => Model.Placement != FleetPlacement.Home ? int.MaxValue : _lanes.Count > 1 ? HomeCarsPerLane : HomeCarsInOneLane;
 
     protected override void OnParametersSet()
     {

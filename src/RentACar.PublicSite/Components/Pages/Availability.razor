@@ -51,6 +51,10 @@
     @* Sonuç da tarihsiz filo da aynı Fleet slotuyla çizilir; kartlar, özet ve boş durum aşağıda (BuildList). *@
     @if (_list is not null)
     {
+        @if (_list.Cards.Count > 0)
+        {
+            <h2 class="gorunmez">Araç listesi</h2>
+        }
         <ThemedFleet Model="_list" />
     }
 </div>

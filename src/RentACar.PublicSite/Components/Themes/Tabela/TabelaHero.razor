@@ -71,7 +71,7 @@
     {
         var cards = Model.Fleet.Cards;
         _prices = TabelaSignText.Prices(cards, MaxRows);
-        _vat = cards.All(c => c.KdvDahil) ? "KDV dahil" : cards.Any(c => c.KdvDahil) ? "KDV araca göre değişir" : "KDV hariç";
+        _vat = PriceText.Vat(cards);
         _founded = SiteFactsText.Founded(Model.Branding?.Facts);
         _rating = SiteFactsText.Rating(Model.Branding?.Facts);
     }

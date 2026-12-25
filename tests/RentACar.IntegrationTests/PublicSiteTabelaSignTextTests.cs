@@ -33,6 +33,13 @@ public sealed class PublicSiteTabelaSignTextTests
         Assert.Single(TabelaSignText.Prices([Car("a", "A", 1), Car("b", "B", 2)], 1));
     }
 
+    /// <summary>Two classed cars among five: "SUV" and "Orta" alone would hide the cheapest prices of the company.</summary>
+    [Fact]
+    public void A_few_classed_cars_do_not_hide_the_others()
+        => Assert.Equal(["Fiat Egea", "Kia Rio", "Fiat Fiorino", "Kia Cerato", "Dacia Duster"], TabelaSignText.Prices(
+            [Car("a", "Fiat Egea", 900), Car("b", "Kia Rio", 950), Car("c", "Fiat Fiorino", 1000), Car("d", "Dacia Duster", 2250, "SUV"), Car("e", "Kia Cerato", 2000, "Orta")], 6)
+            .Select(r => r.Name));
+
     private static string Lanes(params ListingCard[] cards)
         => string.Join(" | ", TabelaSignText.Lanes(cards).Select(l => $"{l.Name}: {string.Join(' ', l.Cards.Select(c => c.Slug))}"));
 

@@ -27,13 +27,13 @@ public static class TabelaSignText
 
     /// <summary>
     /// The price sign lists what is "nearest" first: the cheapest line on top. Vehicle classes when the fleet has at least
-    /// two (the line opens the filtered list), otherwise models (the line opens the cheapest listing of that model),
-    /// because most companies do not enter a class.
+    /// two and at least half of the cars carry one (the line opens the filtered list), otherwise models (the line opens the
+    /// cheapest listing of that model): two classed cars must not hide the price of all the others.
     /// </summary>
     public static IReadOnlyList<PriceRow> Prices(IReadOnlyList<ListingCard> cards, int max)
     {
         var classes = Cheapest(cards, ClassOf);
-        var byClass = classes.Count > 1;
+        var byClass = classes.Count > 1 && MostHaveClass(cards);
         var groups = byClass ? classes : Cheapest(cards, c => ListingTitle.Split(c.Baslik, c.AllFeatures).Name);
         return [.. groups.Take(max).Select(g => new PriceRow(g.Name, g.Card.GunlukFiyat,
             byClass ? ClassHref(g.Name) : g.Card.DetailUrl))];
@@ -46,7 +46,7 @@ public static class TabelaSignText
     public static IReadOnlyList<Lane> Lanes(IReadOnlyList<ListingCard> cards)
     {
         if (cards.Count <= SmallFleet) return cards.Count == 0 ? [] : [new(null, null, cards)];
-        var lanes = (cards.Count(c => ClassOf(c) is not null) * 2 >= cards.Count ? Classes(cards) : PriceSteps(cards))
+        var lanes = (MostHaveClass(cards) ? Classes(cards) : PriceSteps(cards))
             .OrderBy(l => l.Cards.All(c => c.Badge is null)).ToList();
         if (!cards.Any(c => c.Priority)) return lanes;
         var first = lanes[0].Cards[0]; // the photo printed first is the one that must not load lazily
@@ -115,6 +115,8 @@ public static class TabelaSignText
         >= 'A' and <= 'Z' or 'Ç' or 'Ğ' or 'Ö' or 'Ü' or '₺' => .69,
         _ => .6,
     };
+
+    private static bool MostHaveClass(IReadOnlyList<ListingCard> cards) => cards.Count(c => ClassOf(c) is not null) * 2 >= cards.Count;
 
     private static string? ClassOf(ListingCard card) => FleetFilter.ValueOf(card.AllFeatures, "sinif");
 

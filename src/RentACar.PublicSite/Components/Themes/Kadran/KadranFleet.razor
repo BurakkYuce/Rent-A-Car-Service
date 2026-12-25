@@ -9,7 +9,7 @@
 {
     if (Model.Cards.Count > 0)
     {
-        <div class="wrap kd-gearbox">
+        <div class="wrap kd-gearbox" role="@(_gears.Count > 1 ? "group" : null)" aria-label="@(_gears.Count > 1 ? "Araç grubu seçin" : null)">
             @if (_gears.Count > 1)
             {
                 @for (var i = 0; i < _gears.Count; i++)
@@ -22,6 +22,7 @@
                     {
                         <label for="kd-gear-@i" style="--c:@(i / 2);--row:@(i % 2)"><strong>@_gears[i].Name</strong><span>@PriceText.Tl(_gears[i].From)</span></label>
                     }
+                    <p class="kd-gate-note">En düşük günlük fiyatlar, @PriceText.Vat(Model.Cards)</p>
                 </div>
                 @for (var i = 0; i < _gears.Count; i++)
                 {
@@ -30,7 +31,7 @@
                         <ul class="kd-tiles">
                             @foreach (var card in g.Cards.Take(PerGear)) { <li><KadranCar Card="card" Layout="KadranCarLayout.Tile" /></li> }
                         </ul>
-                        @if (g.Cards.Count > PerGear)
+                        @if (g.Cards.Count > PerGear && g.Value is not null)
                         {
                             <p class="kd-more"><a href="@g.Href">@g.Name: @PriceText.Count(g.Cards.Count) aracın tümü</a></p>
                         }
@@ -110,7 +111,7 @@ else if (Model.Empty is { } empty)
 
     protected override void OnParametersSet()
     {
-        if (Model.Placement == FleetPlacement.Home) _gears = KadranGear.Build(Model.Cards);
+        if (Model.Placement == FleetPlacement.Home) _gears = KadranGear.Lever(Model.Cards);
         if (Model.Cards.Count > 0) (_low, _high) = (Model.Cards.Min(c => c.GunlukFiyat), Model.Cards.Max(c => c.GunlukFiyat));
     }
 }

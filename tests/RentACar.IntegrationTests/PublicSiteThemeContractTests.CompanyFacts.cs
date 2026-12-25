@@ -34,6 +34,12 @@ public sealed partial class PublicSiteThemeContractTests
     [InlineData("10:00-20:00", "Pazartesi: 09:00-18:00\nPazar kapalı", DayOfWeek.Sunday, null)]
     [InlineData("Pzt-Cuma 08:00-17:30", null, DayOfWeek.Friday, "08:00–17:30")]
     [InlineData("7/24 açık", null, DayOfWeek.Sunday, "24 saat")]
+    [InlineData("Her gün 09:00-18:00, Pazar kapalı", null, DayOfWeek.Sunday, null)]
+    [InlineData("Her gün 09:00-18:00, Pazar kapalı", null, DayOfWeek.Monday, "09:00–18:00")]
+    [InlineData("09:00-18:00, Pazar günleri kapalı", null, DayOfWeek.Sunday, null)]
+    [InlineData("09:00-18:00, Pazar günleri kapalı", null, DayOfWeek.Monday, "09:00–18:00")]
+    [InlineData("09:00-18:00, Cumartesi günü 10:00-14:00", null, DayOfWeek.Saturday, "10:00–14:00")]
+    [InlineData("09:00-18:00, resmi tatillerde kapalı", null, DayOfWeek.Monday, null)] // today may be one
     [InlineData("Randevu ile", null, DayOfWeek.Monday, null)]
     [InlineData("25:00-26:00", null, DayOfWeek.Monday, null)]
     [InlineData(null, null, DayOfWeek.Monday, null)]

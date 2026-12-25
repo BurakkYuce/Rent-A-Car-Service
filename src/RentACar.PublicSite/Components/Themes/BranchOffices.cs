@@ -97,6 +97,10 @@ public static partial class BranchOffices
     [GeneratedRegex(@"^(?<days>.*?)\s*:?\s*kapal[ıi]\.?$", RegexOptions.IgnoreCase)]
     private static partial Regex ClosedPart();
 
+    /// <summary>"Pazar günleri", "Cumartesi günü".</summary>
+    [GeneratedRegex(@"\s+gün(ü|leri)$")]
+    private static partial Regex DaySuffix();
+
     /// <summary>"7/24 açık", "7 / 24", "24 saat açık" — her gün tüm gün.</summary>
     [GeneratedRegex(@"^(7\s*/\s*24|24\s*saat)\b", RegexOptions.IgnoreCase)]
     private static partial Regex AllDay();
@@ -113,23 +117,16 @@ public static partial class BranchOffices
     /// Şubenin <paramref name="day"/> günündeki çalışma saati ("08:00–21:00") ya da null (bilinmiyor / kapalı).
     /// Okunan biçimler (satır satır; satır içinde virgülle ayrılmış birden çok kural): "09:00-18:00" (her gün),
     /// "Her gün 08:00-21:00", "Hafta içi 08:30-19:00, Cumartesi 09:00-17:00", "Mo-Sa 09:00-19:00" (schema.org),
-    /// "Pazartesi: 09:00-18:00", "Pzt-Cuma 09:00-18:00", "Pazar kapalı". Güne özel kural günsüz kuraldan önce gelir;
-    /// tanınmayan kural yok sayılır (saat uydurulmaz). Haftalık metin kısa alandan önce okunur (daha ayrıntılı).
+    /// "Pazartesi: 09:00-18:00", "Pzt-Cuma 09:00-18:00", "Pazar kapalı". Belirli günlere yazılan kural "her gün" kuralından
+    /// önce gelir; okunamayan bir kural varsa "her gün" saati de yazılmaz (o kural bugünü kapatıyor olabilir).
+    /// Haftalık metin kısa alandan önce okunur (daha ayrıntılı).
     /// </summary>
     public static string? TodayHours(Branch b, DayOfWeek day)
     {
+        var rules = Rules(b).ToList();
         var iso = Iso(day);
-        string? everyDay = null;
-        foreach (var rule in Rules(b).Where(r => !r.Unknown))
-        {
-            if (rule.Range is null)
-            {
-                if (rule.Days.Contains(iso)) return null;
-            }
-            else if (rule.Days.Count == 0) everyDay ??= rule.Range; // günsüz kural: her gün
-            else if (rule.Days.Contains(iso)) return rule.Range;
-        }
-        return everyDay;
+        if (rules.FirstOrDefault(r => r.Days.Count is > 0 and < 7 && r.Days.Contains(iso)) is { } named) return named.Range;
+        return rules.Any(r => r.Unknown) ? null : rules.FirstOrDefault(r => r.Days.Count is 0 or 7)?.Range;
     }
 
     private const string RoundTheClock = "24 saat";
@@ -224,8 +221,9 @@ public static partial class BranchOffices
         var set = new HashSet<int>();
         var text = spec.Trim().TrimEnd(':').Trim().ToLower(Tr);
         if (text.Length == 0) return set;
-        foreach (var part in text.Split([',', ';', '/'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var entered in text.Split([',', ';', '/'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
+            var part = DaySuffix().Replace(entered, "");
             if (DayPhrases.TryGetValue(part, out var group))
             {
                 set.UnionWith(group);

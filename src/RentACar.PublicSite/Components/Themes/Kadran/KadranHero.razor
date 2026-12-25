@@ -51,6 +51,6 @@
     {
         _rating = SiteFactsText.Rating(Model.Branding?.Facts);
         _stops = KadranStop.Build(Model.Fleet.Cards);
-        _unit = _stops.Any(s => s.ByClass) ? "En düşük günlük fiyat" : "Günlük fiyat";
+        if (_stops.Count > 0) _unit = $"{(_stops[0].ByClass ? "En düşük günlük" : "Günlük")}, {PriceText.Vat(Model.Fleet.Cards)}";
     }
 }

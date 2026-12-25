@@ -328,11 +328,12 @@ main::before { position: relative; z-index: -1; background-color: var(--sky); }
    scroll. */
 .tb-road { position: relative; isolation: isolate; margin-top: 4.9rem; padding-bottom: 2.5rem; background: var(--scene-asphalt); color: var(--scene-asphalt-ink); --focus: var(--scene-asphalt-ink); }
 .tb-tarmac { position: absolute; z-index: -1; inset: 0; overflow: clip; perspective: 420px; perspective-origin: 50% 0; }
+/* Drawn at half size and scaled up: a quarter of the pixels to paint, and nobody can tell on plain stripes. */
 .tb-tarmac i {
-  --lane: clamp(210px, 26vw, 460px);
-  position: absolute; left: calc(50% - var(--lane) * 6.5); width: calc(var(--lane) * 13); bottom: 0; height: 5200px; transform-origin: 50% 100%; transform: rotateX(80deg);
-  background: linear-gradient(90deg, var(--scene-asphalt-ink) 16px, transparent 0) calc(var(--lane) * .5 - 8px) 0 / var(--lane) 100%;
-  mask: linear-gradient(black 42%, transparent 0) 0 0 / 100% 650px;
+  --lane: clamp(105px, 13vw, 230px);
+  position: absolute; left: calc(50% - var(--lane) * 6.5); width: calc(var(--lane) * 13); bottom: 0; height: 2600px; transform-origin: 50% 100%; transform: rotateX(80deg) scale(2);
+  background: linear-gradient(90deg, var(--scene-asphalt-ink) 8px, transparent 0) calc(var(--lane) * .5 - 4px) 0 / var(--lane) 100%;
+  mask: linear-gradient(black 42%, transparent 0) 0 0 / 100% 325px;
 }
 .tb-exits { position: relative; top: -3.6rem; margin-bottom: -2rem; padding-inline: var(--side); }
 .tb-exits ul { display: grid; grid-template-columns: repeat(min(var(--exits), 2), minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -389,6 +390,9 @@ main::before { position: relative; z-index: -1; background-color: var(--sky); }
 /* Phones: count and lowest price stand under the name, so a class name never breaks inside a word. */
 .tb-gantry .tb-sign { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .1rem 1rem; margin: 0; line-height: 1.05; }
 .tb-gantry a { color: inherit; text-decoration: none; }
+@media (max-width: 759px) { .tb-gantry a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -.4rem; } }
+/* The sticky sign of a lane must not cover what the keyboard has reached. */
+html:has(.tb-lanes-list .tb-gantry) { scroll-padding-top: 120px; }
 .tb-gantry a:hover { text-decoration: underline; text-underline-offset: .15em; }
 .tb-gantry :is(a, span) { font-weight: 800; letter-spacing: -.015em; overflow-wrap: break-word; }
 .tb-gantry small { font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -789,5 +793,5 @@ a.buyuk-baglanti[href^="mailto:"] { font-size: clamp(1.0625rem, 4.6vw, 1.75rem);
   }
 }
 @keyframes tb-pass { to { transform: perspective(1100px) translateY(-7vh) translateZ(300px) rotateX(18deg); } }
-@keyframes tb-drive { to { transform: rotateX(80deg) translateY(1950px); } }
+@keyframes tb-drive { to { transform: rotateX(80deg) translateY(1950px) scale(2); } }
 @keyframes tb-approach { from { transform: scale(.72); } }
