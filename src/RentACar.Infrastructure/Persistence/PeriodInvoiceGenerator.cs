@@ -147,7 +147,7 @@ public static class PeriodInvoiceGenerator
             invoice.Lines.Add(new InvoiceLine
             {
                 TenantId = tenantId, InvoiceId = invoice.Id,
-                Aciklama = $"Kira {rental.SozlesmeNo} — Dönem {periodSequence} ({period.DonemBas:dd.MM.yyyy} – {period.DonemBit:dd.MM.yyyy}) [job]",
+                Aciklama = $"Kira {rental.SozlesmeNo} — Dönem {periodSequence} ({TenantDay.Day(period.DonemBas):dd.MM.yyyy} – {TenantDay.Day(period.DonemBit):dd.MM.yyyy}) [job]",
                 Miktar = 1m, BirimNetFiyat = net, KdvOrani = rate, SatirNet = net, SatirKdv = vat, SatirToplam = net + vat
             });
             var entries = InvoiceService.BuildEntries(invoice); // manuel yolla AYNI defter kümesi

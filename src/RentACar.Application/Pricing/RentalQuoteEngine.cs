@@ -1,6 +1,7 @@
 using RentACar.Application.Bookings;
 using RentACar.Application.Common;
 using RentACar.Application.CoverageProducts;
+using RentACar.Application.Periods;
 using RentACar.Application.RateMatrices;
 using RentACar.Application.RentalRules;
 using RentACar.Application.VehicleGroups;
@@ -414,34 +415,18 @@ public sealed class RentalQuoteEngine(
         return (limit, fee);
     }
 
-    /// <summary>Gün-kademesi fiyatı. UZUN DÖNEM (FAZ 3.A1): 30+ gün → GunAylik (tanımsızsa GunHaftalik'e
-    /// düşer), 8-29 gün → GunHaftalik; uzun-dönem kademesi hiç tanımsızsa bugünkü Gun7-clamp davranışı
-    /// + NOT (geriye uyum). 1-7 gün: Gün N (N=clamp); o kademe boşsa EN YAKIN dolu kademe (M1: önce
-    /// aşağı, sonra yukarı) — yarım-dolu matriste sessiz sıfır baz oluşmaz.
-    /// SEKTÖR GERÇEĞİ (A1 adversarial): kademe sınırının hemen altında TOPLAM ters dönebilir
-    /// (29×haftalık &gt; 30×aylık) → "uzatmak daha ucuz" BİLGİ notu; otomatik düzeltme YOK (operatör kararı).</summary>
+    /// <summary>Day-tier rate (rule: <see cref="RateMatrixResolution.TierRate"/>) plus operator notes: long-term tier
+    /// missing so Gun7 was used, or no price at all so 0 was written.
+    /// Just below a tier boundary the TOTAL can invert (29×weekly &gt; 30×monthly): that only adds an "extending is
+    /// cheaper" note, never an automatic correction (operator's decision).</summary>
     private static decimal ResolveTierRate(RateMatrix m, int day, List<string> notes)
     {
-        decimal selected;
-        if (day >= 30 && (m.GunAylik ?? m.GunHaftalik) is { } longText)
-            selected = longText;
-        else if (day is >= 8 and < 30 && m.GunHaftalik is { } weekly)
-            selected = weekly;
-        else
+        if (day >= 8 && m.GunHaftalik is null && (day < 30 || m.GunAylik is null))
+            notes.Add($"Tarife '{m.Kod}' uzun-dönem kademesi (haftalık/aylık) tanımsız; Gün-7 kademesi uygulandı.");
+        if (RateMatrixResolution.TierRate(m, day) is not { } selected)
         {
-            if (day >= 8)
-                notes.Add($"Tarife '{m.Kod}' uzun-dönem kademesi (haftalık/aylık) tanımsız; Gün-7 kademesi uygulandı.");
-            var tiers = new[] { m.Gun1, m.Gun2, m.Gun3, m.Gun4, m.Gun5, m.Gun6, m.Gun7 };
-            var tier = Math.Clamp(day, 1, 7);
-            decimal? found = null;
-            for (var t = tier; t >= 1 && found is null; t--) found = tiers[t - 1];
-            for (var t = tier + 1; t <= 7 && found is null; t++) found = tiers[t - 1];
-            if (found is null)
-            {
-                notes.Add($"Tarife '{m.Kod}' için gün-kademesi fiyatı tanımlı değil; günlük ücret 0.");
-                return 0m;
-            }
-            selected = found.Value;
+            notes.Add($"Tarife '{m.Kod}' için gün-kademesi fiyatı tanımlı değil; günlük ücret 0.");
+            return 0m;
         }
 
         // Ters-dönme bilgisi: bir üst kademe SINIRINA uzatmak toplamda ucuzluyorsa not düş.
@@ -536,9 +521,9 @@ public sealed class RentalQuoteEngine(
                 customerSegment?.Trim(), StringComparison.OrdinalIgnoreCase))
             throw new ValidationException($"'{k}' kampanyası bu müşteri segmentinde geçerli değil (kapsam: {rule.MusteriSegment}).");
         if (rule.GecerlilikBas is { } gb && gb > date)
-            throw new ValidationException($"'{k}' kampanyası henüz başlamadı (başlangıç {gb:dd.MM.yyyy}).");
+            throw new ValidationException($"'{k}' kampanyası henüz başlamadı (başlangıç {PeriodLock.LocalDay(gb):dd.MM.yyyy}).");
         if (rule.GecerlilikBit is { } gt && gt < date)
-            throw new ValidationException($"'{k}' kampanyasının süresi doldu ({gt:dd.MM.yyyy}). Kod alanını temizleyin.");
+            throw new ValidationException($"'{k}' kampanyasının süresi doldu ({PeriodLock.LocalDay(gt):dd.MM.yyyy}). Kod alanını temizleyin.");
         if (rule.MinGun is { } min && day < min)
             throw new ValidationException($"'{k}' kampanyası en az {min} gün kiralamada geçerli (istenen {day} gün).");
         if (rule.MaxGun is { } max && day > max)

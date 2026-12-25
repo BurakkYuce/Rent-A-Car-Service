@@ -1,33 +1,28 @@
+using System.Globalization;
+using RentACar.Infrastructure.Persistence;
+
 namespace RentACar.Web.Reports;
 
 /// <summary>
-/// Export tarih biçimleyicisi — TEK kural, TEK yer.
+/// Date formatter for exports and PDFs: one rule, one place.
 ///
-/// <para><b>Kural: YEREL TAKVİM GÜNÜ.</b> Tarih alanları forma yerel gün olarak girilir ve
-/// <c>FormParse.Date</c> bunu UTC'ye çevirir (01.03 00:00 +03 → 28.02 21:00 UTC). Ham UTC ile
-/// yazılınca export "28.02", ekran "01.03" gösteriyordu — canlı duman testinde yakalanan
-/// <b>bir gün geri</b> hatası. Ekranlar <c>.LocalDateTime</c> kullandığı için export de öyle
-/// yazar: "gördüğün = indirdiğin".</para>
+/// <para><b>Rule: Istanbul calendar day</b> (<see cref="TenantDay.Slice"/>). Instants are stored in UTC: 01.03 00:00
+/// Istanbul = 28.02 21:00 UTC. Raw UTC or the server's own zone (production runs in UTC) would print "28.02" while
+/// the screen shows "01.03", one day early.</para>
 ///
-/// <para><b>Neden ayrı bir tip:</b> kural bir dönem iki biçimleyiciye (ham-UTC <c>D</c> ve yerel
-/// <c>DG</c>) bölünmüştü ve ham olan tek tek export'larda gün kaydırıyordu. Kuralı tipe taşımak
-/// hem tek kaynak yapar hem de <paramref name="tz"/> sayesinde SAAT DİLİMİNDEN BAĞIMSIZ test
-/// edilebilir kılar: CI UTC'de koştuğu için <c>.LocalDateTime</c>'a doğrudan bakan bir test
-/// kuralı doğrulayamaz (UTC'de yerel gün = UTC gün, iddia kendiliğinden geçer).</para>
+/// <para>The <c>tz</c> parameter exists for TESTS only; production calls omit it.</para>
 /// </summary>
 public static class ExportDate
 {
-    /// <summary>
-    /// Tarihi yerel takvim günü olarak <c>yyyy-MM-dd</c> yazar; <c>null</c> → <c>null</c>.
-    /// </summary>
-    /// <param name="tz">
-    /// Yalnız TEST için: dönüşümün yapılacağı saat dilimi. Üretim çağrıları bu parametreyi
-    /// vermez ve <see cref="TimeZoneInfo.Local"/> kullanılır.
-    /// </param>
+    /// <summary>Calendar day as <c>yyyy-MM-dd</c>; <c>null</c> → <c>null</c>.</summary>
     public static string? Day(DateTimeOffset? d, TimeZoneInfo? tz = null)
-        => d is { } v ? TimeZoneInfo.ConvertTime(v, tz ?? TimeZoneInfo.Local).ToString("yyyy-MM-dd") : null;
+        => d is { } v ? Text(v, "yyyy-MM-dd", tz) : null;
 
-    /// <summary>Excel hücresi için yerel gün-saat (metin değil, gerçek tarih hücresi).</summary>
+    /// <summary>For PDFs and text cells: converts the instant to the zone and applies the format.</summary>
+    public static string Text(DateTimeOffset d, string format, TimeZoneInfo? tz = null)
+        => Cell(d, tz).ToString(format, CultureInfo.InvariantCulture);
+
+    /// <summary>Date-time for an Excel cell (a real date cell, not text).</summary>
     public static DateTime Cell(DateTimeOffset d, TimeZoneInfo? tz = null)
-        => TimeZoneInfo.ConvertTime(d, tz ?? TimeZoneInfo.Local).DateTime;
+        => TimeZoneInfo.ConvertTime(d, tz ?? TenantDay.Slice).DateTime;
 }

@@ -337,7 +337,7 @@ public sealed class InvoiceService(
         invoice.Lines.Add(new InvoiceLine
         {
             InvoiceId = invoice.Id,
-            Aciklama = $"Kira {rental.SozlesmeNo} — Dönem {periodSequence} ({period.DonemBas:dd.MM.yyyy} – {period.DonemBit:dd.MM.yyyy})",
+            Aciklama = $"Kira {rental.SozlesmeNo} — Dönem {periodSequence} ({PeriodLock.LocalDay(period.DonemBas):dd.MM.yyyy} – {PeriodLock.LocalDay(period.DonemBit):dd.MM.yyyy})",
             Miktar = 1m, BirimNetFiyat = net, KdvOrani = rate,
             SatirNet = net, SatirKdv = vat, SatirToplam = net + vat
         });

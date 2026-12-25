@@ -1,5 +1,6 @@
 using RentACar.Application.Authorization;
 using RentACar.Application.Common;
+using RentACar.Application.Periods;
 using RentACar.Domain.Common;
 using RentACar.Domain.Entities;
 using RentACar.Domain.Enums;
@@ -220,14 +221,12 @@ public sealed class VehicleLoanService(IVehicleLoanRepository repository, ICurre
     }
 
     /// <summary>
-    /// Aynı takvim ayı mı? <b>YEREL</b> zamana göre karşılaştırılır — ekran vadeleri
-    /// <c>.LocalDateTime</c> ile bastığı için UTC'ye göre kovalamak "tabloda 01.08 yazıyor ama temmuz
-    /// kutusunda sayılıyor" tutarsızlığı üretirdi: form tarihi <c>FormParse.Date</c> ile yerel
-    /// gece-yarısından UTC'ye çevrilir (01.08 → 31.07T21:00Z).
+    /// Same calendar month, compared by <b>Istanbul</b> day: due dates are stored as Istanbul midnight
+    /// (01.08 → 31.07T21:00Z), so UTC or server time would count a 01.08 instalment in July.
     /// </summary>
     private static bool SameMonth(DateTimeOffset a, DateTimeOffset b)
     {
-        var (x, y) = (a.LocalDateTime, b.LocalDateTime);
+        var (x, y) = (PeriodLock.LocalDay(a), PeriodLock.LocalDay(b));
         return x.Year == y.Year && x.Month == y.Month;
     }
 

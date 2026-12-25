@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RentACar.Application.VehicleOrders;
 using RentACar.Application.Common;
+using RentACar.Application.Customers;
 using RentACar.Domain.Entities;
 using RentACar.Domain.Enums;
 
@@ -44,11 +45,14 @@ public sealed class VehicleOrderRepository(IDbContextFactory<AppDbContext> facto
             // adı/soyadı/unvanı (cari bağı olmayan eski kayıtlar da bulunabilsin). Cari adı sipariş
             // satırına SNAPSHOT'lanmaz — cari yeniden adlandırılırsa arama doğru kalır.
             var a = filter.Ara.Trim();
+            // KVKK: an anonymized customer is found only by the visible label, never by the real name.
+            var label = CustomerAnonymity.NameLabel.Contains(a, StringComparison.OrdinalIgnoreCase);
             q = q.Where(x => EF.Functions.ILike(x.Tedarikci, $"%{a}%")
                 || (x.TedarikciCariId != null && db.Customers.Any(cu => cu.Id == x.TedarikciCariId
-                    && ((cu.Ad != null && EF.Functions.ILike(cu.Ad, $"%{a}%"))
-                        || (cu.Soyad != null && EF.Functions.ILike(cu.Soyad, $"%{a}%"))
-                        || (cu.Unvan != null && EF.Functions.ILike(cu.Unvan, $"%{a}%"))))));
+                    && (cu.AnonimAd ? label
+                        : (cu.Ad != null && EF.Functions.ILike(cu.Ad, $"%{a}%"))
+                          || (cu.Soyad != null && EF.Functions.ILike(cu.Soyad, $"%{a}%"))
+                          || (cu.Unvan != null && EF.Functions.ILike(cu.Unvan, $"%{a}%"))))));
         }
 
         if (!string.IsNullOrWhiteSpace(filter.Arac))

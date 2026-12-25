@@ -130,6 +130,30 @@ public sealed class PublicBookingRequestTimeTests(PostgresFixture fx)
         Assert.Equal(Utc(end.AddDays(endShift), endHour, endMinute), request.BitTar);
     }
 
+    /// <summary>A form posted from another site (missing or forged token) must not write a request.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("forged")]
+    public async Task POST_without_a_valid_antiforgery_token_writes_no_request(string? token)
+    {
+        var tenant = await SeedTenantAsync();
+        using var factory = new PublicSiteFactory(fx, tenant);
+        var client = factory.Client();
+        var form = new List<KeyValuePair<string, string>>
+        {
+            new("adSoyad", "Ayşe Yılmaz"), new("telefon", "0555 111 22 33"),
+            new("bas", Iso(IstanbulDay(10))), new("bit", Iso(IstanbulDay(12))),
+        };
+        if (token is not null) form.Add(new("__RequestVerificationToken", token));
+
+        using var r = await client.PostAsync("/rezervasyon-talebi/gonder", new FormUrlEncodedContent(form));
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+        Assert.Equal("/rezervasyon-talebi?hata=gecersiz", r.Headers.Location?.OriginalString);
+
+        using var host = new TestHost(fx.AppConnectionString);
+        Assert.Empty(await ListAsync(host, tenant));
+    }
+
     [Fact]
     public async Task Saatli_talep_baska_kiracida_gorunmez()
     {

@@ -49,8 +49,8 @@ public static class CustomerNotificationGenerator
         var dayLabel = today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
         var counter = 0;
-        counter += await DeliveryReminderAsync(db, notification, tomorrowStart, tomorrowEnd, dayLabel, ct);
-        counter += await ReturnReminderAsync(db, notification, todayStart, todayEnd, dayLabel, ct);
+        counter += await DeliveryReminderAsync(db, notification, tomorrowStart, tomorrowEnd, dayLabel, tz, ct);
+        counter += await ReturnReminderAsync(db, notification, todayStart, todayEnd, dayLabel, tz, ct);
         counter += await RetryQueuedAsync(db, notification, now, ct);
         return counter;
     }
@@ -66,7 +66,7 @@ public static class CustomerNotificationGenerator
     /// <summary>Yarın aracını teslim alacak müşterilere hatırlatma (rezervasyonlar).</summary>
     private static async Task<int> DeliveryReminderAsync(
         AppDbContext db, CustomerNotificationService notification,
-        DateTimeOffset start, DateTimeOffset bit, string day, CancellationToken ct)
+        DateTimeOffset start, DateTimeOffset bit, string day, TimeZoneInfo tz, CancellationToken ct)
     {
         var candidates = await (
             from r in db.Reservations.AsNoTracking()
@@ -81,13 +81,13 @@ public static class CustomerNotificationGenerator
             .ToListAsync(ct);
 
         return await GonderAsync(notification, candidates, MessageType.TeslimHatirlatma,
-            keyPrefix: "teslim-hatirlatma", day, sourceType: "Rezervasyon", ct);
+            keyPrefix: "teslim-hatirlatma", day, sourceType: "Rezervasyon", tz, ct);
     }
 
     /// <summary>Bugün aracını iade edecek müşterilere hatırlatma (açık kira sözleşmeleri).</summary>
     private static async Task<int> ReturnReminderAsync(
         AppDbContext db, CustomerNotificationService notification,
-        DateTimeOffset start, DateTimeOffset bit, string day, CancellationToken ct)
+        DateTimeOffset start, DateTimeOffset bit, string day, TimeZoneInfo tz, CancellationToken ct)
     {
         var candidates = await (
             from k in db.Rentals.AsNoTracking()
@@ -102,17 +102,17 @@ public static class CustomerNotificationGenerator
             .ToListAsync(ct);
 
         return await GonderAsync(notification, candidates, MessageType.IadeHatirlatma,
-            keyPrefix: "iade-hatirlatma", day, sourceType: "Kira", ct);
+            keyPrefix: "iade-hatirlatma", day, sourceType: "Kira", tz, ct);
     }
 
     private static async Task<int> GonderAsync(
         CustomerNotificationService notification, IReadOnlyList<Aday> candidates, MessageType type,
-        string keyPrefix, string day, string sourceType, CancellationToken ct)
+        string keyPrefix, string day, string sourceType, TimeZoneInfo tz, CancellationToken ct)
     {
         var counter = 0;
         foreach (var a in candidates)
         {
-            var values = a.Values();
+            var values = a.Values(tz);
 
             if (!string.IsNullOrWhiteSpace(a.Email))
             {
@@ -154,14 +154,18 @@ public static class CustomerNotificationGenerator
         string? Ad, string? Unvan, string? Email, string? Telefon,
         bool? MailIzin, bool? SmsIzin, string? Plaka, string? Arac)
     {
-        public Dictionary<string, string?> Values() => new()
+        public Dictionary<string, string?> Values(TimeZoneInfo tz) => new()
         {
             ["MusteriAd"] = !string.IsNullOrWhiteSpace(Unvan) ? Unvan : Ad,
             ["No"] = No,
             ["Plaka"] = Plaka,
             ["Arac"] = Arac?.Trim(),
-            ["CikisTarih"] = BasTar.ToString("dd.MM.yyyy HH:mm"),
-            ["DonusTarih"] = BitTar.ToString("dd.MM.yyyy HH:mm"),
+            ["CikisTarih"] = LocalText(BasTar, tz),
+            ["DonusTarih"] = LocalText(BitTar, tz),
         };
+
+        /// <summary>Instants come back from the DB in UTC; the customer reads wall-clock time.</summary>
+        private static string LocalText(DateTimeOffset instant, TimeZoneInfo tz)
+            => TimeZoneInfo.ConvertTime(instant, tz).ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
     }
 }

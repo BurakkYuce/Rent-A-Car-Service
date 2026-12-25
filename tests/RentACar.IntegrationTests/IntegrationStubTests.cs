@@ -88,6 +88,23 @@ public sealed class IntegrationStubTests
     }
 
     [Fact]
+    public async Task WhatsApp_stub_does_not_report_success()
+    {
+        // With true, the daily summary would be recorded as sent without being sent and never retried that day.
+        using var sp = Build();
+        Assert.False(await sp.GetRequiredService<IWhatsAppService>()
+            .SendTemplateAsync("+905321112233", "gunluk_ozet", new Dictionary<string, string>()));
+    }
+
+    [Fact]
+    public async Task Calendar_stub_returns_no_fake_event_id()
+    {
+        using var sp = Build();
+        Assert.Null(await sp.GetRequiredService<IGoogleCalendarService>()
+            .CreateEventAsync(new CalendarEvent("deneme", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), null)));
+    }
+
+    [Fact]
     public async Task Kabis_stub_bildirim_yapmaz()
     {
         // KABİS yasal yükümlülük: bildirilmemiş kiralamayı "bildirildi" göstermek cezayı gizler.
