@@ -1,97 +1,115 @@
 @* Theme "kadran": Home slot. FIXED signature (Components/Themes/README.md): Model (HomeModel).
 
-   Welcome area (KadranHero), then the sections in the COMPANY'S order; the theme draws most kinds itself and leaves the rest
-   to DefaultSection. Every section is a leather panel with a seam along its upper edge (css), so any order works. No
-   wrapper element: sections are direct children of <main>. *@
+   Welcome area (KadranHero), then the sections in the COMPANY'S order. Every section is an instrument of the same dashboard:
+   the fleet a gear lever, the steps an ignition switch, the conditions and the rating gauges, the branches clocks. Ground and
+   ruler come from css, so any order works. No wrapper element: sections are direct children of <main>. *@
 
-<KadranHero Model="Model" TodayHours="@_today" />
+<KadranHero Model="Model" Today="_today" />
 
 @foreach (var s in Model.Sections)
 {
     switch (s.Kind)
     {
         case SiteSectionKind.Fleet:
-            <section class="sl-fleet" id="@s.Id" aria-labelledby="@s.TitleId">
-                <div class="wrap sl-fleet-head"><SectionHead Section="s" /></div>
+            <section class="bolum kd-fleet" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap"><SectionHead Section="s" /></div>
                 <ThemedFleet Model="Model.Fleet" />
             </section>
             break;
         case SiteSectionKind.Announcement:
-            <section class="bolum sl-announcement" id="@s.Id" aria-labelledby="@s.TitleId">
-                <div class="wrap sl-split">
+            <section class="bolum kd-message" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <div class="kd-message-screen">
+                        <SectionHead Section="s" />
+                    </div>
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.HowItWorks:
+            <section class="bolum kd-steps kd-paper" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
                     <h2 id="@s.TitleId" class="bolum-baslik">@s.Title</h2>
-                    <div>@foreach (var p in s.Paragraphs) { <p class="giris">@p</p> }</div>
+                    <ol class="kd-ignition">
+                        @for (var i = 0; i < s.Steps.Count; i++)
+                        {
+                            var step = s.Steps[i];
+                            // The key turns a little further with every step; the last one starts the engine.
+                            <li style="--turn:@KadranScale.Css(s.Steps.Count < 2 ? 0 : -60 + 120.0 * i / (s.Steps.Count - 1))deg">
+                                <span class="kd-lock" aria-hidden="true"></span>
+                                <h3>@step.Title</h3>
+                                @if (step.Text is not null) { <p>@step.Text</p> }
+                            </li>
+                        }
+                    </ol>
                 </div>
             </section>
             break;
         case SiteSectionKind.Terms:
-            <section class="bolum sl-terms" id="@s.Id" aria-labelledby="@s.TitleId">
-                <div class="wrap sl-split">
-                    <div>
-                        <SectionHead Section="s" />
-                        @if (Model.TermsPage is { Length: > 0 } terms)
-                        {
-                            <p class="linkler"><a href="@terms">Kiralama koşullarının tamamı</a></p>
-                        }
-                    </div>
-                    @if (_facts.Count > 0)
+            <section class="bolum kd-terms" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    <KadranFacts Facts="Model.Branding?.Facts" />
+                    @if (Model.TermsPage is { Length: > 0 } terms)
                     {
-                        <dl class="sl-table">
-                            @foreach (var f in _facts) { <div><dt>@f.Label</dt><dd>@f.Text</dd></div> }
-                        </dl>
+                        <p class="linkler"><a href="@terms">Kiralama koşullarının tamamı</a></p>
                     }
                 </div>
             </section>
             break;
         case SiteSectionKind.About:
-            <section class="@(s.Image is null ? "bolum sl-about" : "sl-about sl-about-photo")" id="@s.Id" aria-labelledby="@s.TitleId">
-                @if (s.Image is { } image)
-                {
-                    <SectionImage Image="image" Class="sl-about-image" Sizes="(min-width: 960px) 54vw, 95vw" />
-                    <div class="sl-about-text"><SectionHead Section="s" /></div>
-                }
-                else
-                {
-                    <div class="wrap sl-split">
+            <section class="bolum kd-about kd-paper" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap @(s.Image is null ? "kd-split" : "kd-split kd-split-image")">
+                    @if (s.Image is { } image)
+                    {
+                        <SectionImage Image="image" Class="kd-about-image" Sizes="(min-width: 900px) 620px, 70vw" />
+                        <div><SectionHead Section="s" /></div>
+                    }
+                    else
+                    {
                         <h2 id="@s.TitleId" class="bolum-baslik">@s.Title</h2>
                         <div>@foreach (var p in s.Paragraphs) { <p class="giris">@p</p> }</div>
-                    </div>
-                }
+                    }
+                </div>
             </section>
             break;
         case SiteSectionKind.Reviews when Model.Branding?.Facts is { } facts:
-            <section class="bolum sl-reviews" id="@s.Id" aria-labelledby="@s.TitleId">
-                <div class="wrap sl-split">
-                    <p class="sl-rating"><span class="gorunmez">Puan: </span>@_rating</p>
+            <section class="bolum kd-reviews" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap kd-split">
+                    <div class="kd-rating">
+                        <KadranGauge Share="KadranScale.Share(facts.GooglePuani ?? 0, 0, 5)" Low="0" High="5" />
+                        <strong><span class="gorunmez">Puan: </span>@SiteFactsText.Rating(facts)</strong>
+                    </div>
                     <div>
                         <SectionHead Section="s" />
-                        <p>@SiteFactsText.RatingNote(facts)@if (SiteFactsText.RatingMonth(facts) is { } month) { <span class="muted"> (@month itibarıyla)</span> }</p>
+                        <p>@SiteFactsText.RatingNote(facts)@if (SiteFactsText.RatingMonth(facts) is { } month) { <span> (@month itibarıyla)</span> }</p>
                         <p><a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">Yorumları Google'da okuyun</a></p>
                     </div>
                 </div>
             </section>
             break;
         case SiteSectionKind.Branches:
-            <section class="bolum sl-branches" id="@s.Id" aria-labelledby="@s.TitleId">
+            <section class="bolum kd-branches" id="@s.Id" aria-labelledby="@s.TitleId">
                 <div class="wrap">
                     <SectionHead Section="s" />
-                    <ul class="sl-offices">
+                    <ul class="kd-offices">
                         @foreach (var (office, today) in _offices)
                         {
-                            <li>
-                                <h3>@office.Name</h3>
-                                @if (today is not null) { <p>Bugün @today açık</p> }
-                                @if (office.Address is not null) { <p class="muted">@office.Address</p> }
-                                @if (office.Hours.Count > 0)
-                                {
-                                    <p class="muted sl-office-hours">@foreach (var line in office.Hours) { <span>@line</span> }</p>
-                                }
-                                @if (office.TelLink is not null) { <p><a class="sl-office-link" href="@office.TelLink">@office.Phone</a></p> }
-                                @if (office.MapLink is not null)
-                                {
-                                    @* Opens in the visitor's own map app; the CSP allows no embedded map. *@
-                                    <p><a class="sl-office-link" href="@office.MapLink" target="_blank" rel="noopener noreferrer">Haritada aç<span class="gorunmez">: @office.Name</span></a></p>
-                                }
+                            <li class="@(today is null ? null : "kd-office-clock")">
+                                @if (today is not null) { <KadranClock Hours="@today" Numbers="false" /> }
+                                <div>
+                                    <h3>@office.Name</h3>
+                                    @if (today is not null) { <p><strong>Bugün @today açık</strong></p> }
+                                    @if (office.Address is not null) { <p>@office.Address</p> }
+                                    @foreach (var line in office.Hours) { <p>@line</p> }
+                                    <p class="kd-office-links">
+                                        @if (office.TelLink is not null) { <a href="@office.TelLink">@office.Phone</a> }
+                                        @if (office.MapLink is not null)
+                                        {
+                                            @* Opens in the visitor's own map app; the CSP allows no embedded map. *@
+                                            <a href="@office.MapLink" target="_blank" rel="noopener noreferrer">Haritada aç<span class="gorunmez">: @office.Name</span></a>
+                                        }
+                                    </p>
+                                </div>
                             </li>
                         }
                     </ul>
@@ -110,24 +128,17 @@
 
     [Parameter, EditorRequired] public HomeModel Model { get; set; } = default!;
 
-    private string? _today;
-    private string? _rating;
-    private IReadOnlyList<FactLine> _facts = [];
+    private (string? Branch, string Hours)? _today;
     private IReadOnlyList<(BranchOffice Office, string? Today)> _offices = [];
 
     protected override void OnParametersSet()
     {
         var day = SiteDate.TodayDayOfWeek;
-        _facts = SiteFactsText.Lines(Model.Branding?.Facts);
-        _rating = SiteFactsText.Rating(Model.Branding?.Facts);
-
         var branches = BranchOffices.Ordered(Model.Branches).ToList();
         _offices = [.. BranchOffices.Build(branches, Model.Branding, MaxOffices)
             .Select(o => (o, o.Source is { } b ? BranchOffices.TodayHours(b, day) : null))];
 
-        // Hero line: the first branch whose hours are readable, named when there is more than one branch.
         var first = branches.Select(b => (Branch: b, Hours: BranchOffices.TodayHours(b, day))).FirstOrDefault(x => x.Hours is not null);
-        _today = first.Hours is null ? null
-            : branches.Count > 1 ? $"{BranchOffices.NameOf(first.Branch)} bugün {first.Hours} açık" : $"Bugün {first.Hours} açık";
+        _today = first.Hours is null ? null : (branches.Count > 1 ? BranchOffices.NameOf(first.Branch) : null, first.Hours);
     }
 }

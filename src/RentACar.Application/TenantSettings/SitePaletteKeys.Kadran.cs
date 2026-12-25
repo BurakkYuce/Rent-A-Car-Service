@@ -9,6 +9,6 @@ public static partial class SitePaletteKeys
         new("sari", "Sarı", "#ffffff", "#111114", "#ffd200", "#e4002b", "#0b0b0f"),
         new("kirmizi", "Kırmızı", "#ffffff", "#111114", "#d6001c", "#ffe000", "#0b0b0f"),
         new("kobalt", "Kobalt", "#ffffff", "#111114", "#0a33ff", "#ffe000", "#0b0b0f"),
-        new("beyaz", "Beyaz", "#ffffff", "#111114", "#111114", "#e4002b", "#0b0b0f"),
+        new("beyaz", "Beyaz", "#ffffff", "#111114", "#ffffff", "#e4002b", "#0b0b0f"),
     ];
 }

@@ -1,77 +1,11 @@
 @using RentACar.Application.Fleet
 
-@* Theme "kadran": Card slot. FIXED signature (Components/Themes/README.md): Card, Dates. The parent list decides the layout:
-   `.sl-rows` (availability page: wide photo, large name, price at the right) or `.sl-trio` (three pictures).
-
-   TWO price modes: dates CHOSEN (Card.Days/Total filled) shows the total and "₺1.650 × 3 gün"; NO dates shows the daily
-   price and never says "müsait" (T1). The whole card leads to the listing (the heading link covers it with ::after);
-   the two buttons are separate targets above it. No <a> inside an <a>. *@
-
-<article class="sl-card">
-    <div class="sl-card-photo">
-        @if (!string.IsNullOrWhiteSpace(Card.Badge)) { <p class="sl-badge">@Card.Badge</p> }
-        <div class="sl-photo">
-            @if (Card.CoverPhotoId is { } photoId)
-            {
-                @* Lazy; only the first card of the first screen (Priority) loads at once. *@
-                <img src="@VehiclePhotoUrls.Thumb(photoId)" srcset="@VehiclePhotoUrls.SrcSet(photoId)"
-                     sizes="(min-width: 960px) 460px, 95vw" alt="@Card.Baslik"
-                     loading="@(Card.Priority ? "eager" : "lazy")" fetchpriority="@(Card.Priority ? "high" : null)" decoding="async" />
-            }
-            else
-            {
-                <KadranCarDrawing />
-            }
-        </div>
-    </div>
-    <div class="sl-card-body">
-        <h3><a href="@Card.DetailUrl">@_title.Name</a></h3>
-        @if (FleetFilter.SpecLine(Card) is { } spec) { <p>@spec</p> }
-        @if (MetaLine is { Length: > 0 } meta) { <p>@meta</p> }
-    </div>
-    <div class="sl-card-price">
-        @if (Card.Days is { } days && Card.Total is { } total)
-        {
-            <p class="sl-price"><span class="sl-amount">@PriceText.Tl(total)</span> / @PriceText.Count(days) gün</p>
-            <p class="sl-price-note">@PriceText.Tl(Card.GunlukFiyat) × @PriceText.Count(days) gün, @VatText</p>
-        }
-        else
-        {
-            <p class="sl-price"><span class="sl-amount">@PriceText.Tl(Card.GunlukFiyat)</span> / gün</p>
-            <p class="sl-price-note">@VatText</p>
-        }
-        <div class="sl-card-actions">
-            <a class="btn btn-brand" href="@Card.QuoteUrl">Rezervasyon talebi<span class="gorunmez">: @Card.Baslik</span></a>
-            @if (Card.WhatsAppLink is not null)
-            {
-                @* The accessible name starts with the visible label (WCAG 2.5.3) and names the car. *@
-                <a class="btn btn-cizgi" href="@Card.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp<span class="gorunmez">'tan sor: @Card.Baslik</span></a>
-            }
-        </div>
-    </div>
-</article>
+@* Theme "kadran": Card slot. FIXED signature (Components/Themes/README.md): Card, Dates. The card itself is KadranCar. *@
+<KadranCar Card="Card" />
 
 @code {
     /// <summary>The listing's theme-independent data (built by the page).</summary>
     [Parameter, EditorRequired] public ListingCard Card { get; set; } = default!;
-    /// <summary>Chosen dates; null = browsing without dates.</summary>
+    /// <summary>Chosen dates; the card reads them from <see cref="ListingCard.Days"/>.</summary>
     [Parameter] public StayDates? Dates { get; set; }
-
-    private KadranTitle _title = default!;
-
-    private string VatText => Card.KdvDahil ? "KDV dahil" : "KDV hariç";
-
-    protected override void OnParametersSet() => _title = KadranTitle.From(Card.Baslik, Card.AllFeatures);
-
-    /// <summary>"2023 model, 3 araç"; with dates "3 araç müsait" (rented cars are already taken off).</summary>
-    private string? MetaLine
-    {
-        get
-        {
-            var parts = new List<string>(2);
-            if (!string.IsNullOrWhiteSpace(Card.YearRange)) parts.Add($"{Card.YearRange} model");
-            if (Card.VehicleCount > 1) parts.Add(Card.Days is null ? $"{Card.VehicleCount} araç" : $"{Card.VehicleCount} araç müsait");
-            return parts.Count == 0 ? null : string.Join(", ", parts);
-        }
-    }
 }
