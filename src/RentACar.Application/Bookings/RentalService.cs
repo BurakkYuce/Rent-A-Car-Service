@@ -29,7 +29,8 @@ public sealed class RentalService(
     RentACar.Application.Locations.ILocationRepository locationRepository,
     ReservationSourceRuleService sourceRule,
     RentACar.Application.Vehicles.IVehicleRepository vehicleRepository,
-    RentACar.Application.Kabis.KabisNotificationService kabis)
+    RentACar.Application.Kabis.KabisNotificationService kabis,
+    TenantBookingRules tenantRules)
 {
     private readonly IBookingRepository _repository = repository;
     private readonly ICurrentUser _currentUser = currentUser;
@@ -108,9 +109,6 @@ public sealed class RentalService(
         // FAZ-47: kayıtlı (FK) ve misafir (serbest metin) 2. sürücü BİRLİKTE olamaz.
         SecondDriverSinglePathGuard(input.IkinciSurucuId, input.IkinciSurucuSerbestAd, input.IkinciSurucuSerbestSoyad,
             input.IkinciSurucuSerbestTel, input.IkinciSurucuSerbestEhliyetSinifi);
-        // FAZ 4.4 RİSK GUARD'ı (giriş noktasında — tarih-politikası dersi): cari RiskLimiti tanımlıysa
-        // (>0) ve mevcut borç bakiyesi limiti AŞIYORSA kira ancak Yönetici/Admin RiskOnay'ıyla açılır.
-        // Onay kutusunu Operatör işaretleyemez (rol doğrulaması burada — UI'daki gizleme yeterli değil).
         // Varlık kontrolü (DEVIR §6 Low, harici RentalsApi): Rentals.MusteriId/VehicleId'de bileşik FK yok →
         // hiç olmayan ya da BAŞKA KİRACININ kimliğiyle kira yazılabiliyordu. Kontrol artık servis GİRİŞİNDE —
         // harici API, /api/ui ve Blazor formu aynı kuraldan geçer (uçlardaki kopyalar kaldırıldı). RLS + tenant
@@ -118,24 +116,14 @@ public sealed class RentalService(
         // Kalıcı çözüm (bileşik FK) ayrı iş. Kural tek yerde: BookingPartyCheck (rezervasyon/teklif de kullanır).
         var customer = await BookingPartyCheck.RequireAsync(
             customerRepository, vehicleRepository, input.MusteriId, input.VehicleId, ct);
-        if (customer is { RiskLimiti: > 0m })
-        {
-            var balance = await cashRepository.GetAccountBalanceAsync(input.MusteriId, ct);
-            if (balance > customer.RiskLimiti)
-            {
-                if (!input.RiskOnay)
-                    throw new ValidationException(
-                        $"Risk limiti aşıldı (bakiye {balance:N2} > limit {customer.RiskLimiti:N2}) — Yönetici onayı gerekir.");
-                if (_currentUser.Role is not (UserRole.Admin or UserRole.Yonetici))
-                    throw new ValidationException("Risk onayı yalnız Yönetici/Admin tarafından verilebilir.");
-            }
-        }
+        await RiskLimitRule.EnsureAsync(customer, cashRepository, _currentUser, input.RiskOnay, ct);
 
         // FAZ-49 KURAL MATRİSİ — GİRİŞ NOKTASINDA (fiyatlamadan önce): kaynağın gün sınırı + drop
         // yasağı reddeder, km sınırsızlığı KmLimit'i 0'a sabitler.
         var resolvedSourceRule = await _sourceRule.ResolveAsync(input.Kaynak, ct);
         ReservationSourceRule.MaxDaysGuard(resolvedSourceRule, BookingMath.ComputeDays(input.BasTar, input.BitTar));
         ReservationSourceRule.DropGuard(resolvedSourceRule, input.CikisOfisi, input.DonusOfisi);
+        await tenantRules.EnsureDaysAsync(input.BasTar, input.BitTar, ct: ct);
 
         var pr = await _pricing.PriceAsync(input, ct: ct); // fiyat motoru: manuel >0 kazanır, yoksa tarife (tam teklif)
         // Kabul bulgusu d-rapor-km-detay-03 (+#366): boş km limiti tarife kademesi/araç grubu günlük limitinden
@@ -738,6 +726,7 @@ public sealed class RentalService(
         var resolvedSourceRule = await _sourceRule.ResolveAsync(c.Kaynak, ct);
         ReservationSourceRule.ExtensionGuard(resolvedSourceRule);
         ReservationSourceRule.MaxDaysGuard(resolvedSourceRule, BookingMath.ComputeDays(c.BasTar, newEndDate));
+        await tenantRules.EnsureDaysAsync(c.BasTar, newEndDate, extending: true, ct);
 
         // Uzatılan aralıkta (kendisi hariç) başka aktif kira çakışması olmamalı.
         if (await _repository.HasOverlappingActiveRentalAsync(c.VehicleId, c.BasTar, newEndDate, id, ct))

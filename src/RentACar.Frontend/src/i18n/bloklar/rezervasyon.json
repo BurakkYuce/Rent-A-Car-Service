@@ -58,6 +58,9 @@
       "kirayaCevirMesaj": "{{no}} numaralı rezervasyon kira sözleşmesine çevrilsin mi? Rezervasyonun fiyatı kiraya aynen taşınır.",
       "kirayaCevirKirli": "{{no}} numaralı rezervasyon kira sözleşmesine çevrilsin mi? Formdaki kaydedilmemiş değişiklikler kiraya TAŞINMAZ; önce kaydedin.",
       "kirayaCevirOnay": "Kiraya çevir",
+      "riskBaslik": "Risk limiti aşıldı",
+      "riskMesaj": "{{neden}} Yine de kiraya çevrilsin mi? Onayınız sözleşmeye kaydedilir.",
+      "riskOnay": "Onayla ve kiraya çevir",
       "iptalBaslik": "Rezervasyon iptali",
       "iptalMesaj": "{{no}} numaralı rezervasyon iptal edilsin mi? Rezervasyon İptal durumuna geçer; bir daha onaylanamaz ve kiraya çevrilemez.",
       "iptalOnay": "İptal et"

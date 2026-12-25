@@ -36,14 +36,17 @@ public static class ReservationsApi
             await svc.CancelAsync(id, ct) ? Results.Ok(ReservationResponse.From((await svc.GetAsync(id, ct))!)) : NotFound())
             .RequirePermission(Permission.OperationsWrite);
 
-        grp.MapPost("/{id:guid}/convert", async (Guid id, ReservationService svc, CancellationToken ct) =>
+        grp.MapPost("/{id:guid}/convert", async (Guid id, ConvertReservationRequest? req, ReservationService svc, CancellationToken ct) =>
         {
-            var rentalId = await svc.ConvertToRentalAsync(id, ct);
+            var rentalId = await svc.ConvertToRentalAsync(id, req?.RiskOnay ?? false, ct);
             return Results.Created($"/api/v1/rentals/{rentalId}", new { rentalId });
         }).RequirePermission(Permission.OperationsWrite);
 
         return app;
     }
+
+    /// <summary>Optional body: manager/admin approval when the customer is over the risk limit.</summary>
+    public sealed record ConvertReservationRequest(bool RiskOnay = false);
 
     private static IResult NotFound()
         => Results.Json(new ApiError("not_found", "Rezervasyon bulunamadı."), statusCode: StatusCodes.Status404NotFound);
