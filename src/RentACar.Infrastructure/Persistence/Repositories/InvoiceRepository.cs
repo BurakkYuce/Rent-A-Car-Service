@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using RentACar.Application.Common;
+using RentACar.Application.Customers;
 using RentACar.Application.Finance;
 using RentACar.Domain.Entities;
 using RentACar.Domain.Enums;
@@ -50,7 +51,7 @@ public sealed class InvoiceRepository(IDbContextFactory<AppDbContext> factory) :
 
         var customerIds = invoices.Select(i => i.CariId).Distinct().ToList();
         var customers = (await db.Customers.AsNoTracking().Where(x => customerIds.Contains(x.Id))
-                .Select(x => new { x.Id, x.Tip, x.Unvan, x.Ad, x.Soyad, x.OzelKod, x.VergiDairesi, x.VergiNo, x.Ulke })
+                .Select(x => new { x.Id, x.Tip, x.Unvan, x.Ad, x.Soyad, x.OzelKod, x.VergiDairesi, x.VergiNo, x.Ulke, x.AnonimAd })
                 .ToListAsync(ct))
             .ToDictionary(x => x.Id);
 
@@ -89,7 +90,8 @@ public sealed class InvoiceRepository(IDbContextFactory<AppDbContext> factory) :
             var plateTerm = new string([.. a.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant)]);
             rows = rows.Where(x =>
                 x.Fatura.No.Contains(a, StringComparison.OrdinalIgnoreCase)
-                || x.CariAd.Contains(a, StringComparison.OrdinalIgnoreCase)
+                || CustomerAnonymity.Name(x.CariAd, customers.TryGetValue(x.Fatura.CariId, out var c) && c.AnonimAd) // KVKK: gerçek ad eşleşmez
+                    .Contains(a, StringComparison.OrdinalIgnoreCase)
                 || (x.CariOzelKod?.Contains(a, StringComparison.OrdinalIgnoreCase) ?? false)
                 || (x.Plaka?.Contains(a, StringComparison.OrdinalIgnoreCase) ?? false)
                 || (plateTerm.Length > 0 && (x.Plaka?.Contains(plateTerm, StringComparison.OrdinalIgnoreCase) ?? false))

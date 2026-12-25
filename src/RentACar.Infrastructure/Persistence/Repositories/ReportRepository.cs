@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using RentACar.Application.Customers;
 using RentACar.Application.Finance;
 using RentACar.Application.IncomingEInvoices;
 using RentACar.Application.Reporting;
@@ -240,13 +241,16 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
             if (!string.IsNullOrWhiteSpace(filter.Ara))
             {
                 var a = filter.Ara.Trim();
+                // KVKK: adı anonimleştirilmiş cari gerçek adıyla değil, yalnız görünen etiketiyle bulunur.
+                var label = CustomerAnonymity.NameLabel.Contains(a, StringComparison.OrdinalIgnoreCase);
                 // Plaka DB'de normalize ("34AA01"); kullanıcı boşluklu yazabilir → iki biçim de denenir.
                 var searchPlate = a.ToUpperInvariant().Replace(" ", string.Empty);
                 q = q.Where(x => EF.Functions.ILike(x.r.SozlesmeNo, $"%{a}%")
                               || (x.v != null && EF.Functions.ILike(x.v.Plaka, $"%{searchPlate}%"))
-                              || (x.c != null && x.c.Unvan != null && EF.Functions.ILike(x.c.Unvan, $"%{a}%"))
-                              || (x.c != null && x.c.Ad != null && EF.Functions.ILike(x.c.Ad, $"%{a}%"))
-                              || (x.c != null && x.c.Soyad != null && EF.Functions.ILike(x.c.Soyad, $"%{a}%")));
+                              || (x.c != null && (x.c.AnonimAd ? label
+                                  : (x.c.Unvan != null && EF.Functions.ILike(x.c.Unvan, $"%{a}%"))
+                                    || (x.c.Ad != null && EF.Functions.ILike(x.c.Ad, $"%{a}%"))
+                                    || (x.c.Soyad != null && EF.Functions.ILike(x.c.Soyad, $"%{a}%")))));
             }
         }
 
@@ -369,13 +373,16 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
             if (!string.IsNullOrWhiteSpace(filter.Ara))
             {
                 var a2 = filter.Ara.Trim();
+                // KVKK: adı anonimleştirilmiş cari gerçek adıyla değil, yalnız görünen etiketiyle bulunur.
+                var label = CustomerAnonymity.NameLabel.Contains(a2, StringComparison.OrdinalIgnoreCase);
                 var searchPlate = a2.ToUpperInvariant().Replace(" ", string.Empty);
                 q = q.Where(x => EF.Functions.ILike(x.a.Ad, $"%{a2}%")
                               || EF.Functions.ILike(x.r.SozlesmeNo, $"%{a2}%")
                               || (x.v != null && EF.Functions.ILike(x.v.Plaka, $"%{searchPlate}%"))
-                              || (x.c != null && x.c.Unvan != null && EF.Functions.ILike(x.c.Unvan, $"%{a2}%"))
-                              || (x.c != null && x.c.Ad != null && EF.Functions.ILike(x.c.Ad, $"%{a2}%"))
-                              || (x.c != null && x.c.Soyad != null && EF.Functions.ILike(x.c.Soyad, $"%{a2}%")));
+                              || (x.c != null && (x.c.AnonimAd ? label
+                                  : (x.c.Unvan != null && EF.Functions.ILike(x.c.Unvan, $"%{a2}%"))
+                                    || (x.c.Ad != null && EF.Functions.ILike(x.c.Ad, $"%{a2}%"))
+                                    || (x.c.Soyad != null && EF.Functions.ILike(x.c.Soyad, $"%{a2}%")))));
             }
         }
 
@@ -931,11 +938,28 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
         var custIds = rentals.Select(r => r.MusteriId).Distinct().ToList();
         var vehIds = rentals.Select(r => r.VehicleId).Distinct().ToList();
         // PII çözülmez: DisplayName girdileri düz-metin kolonlardan gelir (şifreli alanlara dokunulmaz).
-        var custName = (await db.Customers.AsNoTracking().Where(c => custIds.Contains(c.Id)).ToListAsync(ct))
-            .ToDictionary(c => c.Id, c => c.DisplayName);
+        var customers = (await db.Customers.AsNoTracking().Where(c => custIds.Contains(c.Id)).ToListAsync(ct))
+            .ToDictionary(c => c.Id);
         var plate = (await db.Vehicles.AsNoTracking().Where(v => vehIds.Contains(v.Id))
             .Select(v => new { v.Id, v.Plaka }).ToListAsync(ct))
             .ToDictionary(v => v.Id, v => v.Plaka);
+
+        if (!string.IsNullOrWhiteSpace(f.Q))
+        {
+            // Serbest metin bellek-içi (kira listesindeki desen) — cari adı düz-metin kolonlardan
+            // türetildiği için SQL'e itilmez. Plaka DB'de BOŞLUKSUZ saklanır: "34 AA 11" yazan da
+            // bulsun diye terim ayrıca harf/rakama indirgenip denenir (yalnız GENİŞLETİR).
+            // KVKK: adı anonimleştirilmiş cari gerçek adıyla değil, yalnız görünen etiketiyle bulunur.
+            var t = f.Q.Trim();
+            var plateTerm = new string(t.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
+            rentals = rentals.Where(r =>
+                (customers.TryGetValue(r.MusteriId, out var c)
+                    && CustomerAnonymity.Name(c.DisplayName, c.AnonimAd).Contains(t, StringComparison.OrdinalIgnoreCase))
+                || r.SozlesmeNo.Contains(t, StringComparison.OrdinalIgnoreCase)
+                || (plate.TryGetValue(r.VehicleId, out var p)
+                    && (p.Contains(t, StringComparison.OrdinalIgnoreCase)
+                        || (plateTerm.Length > 0 && p.Contains(plateTerm, StringComparison.OrdinalIgnoreCase))))).ToList();
+        }
 
         var rows = rentals.Select(r =>
         {
@@ -943,25 +967,12 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
             return new KiraFaturaDurumRow(
                 r.Id, r.SozlesmeNo,
                 plate.GetValueOrDefault(r.VehicleId) ?? "(bilinmeyen araç)",
-                custName.GetValueOrDefault(r.MusteriId) ?? "(bilinmeyen cari)",
+                customers.GetValueOrDefault(r.MusteriId)?.DisplayName ?? "(bilinmeyen cari)",
                 r.BasTar, r.BitTar, r.Durum.ToString(),
                 a > 0, a, amount.GetValueOrDefault(r.Id), r.CikisOfisi);
         });
 
         if (f.Faturalanan is { } fd) rows = rows.Where(r => r.Faturalanan == fd);
-        if (!string.IsNullOrWhiteSpace(f.Q))
-        {
-            // Serbest metin bellek-içi (kira listesindeki desen) — cari adı düz-metin kolonlardan
-            // türetildiği için SQL'e itilmez. Plaka DB'de BOŞLUKSUZ saklanır: "34 AA 11" yazan da
-            // bulsun diye terim ayrıca harf/rakama indirgenip denenir (yalnız GENİŞLETİR).
-            var t = f.Q.Trim();
-            var plateTerm = new string(t.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
-            rows = rows.Where(r =>
-                r.Cari.Contains(t, StringComparison.OrdinalIgnoreCase)
-                || r.SozlesmeNo.Contains(t, StringComparison.OrdinalIgnoreCase)
-                || r.Plaka.Contains(t, StringComparison.OrdinalIgnoreCase)
-                || (plateTerm.Length > 0 && r.Plaka.Contains(plateTerm, StringComparison.OrdinalIgnoreCase)));
-        }
 
         // Faturalanmamışlar önce (raporun amacı onlar), sonra en yeni kira.
         return rows
