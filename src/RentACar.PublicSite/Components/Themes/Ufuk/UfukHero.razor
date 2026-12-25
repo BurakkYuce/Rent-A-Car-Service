@@ -1,49 +1,56 @@
+@inject ThemeAccessor Themes
+
 @* Theme "ufuk": welcome area, printed by UfukHome (it is not a slot of its own).
 
-   Holds the page's only <h1>: the company's title. The search form is usable in the first frame; nothing waits for an
-   animation. Everything else is printed only when its data exists (T2), and the hero is complete without the image.
-   "Open today" is written with its hours, so it stays true whenever the page is opened. *@
+   One scene from the sky to the road. The text takes its own room in the flow and the landscape follows below it, so a
+   long title pushes the scene down and never lies on a hill. The search form stands on the asphalt and is usable in the
+   first frame; the car that drives in is decoration beside it. The company's image is optional and takes the place of
+   the sun. "Open today" is written with its hours, so it stays true whenever the page is opened. *@
 
-<section class="uf-hero" aria-labelledby="welcome-title">
-    <div class="wrap uf-hero-inner">
-        <div class="uf-hero-text">
-            <h1 id="welcome-title">
-                @if (!string.IsNullOrWhiteSpace(Model.BrandName))
-                {
-                    <span class="uf-hero-name">@Model.BrandName</span><span class="gorunmez">, </span>
-                }
-                <span class="uf-hero-title">@Model.Welcome.Title</span>
-            </h1>
-            @if (Model.Welcome.Subtitle is { } subtitle) { <p class="giris">@subtitle</p> }
+<section class="uf-hero @(_valley ? "uf-valley" : null)" aria-labelledby="welcome-title">
+    <div class="wrap uf-sky">
+        @* The name stands in the header; the title gets the sky. A long title is set smaller. *@
+        <h1 id="welcome-title" class="@(Model.Welcome.Title.Length > 44 ? "uf-title-long" : null)">@Model.Welcome.Title</h1>
+        @if (Model.Welcome.Subtitle is { } subtitle) { <p>@subtitle</p> }
+    </div>
 
+    <div class="uf-scene">
+        <div class="uf-canvas">
+            @if (Model.Welcome.Image is { } image)
+            {
+                <SectionImage Image="image" Class="uf-sun uf-sun-photo" Sizes="(min-width: 900px) 27vw, 240px" Priority="true" />
+            }
+            else
+            {
+                <div class="uf-sun"></div>
+            }
+            <UfukScene Valley="_valley" />
+        </div>
+    </div>
+
+    <div class="uf-asphalt">
+        <div class="wrap">
+            <div class="uf-drive">
+                <div class="uf-search">
+                    <SearchForm Action="/musaitlik" Branches="Model.BranchNames" ButtonText="Fiyatları göster" AriaLabel="Tarihe göre araç ve fiyat ara" />
+                </div>
+                <div class="uf-parked"><UfukCar /></div>
+            </div>
             @if (_founded is not null || _rating is not null || TodayHours is not null)
             {
                 <ul class="uf-trust">
-                    @if (_founded is not null) { <li>@_founded</li> }
+                    @if (TodayHours is not null) { <li>@TodayHours</li> }
                     @if (_rating is not null && Model.Branding?.Facts is { } facts)
                     {
-                        <li class="uf-trust-rating">
-                            <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">
-                                <span aria-hidden="true">★</span>
-                                <strong>@_rating</strong><span class="gorunmez"> puan,</span>
-                                <span>@SiteFactsText.RatingNote(facts)</span>
-                            </a>
+                        <li>
+                            <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer"><strong>@_rating</strong> puan, @SiteFactsText.RatingNote(facts)</a>
                         </li>
                     }
-                    @if (TodayHours is not null) { <li class="uf-open">@TodayHours</li> }
+                    @if (_founded is not null) { <li>@_founded</li> }
                 </ul>
             }
         </div>
-
-        <div class="uf-search">
-            <h2 class="uf-search-title">Tarih seçin, fiyatı görün</h2>
-            <SearchForm Action="/musaitlik" Branches="Model.BranchNames" ButtonText="Fiyatları göster" AriaLabel="Tarihe göre araç ve fiyat ara" />
-        </div>
     </div>
-    @if (Model.Welcome.Image is { } image)
-    {
-        <div class="wrap"><SectionImage Image="image" Class="welcome-image" Priority="true" /></div>
-    }
 </section>
 
 @code {
@@ -54,8 +61,12 @@
     private string? _founded;
     private string? _rating;
 
-    protected override void OnParametersSet()
+    private bool _valley;
+
+    protected override async Task OnParametersSetAsync()
     {
+        // Only the palette key, resolved once per request: the drawing must fit the place the set is named after.
+        _valley = (await Themes.GetAppearanceAsync()).Palette.Key == UfukPalettes.Kapadokya.Key;
         _founded = SiteFactsText.Founded(Model.Branding?.Facts);
         _rating = SiteFactsText.Rating(Model.Branding?.Facts);
     }

@@ -1,7 +1,8 @@
 @* Theme "ufuk": Home slot. FIXED signature (Components/Themes/README.md): Model (HomeModel).
 
    Welcome area (UfukHero), then the sections in the COMPANY'S order; the theme draws four kinds itself and leaves the
-   rest to DefaultSection. No wrapper element: sections are direct children of <main>. *@
+   rest to DefaultSection. No wrapper element: sections are direct children of <main>, and css gives every kind its own
+   ground with a hill, dune or shore line as its upper edge, so any order works. *@
 
 <UfukHero Model="Model" TodayHours="@_today" />
 
@@ -11,16 +12,23 @@
     {
         case SiteSectionKind.Fleet:
             <section class="bolum uf-fleet" id="@s.Id" aria-labelledby="@s.TitleId">
-                <div class="wrap">
-                    <SectionHead Section="s" />
+                @* One grid: heading, road and cars (see UfukFleet). *@
+                <div class="wrap uf-route">
+                    <div class="uf-route-head"><SectionHead Section="s" /></div>
                     <ThemedFleet Model="Model.Fleet" />
                 </div>
             </section>
             break;
         case SiteSectionKind.Terms:
             <section class="bolum uf-terms" id="@s.Id" aria-labelledby="@s.TitleId">
-                <div class="wrap">
-                    <SectionHead Section="s" />
+                <div class="wrap uf-split">
+                    <div>
+                        <SectionHead Section="s" />
+                        @if (Model.TermsPage is { Length: > 0 } terms)
+                        {
+                            <p class="linkler"><a href="@terms">Kiralama koşullarının tamamı</a></p>
+                        }
+                    </div>
                     @if (_facts.Count > 0)
                     {
                         <dl class="uf-terms-list">
@@ -30,25 +38,21 @@
                             }
                         </dl>
                     }
-                    @if (Model.TermsPage is { Length: > 0 } terms)
-                    {
-                        <p class="linkler"><a href="@terms">Kiralama koşullarının tamamı</a></p>
-                    }
                 </div>
             </section>
             break;
         case SiteSectionKind.Reviews when Model.Branding?.Facts is { } facts:
-            <section class="uf-reviews" id="@s.Id" aria-labelledby="@s.TitleId">
-                <div class="wrap uf-reviews-inner">
-                    <div><SectionHead Section="s" /></div>
-                    <p class="uf-rating">
-                        <span aria-hidden="true">★</span> @_rating
-                        <span class="uf-rating-count">@SiteFactsText.RatingNote(facts)</span>
-                    </p>
-                    <p>
-                        <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">Yorumları Google'da okuyun</a>
-                        @if (SiteFactsText.RatingMonth(facts) is { } month) { <span class="muted"> (@month itibarıyla)</span> }
-                    </p>
+            @* The rating stands in the half sun on the horizon; the words lie on the sea below it. *@
+            <section class="bolum uf-reviews" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <p class="uf-rating"><strong>@_rating</strong> <span>@SiteFactsText.RatingNote(facts)</span></p>
+                    <div class="uf-reviews-text">
+                        <SectionHead Section="s" />
+                        <p>
+                            <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">Yorumları Google'da okuyun</a>
+                            @if (SiteFactsText.RatingMonth(facts) is { } month) { <span class="muted"> (@month itibarıyla)</span> }
+                        </p>
+                    </div>
                 </div>
             </section>
             break;
