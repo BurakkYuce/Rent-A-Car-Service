@@ -96,6 +96,36 @@ public sealed partial class UiFinanceDocumentTests
         await AllLedgerBalancedAsync(e);
     }
 
+    /// <summary>File endpoints follow the screen: a branch user downloads only the invoices of own branch's rentals.</summary>
+    [Fact]
+    public async Task Invoice_pdf_and_exports_keep_the_branch_scope()
+    {
+        var e = await SetupAsync();
+        var userId = await DbAsync(e, db => db.Users.Where(u => u.UserName == e.Users[Who.OperatorA]).Select(u => u.Id).SingleAsync());
+        await DbAsync(e, async db =>
+        {
+            db.KullaniciIzinIstisnalari.Add(new KullaniciIzinIstisna { TenantId = e.TenantId, UserId = userId, Izin = "ViewReports", Ver = true });
+            return await db.SaveChangesAsync();
+        });
+        var admin = await LoginAsync(e, Who.Admin);
+        var manual = await IdOf(await PostAsync(admin, "/faturalar/manuel", Manual(e.Customer, 100m), NewKey()));
+        var rentalInvoice = await IdOf(await PostAsync(admin, "/finans/fatura", new { kiraId = e.Rental }));
+        var numbers = await DbAsync(e, db => db.Invoices.ToDictionaryAsync(i => i.Id, i => i.No));
+
+        var a = await LoginAsync(e, Who.OperatorA);
+        // FinanceWrite is enough for the PDF: neither the operator nor the accountant may open the company settings.
+        foreach (var s in new[] { a, await LoginAsync(e, Who.Accountant) })
+            Assert.Equal("application/pdf", (await s.C.GetAsync($"/faturalar/{rentalInvoice}/pdf")).Content.Headers.ContentType?.MediaType);
+        Assert.NotEqual("application/pdf", (await a.C.GetAsync($"/faturalar/{manual}/pdf")).Content.Headers.ContentType?.MediaType);
+        foreach (var list in new[] { "faturalar", "fatura-detaylari" })
+        {
+            var own = await a.C.GetStringAsync($"/listeler/export/{list}?format=csv");
+            Assert.Contains(numbers[rentalInvoice], own);
+            Assert.DoesNotContain(numbers[manual], own);
+            Assert.Contains(numbers[manual], await admin.C.GetStringAsync($"/listeler/export/{list}?format=csv"));
+        }
+    }
+
     [Fact]
     public async Task Invoice_scope_hides_tenant_wide_and_other_branch_invoices()
     {

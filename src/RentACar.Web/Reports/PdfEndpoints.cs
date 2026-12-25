@@ -18,9 +18,10 @@ public static class PdfEndpoints
     /// fallback'i devreye girer. Fatura/makbuz `PdfMarka`'yı BURADA kuruyor, `SozlesmeService`'ten
     /// ayrı — bu yüzden kapı iki yerde de açıkça uygulanmak zorunda (tek yerde sanılırsa fatura
     /// başlığı lekeyi basmaya devam ederdi).</summary>
-    private static async Task<PdfMarka> BrandAsync(TenantSettingsService ts, CancellationToken ct)
+    // Read from the repository: TenantSettingsService needs ManageUsers, so accountants could not open the PDF.
+    private static async Task<PdfMarka> BrandAsync(ITenantSettingsRepository settings, CancellationToken ct)
     {
-        var s = await ts.GetAsync(ct);
+        var s = await settings.GetAsync(ct) ?? new Domain.Entities.TenantSettings();
         var logo = RentACar.Application.Common.LogoValidationRules.IsPrintable(s.LogoBytes) ? s.LogoBytes : null;
         return new PdfMarka(logo, s.FirmaUnvan, s.FirmaMarka, s.FirmaAdres, s.FirmaTel, s.FirmaVergiDairesi, s.FirmaVergiNo);
     }
@@ -50,10 +51,11 @@ public static class PdfEndpoints
 
         var finance = app.MapGroup("/faturalar").RequirePermission(Permission.FinanceWrite);
         finance.MapGet("/{id:guid}/pdf", async (Guid id, InvoiceService svc, CustomerService cs,
-            TenantSettingsService ts, DocumentTemplateResolver sablon, PdfExportService pdf, string? indir, CancellationToken ct) =>
+            ITenantSettingsRepository ts, DocumentTemplateResolver sablon, PdfExportService pdf, string? indir, CancellationToken ct) =>
         {
             var inv = await svc.GetAsync(id, ct);
             if (inv is null) return Results.NotFound();
+            await svc.RequireInScopeAsync(id, ct);
             var account = await cs.GetAsync(inv.CariId, ct);
             var bytes = pdf.Invoice(inv, await BrandAsync(ts, ct), account?.DisplayName,
                 await sablon.DefaultAsync(BelgeTuru.Fatura, ct));
@@ -65,7 +67,7 @@ public static class PdfEndpoints
         // PR-C: tahsilat/ödeme makbuzu PDF (CashTransaction'dan; markalı).
         app.MapGroup("/kasa").RequirePermission(Permission.FinanceWrite)
             .MapGet("/makbuz/{id:guid}/pdf", async (Guid id, CashService cash, CustomerService cs,
-                TenantSettingsService ts, DocumentTemplateResolver sablon, PdfExportService pdf, string? indir, CancellationToken ct) =>
+                ITenantSettingsRepository ts, DocumentTemplateResolver sablon, PdfExportService pdf, string? indir, CancellationToken ct) =>
             {
                 var tx = await cash.GetAsync(id, ct);
                 if (tx is null) return Results.NotFound();
