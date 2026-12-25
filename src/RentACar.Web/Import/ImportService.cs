@@ -730,11 +730,19 @@ public sealed class ImportService(VehicleService vehicles, CustomerService custo
         return new ImportResult(added, skipped, errors.Count, text) { Errors = errors };
     }
     private static string? Digits(string? s) => string.IsNullOrWhiteSpace(s) ? null : new string(s.Where(char.IsDigit).ToArray());
+    /// <summary>Tam sayı (km, model yılı). Rakamsız sözcükler ve harfler atılır ("45.000 km", "C-HR 2020"); rakam yoksa
+    /// null. Nokta + tam 3 hane burada Türkçe BİNLİKTİR ("45.000" → 45000), kalanı <see cref="ParseDec"/> okur
+    /// ("45.000,00" → 45000; belirsiz "45,000" → red). Kesirli ya da sınır dışı değer sessizce yazılmaz.</summary>
     private static int? ParseInt(string? s)
     {
-        if (string.IsNullOrWhiteSpace(s)) return null;
-        var d = new string(s.Where(char.IsDigit).ToArray());
-        return int.TryParse(d, out var v) ? v : null;
+        if (s is null || !s.Any(char.IsDigit)) return null;
+        var t = string.Concat(s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Where(word => word.Any(char.IsDigit)).SelectMany(word => word.Where(ch => !char.IsLetter(ch))));
+        if (System.Text.RegularExpressions.Regex.IsMatch(t, @"^\d{1,3}(\.\d{3})+$")) t = t.Replace(".", "");
+        var v = ParseDec(t)!.Value;
+        return v == decimal.Truncate(v) && v is >= int.MinValue and <= int.MaxValue
+            ? (int)v
+            : throw new ValidationException($"'{s}' tam sayı olarak okunamadı.");
     }
     private static T? ParseEnum<T>(string? s) where T : struct, Enum
         => Enum.TryParse<T>(s, true, out var v) && Enum.IsDefined(v) ? v : null;
