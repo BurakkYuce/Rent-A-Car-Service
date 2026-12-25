@@ -602,12 +602,12 @@ public sealed class VitrinIlanTests(PostgresFixture fx)
         return (res, invoice);
     }
 
-    /// <summary>Yayında olmayan ilanın fiyatı talebe geçmez: ziyaretçi formdaki ilan kimliğini elle verse de
-    /// yarım/pasif ilanın fiyatı sözleşmeye akamaz. Talep yine kaydolur.</summary>
+    /// <summary>The price of an unpublished listing never reaches the request, even if the visitor types the listing id by
+    /// hand. The request itself is still saved.</summary>
     [Theory]
     [InlineData(WebIlanDurum.Pasif, null)]
     [InlineData(WebIlanDurum.Yayinda, 1500)]
-    public async Task Talep_yalniz_yayindaki_ilanin_fiyatini_tasir(WebIlanDurum status, int? expected)
+    public async Task Request_carries_the_price_of_a_published_listing_only(WebIlanDurum status, int? expected)
     {
         using var host = new TestHost(fx.AppConnectionString);
         var t = Guid.NewGuid();

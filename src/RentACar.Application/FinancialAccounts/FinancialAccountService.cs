@@ -106,8 +106,8 @@ public sealed class FinancialAccountService(
     }
 
     /// <summary>
-    /// Defterde hareketi olan hesabın türü ve dövizi değişmez: eski satırlar eski türde/dövizde kalır, bakiye ikiye
-    /// bölünürdü. Tek istisna: döviz, hareketlerin TAMAMININ dövizine çekilebilir (dövizi boş eski hesabı tamamlamak).
+    /// An account with ledger history keeps its type and currency: old rows would stay under the old ones and split the
+    /// balance. Only exception: the currency may be set to the one ALL movements use (completing an old account without one).
     /// </summary>
     private static void EnsureLedgerIdentity(FinancialAccount current, FinancialAccountInput n, IReadOnlyList<string> usedCurrencies)
     {

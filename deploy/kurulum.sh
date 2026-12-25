@@ -72,14 +72,14 @@ id -u "$APP_USER" >/dev/null 2>&1 || useradd --system --create-home --shell /usr
 install -d -o "$APP_USER" -g "$APP_USER" -m 0750 "$APP_DIR" "$LOG_DIR"
 # DP key-ring /opt/racar ALTINDA DEĞİL: deploy dizini değişince ring ile birlikte PII gitmesin.
 install -d -o "$APP_USER" -g "$APP_USER" -m 0700 "$DP_DIR"
-# Yedeği postgres kullanıcısı yazar (racar-backup.service). Root'a ait 0700 dizine yazamıyordu.
+# The postgres user writes the backup (racar-backup.service); it could not write to a root-owned 0700 directory.
 install -d -o postgres -g postgres -m 0700 "$YEDEK_DIR"
 install -d -m 0750 "$ENV_DIR"
 tamam "$APP_USER · $APP_DIR · $DP_DIR · $LOG_DIR"
 
 # ---------------------------------------------------------------- 3. PostgreSQL rolleri
 bilgi "PostgreSQL rolleri (idempotent)"
-# racar_owner ve veritabanı: db-init-roles.sql ikisini de VAR sayar (docker'da imaj oluşturur).
+# racar_owner and the database: db-init-roles.sql assumes both exist (in docker the image creates them).
 sudo -u postgres psql -q -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
 DO $$
 BEGIN
@@ -91,7 +91,7 @@ $$;
 SELECT 'CREATE DATABASE racar OWNER racar_owner'
  WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'racar')\gexec
 SQL
-# stdin'den: dosyayı root okur (postgres kullanıcısı repo dizinine giremeyebilir).
+# Via stdin: root reads the file (the postgres user may not have access to the repo directory).
 # shellcheck disable=SC2024
 sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d racar < "$REPO_DIR/scripts/db-init-roles.sql" >/dev/null
 # GÜVENLİK KİLİDİ: tenant izolasyonunun TAMAMI racar_app'in RLS'i atlayamamasına dayanır.
@@ -118,8 +118,8 @@ else
     uyari "$ENV_FILE üretildi; Platform__AdminUser/AdminPasswordHash HÂLÂ 'DEGISTIR' — doldurmadan ERP açılmaz."
 fi
 chown root:"$APP_USER" "$ENV_FILE"; chmod 0640 "$ENV_FILE"
-# Rol parolaları HER koşuda env dosyasından eşitlenir (tek kaynak: uygulamanın okuduğu dosya). Yalnız ilk
-# kurulumda yazılsaydı, yarıda kalmış bir kurulumun ikinci koşusu rolleri parolasız bırakırdı.
+# Role passwords are synced from the env file on EVERY run (single source: the file the app reads). Setting them only
+# on the first install would leave the roles without a password when an interrupted install is run again.
 rol_parolasi() { # <rol> <env anahtarı>
     local satir pw
     satir="$(grep -E "^$2=" "$ENV_FILE" | head -1 || true)"

@@ -48,7 +48,7 @@ jobs:
               - 'tests/**'
               - 'docs/api/**'
               - 'scripts/db-init-roles.sql'
-              # Yapısal testler (UiDugmeIzin, MenuKapsama, IlkKesis, WireInKapsama, BlazorTimeShift) bunları OKUR:
+              # Structural tests (UiDugmeIzin, MenuKapsama, IlkKesis, WireInKapsama, BlazorTimeShift) read these files:
               - 'src/RentACar.Frontend/src/app/**/*.ts'
               - 'docs/roadmap/F*.md'
               - 'scripts/saat-kaymasi/**'

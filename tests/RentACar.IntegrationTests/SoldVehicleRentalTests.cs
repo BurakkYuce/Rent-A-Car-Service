@@ -13,11 +13,11 @@ using RentACar.IntegrationTests.Infrastructure;
 namespace RentACar.IntegrationTests;
 
 /// <summary>
-/// Satış ↔ kira çelişkisi: kiradaki araç satılamaz; satılmış araca kira açılamaz, servise başlatılamaz ve (eski veride)
-/// satılmış aracın açık kirası dönünce ya da iptal edilince araç yeniden "Müsait" OLMAZ.
+/// Sale vs rental: a rented vehicle cannot be sold; a sold vehicle cannot be rented or sent to service, and (old data)
+/// closing the open rental of a sold vehicle does not make it available again.
 /// </summary>
 [Collection("postgres")]
-public sealed class SatilanAracKiraTests(PostgresFixture fx)
+public sealed class SoldVehicleRentalTests(PostgresFixture fx)
 {
     private static readonly DateTimeOffset Start =
         new DateTimeOffset(DateTime.UtcNow.Date, TimeSpan.Zero).AddDays(-2).AddHours(9);
@@ -41,7 +41,7 @@ public sealed class SatilanAracKiraTests(PostgresFixture fx)
         return await db.Vehicles.AsNoTracking().Where(v => v.Id == vehicle).Select(v => v.Durum).SingleAsync();
     }
 
-    /// <summary>Kural gelmeden önce oluşmuş çelişkili veri: açık kirası olan araç "Satıldı" işaretli.</summary>
+    /// <summary>Contradictory data from before the rule: a vehicle with an open rental marked as sold.</summary>
     private static async Task ForceSoldAsync(IServiceProvider sp, Guid vehicle)
     {
         await using var db = await sp.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync();
@@ -49,9 +49,9 @@ public sealed class SatilanAracKiraTests(PostgresFixture fx)
     }
 
     [Theory]
-    [InlineData(false)] // sözleşme açık, araç henüz teslim edilmedi
-    [InlineData(true)]  // araç müşteride
-    public async Task Acik_kirasi_olan_arac_satilamaz_ve_deftere_yazilmaz(bool delivered)
+    [InlineData(false)] // contract open, vehicle not delivered yet
+    [InlineData(true)]  // vehicle is with the customer
+    public async Task Vehicle_with_an_open_rental_cannot_be_sold_and_nothing_is_posted(bool delivered)
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());
@@ -71,7 +71,7 @@ public sealed class SatilanAracKiraTests(PostgresFixture fx)
     }
 
     [Fact]
-    public async Task Kira_kapaninca_arac_satilabilir()
+    public async Task Vehicle_can_be_sold_after_the_rental_closes()
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());
@@ -86,7 +86,7 @@ public sealed class SatilanAracKiraTests(PostgresFixture fx)
     }
 
     [Fact]
-    public async Task Satilmis_araca_dogrudan_ya_da_rezervasyondan_kira_acilamaz()
+    public async Task Sold_vehicle_cannot_be_rented_directly_or_from_a_reservation()
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());
@@ -96,7 +96,7 @@ public sealed class SatilanAracKiraTests(PostgresFixture fx)
         var start = Start.AddDays(10);
         var reservation = await reservations.CreateAsync(new BookingInput
         { MusteriId = customer, VehicleId = vehicle, BasTar = start, BitTar = start.AddDays(2), GunlukUcret = 100m });
-        await SellAsync(sp, vehicle, customer); // rezervasyon satışı engellemez, ama kiraya dönemez
+        await SellAsync(sp, vehicle, customer); // a reservation does not block the sale, but it cannot be converted
 
         Assert.Contains("satılmış", (await Assert.ThrowsAsync<ValidationException>(() => RentAsync(sp, vehicle, customer))).Message);
         Assert.Contains("satılmış",
@@ -108,7 +108,7 @@ public sealed class SatilanAracKiraTests(PostgresFixture fx)
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task Satilmis_aracin_eski_kirasi_kapaninca_arac_musait_olmaz(bool byReturn)
+    public async Task Closing_the_old_rental_of_a_sold_vehicle_keeps_it_sold(bool byReturn)
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());
@@ -119,7 +119,7 @@ public sealed class SatilanAracKiraTests(PostgresFixture fx)
         if (byReturn) await rentals.DeliverAsync(rental, 100, 8);
         await ForceSoldAsync(sp, vehicle);
 
-        // Sözleşme kapanabilmeli (kullanıcı çelişkili veride kilitlenmez) ama araç filoya geri dönmemeli.
+        // The contract must be closable (no dead end on contradictory data) but the vehicle must not return to the fleet.
         Assert.True(byReturn
             ? await rentals.ReturnAsync(rental, 200, 8, DateTimeOffset.UtcNow)
             : await rentals.CancelAsync(rental));
@@ -128,7 +128,7 @@ public sealed class SatilanAracKiraTests(PostgresFixture fx)
     }
 
     [Fact]
-    public async Task Satilmis_arac_teslim_edilemez()
+    public async Task Sold_vehicle_cannot_be_delivered()
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());
@@ -144,7 +144,7 @@ public sealed class SatilanAracKiraTests(PostgresFixture fx)
     }
 
     [Fact]
-    public async Task Satilmis_arac_servise_baslatilamaz()
+    public async Task Sold_vehicle_cannot_start_a_service()
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());
@@ -160,7 +160,7 @@ public sealed class SatilanAracKiraTests(PostgresFixture fx)
     }
 
     [Fact]
-    public async Task Eszamanli_satis_ve_kira_acma_ikisi_birden_gecemez()
+    public async Task Concurrent_sale_and_rental_cannot_both_succeed()
     {
         using var host = new TestHost(fx.AppConnectionString);
         var tenant = Guid.NewGuid();

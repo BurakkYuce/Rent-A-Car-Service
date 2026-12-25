@@ -53,10 +53,10 @@ public sealed class TahsilatFaturaTests(PostgresFixture fx)
         Assert.Equal(400m, g.Fark);
     }
 
-    /// <summary>Gerçek akış: 250 tahsil edilir, 400 tahsil edilip ters kayıtla geri alınır → tahsilat 250 / 1 adet (elle).
-    /// Ters alınan orijinal de elenir; yalnız ters satırı elemek 650 gösterirdi. Günlük faaliyet aynı sayıyı verir.</summary>
+    /// <summary>250 is collected, 400 is collected and reversed → collections 250 / 1 item (by hand). The reversed original
+    /// is left out too; dropping only the reversal row would show 650. The daily activity report gives the same number.</summary>
     [Fact]
-    public async Task Ters_alinan_tahsilat_mutabakatta_ve_gunluk_faaliyette_sayilmaz()
+    public async Task Reversed_collection_is_not_counted_in_reconciliation_or_daily_activity()
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());

@@ -38,8 +38,8 @@ internal static class VehicleCommitmentQueries
         => db.Vehicles.FromSqlRaw("SELECT * FROM \"Vehicles\" WHERE \"Id\" = {0} FOR UPDATE", vehicleId)
             .AsNoTracking().Select(v => v.Id).FirstOrDefaultAsync(ct);
 
-    /// <summary>Araç satırını kilitler ve satılmışsa reddeder: kira açma / servise başlama ile satış bu kilitte serileşir.
-    /// Durum kilitten SONRA ayrı sorguyla okunur (kilidi beklerken commit edilmiş satış görülsün).</summary>
+    /// <summary>Locks the vehicle row and refuses a sold vehicle: rental creation / service start and sale serialize here.
+    /// The status is read by a separate query AFTER the lock, so a sale committed while waiting is seen.</summary>
     public static async Task LockUnsoldAsync(AppDbContext db, Guid vehicleId, CancellationToken ct)
     {
         await LockVehicleAsync(db, vehicleId, ct);

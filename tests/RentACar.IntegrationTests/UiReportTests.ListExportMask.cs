@@ -34,7 +34,7 @@ public sealed partial class UiReportTests
             Email = AnonymousMail, Adres = AnonymousAddress, Ilce = AnonymousDistrict,
             AnonimAd = true, AnonimTelefon = true, AnonimMail = true, AnonimAdres = true,
         };
-        // SetupAsync iki aracı da satar; satılmış araç kiralanamaz → kira ayrı araçla.
+        // SetupAsync sells both vehicles and a sold vehicle cannot be rented, so the rental uses another one.
         var rentable = new Vehicle { Plaka = "34RPC" + Guid.NewGuid().ToString("N")[..3].ToUpperInvariant(), Durum = VehicleStatus.Musait, Sube = "SubeB", Grup = "D" };
         await WriteAsync(e.TenantId, db => { db.Customers.Add(c); db.Vehicles.Add(rentable); });
 

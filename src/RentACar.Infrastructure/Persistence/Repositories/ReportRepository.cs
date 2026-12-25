@@ -682,7 +682,7 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
         // İade faturası net toplamı DÜŞÜRÜR (mutabakat: fatura vs tahsilat doğru netleşsin).
         decimal invoiceTotal = invoices.Sum(f => f.GenelToplam * f.Kur * (f.IadeMi ? -1m : 1m));
 
-        // Tahsilat: ters kayıt ve ters alınmış orijinal hariç; base = Amount × Rate.
+        // Collections without reversals and reversed originals; base = Amount × Rate.
         var tq = SharedQueries.ValidCollections(db);
         if (from is { } tf) tq = tq.Where(c => c.Tarih >= tf);
         if (to is { } tt) tq = tq.Where(c => c.Tarih <= tt);

@@ -5,7 +5,7 @@
 #
 # Kullanım (ayda bir / her kurulum değişikliğinde):
 #   sudo -u postgres env RACAR_BACKUP_DIR=/var/backups/racar ./db-restore-drill.sh
-# postgres ile koşar: racar_owner veritabanı açamaz ve FORCE RLS yüzünden satırları 0 sayar (0 = 0 → sahte başarı).
+# Runs as postgres: racar_owner cannot create databases and counts 0 rows because of FORCE RLS (0 = 0, false success).
 # Çıkış kodu: 0 = tatbikat başarılı; ≠0 = YEDEĞİNE GÜVENME.
 set -euo pipefail
 

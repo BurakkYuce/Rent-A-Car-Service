@@ -55,8 +55,8 @@ public static class SharedQueries
         return [.. insurance, .. mtv, .. inspection];
     }
 
-    /// <summary>GEÇERLİ tahsilatlar: ters kayıt AYRI bir satırdır ve orijinali işaretlemez, bu yüzden hem ters satırlar
-    /// hem ters ALINMIŞ orijinaller elenir. Tahsilat sayan/toplayan her rapor bu tanımı kullanır.</summary>
+    /// <summary>VALID collections: a reversal is a separate row and does not mark the original, so both the reversal rows and
+    /// the reversed originals are left out. Every report that counts or sums collections uses this definition.</summary>
     public static IQueryable<Domain.Entities.CashTransaction> ValidCollections(AppDbContext db)
         => db.CashTransactions.AsNoTracking().Where(t => t.Tip == CashTransactionType.Tahsilat && !t.TersKayitMi
             && !db.CashTransactions.Any(r => r.TersAlinanId == t.Id));

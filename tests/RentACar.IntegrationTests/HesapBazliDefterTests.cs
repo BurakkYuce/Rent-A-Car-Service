@@ -347,10 +347,10 @@ public sealed class HesapBazliDefterTests(PostgresFixture fx)
         Assert.Contains("defter hareketi var", ex.Message);
     }
 
-    /// <summary>Defterde hareketi olan hesabın türü ve dövizi değişemez: eski satırlar eski türde/dövizde kalır, bakiye
-    /// ikiye bölünürdü. Ad, IBAN gibi alanlar serbest; dövizi boş eski hesap, hareketlerinin dövizine tamamlanabilir.</summary>
+    /// <summary>An account with ledger history cannot change type or currency (the balance would split). Name, IBAN etc. stay
+    /// editable; an old account without a currency can be completed with the one its movements use.</summary>
     [Fact]
-    public async Task Hareketi_olan_hesabin_turu_ve_dovizi_degismez()
+    public async Task Account_with_history_keeps_its_type_and_currency()
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());
@@ -361,14 +361,14 @@ public sealed class HesapBazliDefterTests(PostgresFixture fx)
         FinancialAccountInput Edit(string type, string? currency, string name = "Merkez Kasa")
             => new() { Kod = "MRK", Ad = name, Tur = type, Doviz = currency };
 
-        Assert.True(await accounts.UpdateAsync(used, Edit("Banka", "USD"))); // hareket yokken serbest
+        Assert.True(await accounts.UpdateAsync(used, Edit("Banka", "USD"))); // free while there are no movements
         Assert.True(await accounts.UpdateAsync(used, Edit("Kasa", null)));
         await sp.GetRequiredService<CashService>().CollectAsync(new CashInput
         { CariId = customer, Tutar = 500m, Hesap = LedgerAccountType.Kasa, HesapId = used });
 
         Assert.Equal("tur", (await Assert.ThrowsAsync<ValidationException>(() => accounts.UpdateAsync(used, Edit("Banka", null)))).Alan);
         Assert.Equal("doviz", (await Assert.ThrowsAsync<ValidationException>(() => accounts.UpdateAsync(used, Edit("Kasa", "USD")))).Alan);
-        Assert.True(await accounts.UpdateAsync(used, Edit("Kasa Merkez", "TRY", "Yeni Ad"))); // aynı tür, hareketlerin dövizi
+        Assert.True(await accounts.UpdateAsync(used, Edit("Kasa Merkez", "TRY", "Yeni Ad"))); // same type, currency of the movements
         Assert.Equal("doviz", (await Assert.ThrowsAsync<ValidationException>(() => accounts.UpdateAsync(used, Edit("Kasa", null)))).Alan);
 
         var saved = (await accounts.GetAsync(used))!;

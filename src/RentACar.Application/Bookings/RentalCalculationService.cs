@@ -118,7 +118,7 @@ public sealed class RentalCalculationService(
             // canlı hesaba da girer; kod geçersizse Hatali(ok:false) nazik geri bildirimi.
             MusteriId = request.MusteriId ?? Guid.Empty,
             KampanyaKodu = request.KampanyaKodu,
-            Kaynak = request.Kaynak // kanal tarifesi (A4) kayıtta kaynaktan seçilir; panel aynı fiyatı göstermeli
+            Kaynak = request.Kaynak // saving picks the channel tariff from the source; the preview must show the same price
         };
 
         PricingService.PricedRental pr;

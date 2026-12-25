@@ -91,9 +91,9 @@ public sealed class KanalBaglamaTests(PostgresFixture fx)
         Assert.Equal(3000.00m, (await res.GetAsync(r2))!.Tutar);
     }
 
-    /// <summary>Önizleme == kayıt: kira formu kaynağı gönderiyorsa panel de kanal tarifesini göstermeli (3 × 900 = 2700).</summary>
+    /// <summary>Preview == saved: when the form sends the source, the panel shows the channel tariff too (3 × 900 = 2,700).</summary>
     [Fact]
-    public async Task Onizleme_kaynagin_kanal_tarifesini_kullanir()
+    public async Task Preview_uses_the_channel_tariff_of_the_source()
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());

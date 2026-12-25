@@ -24,7 +24,7 @@ public sealed partial class UiReportTests
         var today = TenantDay.Day(DateTimeOffset.UtcNow);
         var yesterday = today.AddDays(-1);
 
-        // SetupAsync iki aracı da satar; satılmış araç kiralanamaz → kira ayrı araçla.
+        // SetupAsync sells both vehicles and a sold vehicle cannot be rented, so the rental uses another one.
         var rentable = new Vehicle { Plaka = "34RPC" + Guid.NewGuid().ToString("N")[..3].ToUpperInvariant(), Durum = VehicleStatus.Musait, Sube = "SubeB", Grup = "D" };
         await WriteAsync(e.TenantId, db => db.Vehicles.Add(rentable));
 
@@ -41,7 +41,7 @@ public sealed partial class UiReportTests
                 BasTar = new DateTimeOffset(yesterday.ToDateTime(new TimeOnly(9, 0)), TimeSpan.Zero),
                 BitTar = new DateTimeOffset(today.AddDays(2).ToDateTime(new TimeOnly(9, 0)), TimeSpan.Zero),
             });
-            await invoices.CreateFromRentalAsync(rental); // kârlılık yalnız geliri olan aracı listeler
+            await invoices.CreateFromRentalAsync(rental); // profitability lists only vehicles with income
         }
 
         var period = $"from={yesterday:yyyy-MM-dd}&to={today:yyyy-MM-dd}";
