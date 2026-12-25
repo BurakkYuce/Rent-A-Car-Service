@@ -5,7 +5,7 @@ using RentACar.Application.AddOnDefinitions;
 
 namespace RentACar.Api.Endpoints;
 
-/// <summary>Ek hizmet tanımı master JSON CRUD. Okuma: kimlik doğrulanmış; yazma: OperationsWrite; silme: OperationsDelete.
+/// <summary>Ek hizmet tanımı master JSON CRUD. Okuma ve yazma: OperationsWrite (web ile aynı); silme: OperationsDelete.
 /// Tenant izolasyonu JWT→ApiIdentity→RLS. Master sözlük (sayfalamasız liste).</summary>
 public static class AddOnsApi
 {
@@ -14,10 +14,12 @@ public static class AddOnsApi
         var grp = app.MapGroup("/api/v1/ek-hizmetler").WithTags("EkHizmetler").RequireAuthorization();
 
         grp.MapGet("/", async (AddOnDefinitionService svc, CancellationToken ct, bool aktif = false) =>
-            Results.Ok((aktif ? await svc.ListActiveAsync(ct) : await svc.ListAsync(ct)).Select(EkHizmetTanimResponse.From)));
+            Results.Ok((aktif ? await svc.ListActiveAsync(ct) : await svc.ListAsync(ct)).Select(EkHizmetTanimResponse.From)))
+            .RequirePermission(Permission.OperationsWrite);
 
         grp.MapGet("/{id:guid}", async (Guid id, AddOnDefinitionService svc, CancellationToken ct) =>
-            await svc.GetAsync(id, ct) is { } t ? Results.Ok(EkHizmetTanimResponse.From(t)) : NotFound());
+            await svc.GetAsync(id, ct) is { } t ? Results.Ok(EkHizmetTanimResponse.From(t)) : NotFound())
+            .RequirePermission(Permission.OperationsWrite);
 
         grp.MapPost("/", async (AddOnDefinitionRequest req, AddOnDefinitionService svc, CancellationToken ct) =>
         {

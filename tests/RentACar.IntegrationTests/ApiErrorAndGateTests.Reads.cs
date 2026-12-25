@@ -10,7 +10,7 @@ using RentACar.IntegrationTests.Infrastructure;
 
 namespace RentACar.IntegrationTests;
 
-/// <summary>External read endpoints: same branch scope as their web counterparts.</summary>
+/// <summary>External read endpoints: same branch scope and same permissions as their web counterparts.</summary>
 public sealed partial class ApiErrorAndGateTests
 {
     private const string Invoices = "/api/v1/finance/invoices";
@@ -62,5 +62,46 @@ public sealed partial class ApiErrorAndGateTests
             await JsonAsync(await admin.GetAsync($"{Invoices}/{invoice.Id}"), HttpStatusCode.OK);
         }
         await JsonAsync(await c.GetAsync($"{Invoices}/{Guid.NewGuid()}"), HttpStatusCode.NotFound);
+    }
+
+    /// <summary>Expected permissions are the web's, typed in by hand from its endpoint gates; each user holds exactly one of them.</summary>
+    [Fact]
+    public async Task Reads_need_the_same_permission_as_the_web()
+    {
+        using var api = new ApiFactory(fx.AppConnectionString);
+        var t = await TenantAsync();
+        var users = new Dictionary<string, HttpClient>
+        {
+            ["none"] = await UserAsync(api, t, UserRole.Operator, ["OperationsWrite"], give: false),
+            ["operations"] = await UserAsync(api, t, UserRole.Operator),
+            ["finance"] = await UserAsync(api, t, UserRole.Muhasebe, ["ViewReports", "FinanceReverse"], give: false),
+            ["reports"] = await UserAsync(api, t, UserRole.Muhasebe, ["FinanceWrite", "FinanceReverse"], give: false),
+        };
+
+        var failures = new List<string>();
+        foreach (var (path, hasDetail, allowed) in new (string, bool, string[])[]
+                 {
+                     ("vehicles", true, ["operations", "reports"]),
+                     ("rentals", true, ["operations", "finance"]),
+                     ("reservations", true, ["operations"]),
+                     ("ek-hizmetler", true, ["operations"]),
+                     ("legal", false, ["operations"]),
+                     ("crm/anketler", false, ["operations"]),
+                     ("crm/sikayetler", false, ["operations"]),
+                     ("donem-kapanis", false, ["finance"]),
+                     ("personel", false, []),
+                 })
+            foreach (var (user, client) in users)
+            {
+                async Task ExpectAsync(string url, HttpStatusCode whenAllowed)
+                {
+                    var expected = allowed.Contains(user) ? whenAllowed : HttpStatusCode.Forbidden;
+                    var actual = (await client.GetAsync(url)).StatusCode;
+                    if (actual != expected) failures.Add($"{user} {url}: expected {(int)expected}, got {(int)actual}");
+                }
+                await ExpectAsync($"/api/v1/{path}", HttpStatusCode.OK);
+                if (hasDetail) await ExpectAsync($"/api/v1/{path}/{Guid.Empty}", HttpStatusCode.NotFound); // past the gate
+            }
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 }
