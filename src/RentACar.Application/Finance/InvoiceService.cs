@@ -314,9 +314,8 @@ public sealed class InvoiceService(
 
         // Kümülatif tahakkuk — B1 SAF matematiğiyle ORTAK (önizleme/manuel/job özdeş; uzatma-ortası
         // canlı Tutar + yenilenen plan günleriyle kalan-yöntemi kaymayı emer).
-        var gunler = periods
-            .Select(d => Math.Max(1, (d.DonemBit.UtcDateTime.Date - d.DonemBas.UtcDateTime.Date).Days)).ToList();
-        var accruals = RentACar.Application.InvoicePeriods.InvoicePeriodPlanService.ProRataAccrual(rental.Tutar, gunler);
+        var accruals = InvoicePeriods.InvoicePeriodPlanService.ProRataAccrual(
+            rental.Tutar, InvoicePeriods.InvoicePeriodPlanService.PeriodDays(periods));
         var cumulative = periods.Select((d, i) => (d.DonemSira, T: accruals[i]))
             .Where(x => x.DonemSira <= periodSequence).Sum(x => x.T);
 

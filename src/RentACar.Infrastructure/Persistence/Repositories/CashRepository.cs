@@ -397,7 +397,7 @@ public sealed class CashRepository(IDbContextFactory<AppDbContext> factory) : IC
                 {
                     if (requested.Amount > heldAmount)
                         throw new ValidationException(
-                            $"İşlem tutarı ({requested.Amount:0.##} {requested.Currency}) tutulan depozitoyu ({heldAmount:0.##} {requested.Currency}) aşamaz.", "tutar");
+                            $"İşlem tutarı ({requested.Amount:0.####} {requested.Currency}) tutulan depozitoyu ({heldAmount:0.####} {requested.Currency}) aşamaz.", "tutar");
                     if (rateGiven && decimal.Round(requested.Rate, 6) != bookedRate)
                         throw new ValidationException(
                             $"Bu depozito {bookedRate:0.######} kurundan tutuluyor; iade, mahsup ve irat aynı kurdan yazılır. Kur alanını boş bırakın.", "kur");
@@ -405,11 +405,13 @@ public sealed class CashRepository(IDbContextFactory<AppDbContext> factory) : IC
                 }
                 if (entries[0].Amount.Rate <= 0m) // no daily rate and nothing held in this currency
                     throw new ValidationException($"{requested.Currency} için kur bulunamadı; kur alanını doldurun.", "kur");
-                var outflow = entries
+                // Compared in cents, like the balance on the screen: the shown amount must be refundable.
+                kept = RoundToCents(kept);
+                var outflow = RoundToCents(entries
                     .Where(e => e.AccountType == LedgerAccountType.Depozito && e.Direction == LedgerDirection.Debit)
-                    .Sum(e => e.Amount.AmountInBase);
+                    .Sum(e => e.Amount.AmountInBase));
                 if (outflow > kept)
-                    throw new ValidationException($"İşlem tutarı ({outflow}) tutulan depozitoyu ({kept}) aşamaz.");
+                    throw new ValidationException($"İşlem tutarı ({outflow:0.##} TL) tutulan depozitoyu ({kept:0.##} TL) aşamaz.", "tutar");
             }
 
             if (auditTrail is not null)

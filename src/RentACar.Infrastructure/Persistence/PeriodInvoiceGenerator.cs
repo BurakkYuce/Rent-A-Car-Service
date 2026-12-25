@@ -113,9 +113,7 @@ public static class PeriodInvoiceGenerator
             var rate = rental.OzelKdvOran ?? (netMod ? rental.KdvOranSnapshot ?? VatMath.DefaultRate : tenantVat);
 
             // Kümülatif tahakkuk + cap — B1/B2 SAF matematiği (tek kopya).
-            var gunler = periods
-                .Select(d => Math.Max(1, (d.DonemBit.UtcDateTime.Date - d.DonemBas.UtcDateTime.Date).Days)).ToList();
-            var accruals = InvoicePeriodPlanService.ProRataAccrual(rental.Tutar, gunler);
+            var accruals = InvoicePeriodPlanService.ProRataAccrual(rental.Tutar, InvoicePeriodPlanService.PeriodDays(periods));
             var cumulative = periods.Select((d, i) => (d.DonemSira, T: accruals[i]))
                 .Where(x => x.DonemSira <= periodSequence).Sum(x => x.T);
             var baseGross = VatMath.RoundGross(RentACar.Application.Bookings.RentalTotals.BaseGross(rental));

@@ -179,6 +179,10 @@ public sealed class InvoicePeriodPlanService(
         return periods;
     }
 
+    /// <summary>Istanbul calendar days of each period (at least 1); the weights of <see cref="ProRataAccrual"/>.</summary>
+    public static IReadOnlyList<int> PeriodDays(IEnumerable<FaturaDonemi> periods)
+        => [.. periods.Select(p => Math.Max(1, Periods.PeriodLock.DaysBetween(p.DonemBas, p.DonemBit)))];
+
     /// <summary>GÜN-BAZLI pro-rata tahakkuk; SON dönem kalan-yöntemi (Σ == tutar, kuruş-birebir).</summary>
     public static IReadOnlyList<decimal> ProRataAccrual(decimal amount, IReadOnlyList<int> periodDays)
     {
@@ -213,12 +217,25 @@ public sealed class InvoicePeriodPlanService(
         if (c is null) return;
 
         var existing = await repository.ListForRentalAsync(rentalId, ct);
-        var preservedSequences = existing
-            .Where(d => d.Durum != InvoicePeriodStatus.Planlandi)
-            .Select(d => d.DonemSira).ToHashSet();
+        var preserved = existing.Where(d => d.Durum != InvoicePeriodStatus.Planlandi).ToList(); // Kesildi/Atlandi — dokunma
+        await repository.ReplacePlannedAsync(rentalId, ContinuePlan(BuildPlan(c), preserved), ct);
+    }
 
-        var newPlans = BuildPlan(c).Where(d => !preservedSequences.Contains(d.DonemSira)).ToList(); // Kesildi/Atlandi — dokunma
-        await repository.ReplacePlannedAsync(rentalId, newPlans, ct);
+    /// <summary>
+    /// The part of <paramref name="plan"/> after the periods already issued or skipped: it starts where the last of them ENDS.
+    /// Comparing sequence numbers only lost days: with period 3 issued up to 10 May and the rental extended to 20 May, the plan
+    /// still has three periods and nobody billed the extra ten days.
+    /// </summary>
+    public static IReadOnlyList<FaturaDonemi> ContinuePlan(IReadOnlyList<FaturaDonemi> plan, IReadOnlyList<FaturaDonemi> preserved)
+    {
+        if (preserved.Count == 0) return plan;
+        var (end, sequence) = (preserved.Max(d => d.DonemBit), preserved.Max(d => d.DonemSira));
+        var rest = plan.Where(d => d.DonemBit > end).ToList();
+        // Up to 3 days left of a month (plans of the old UTC calendar ended early) join the next period: no 3-day invoice.
+        if (rest.Count > 1 && Periods.PeriodLock.DaysBetween(end, rest[0].DonemBit) <= 3) rest.RemoveAt(0);
+        for (var i = 0; i < rest.Count; i++) rest[i].DonemSira = sequence + 1 + i;
+        if (rest.Count > 0) rest[0].DonemBas = end;
+        return rest;
     }
 
     /// <summary>Dönem listesi + pro-rata tahakkuk önizlemesi (UI alt-sekmesi / job matematiğiyle ortak).</summary>
@@ -231,10 +248,7 @@ public sealed class InvoicePeriodPlanService(
             .OrderBy(d => d.DonemSira).ToList();
         if (rows.Count == 0) return [];
 
-        var gunler = rows
-            .Select(d => Math.Max(1, (d.DonemBit.UtcDateTime.Date - d.DonemBas.UtcDateTime.Date).Days))
-            .ToList();
-        var accruals = ProRataAccrual(c.Tutar, gunler);
+        var accruals = ProRataAccrual(c.Tutar, PeriodDays(rows));
         return rows.Select((d, i) => new InvoicePeriodPreview(
             d.DonemSira, d.DonemBas, d.DonemBit, d.Durum, accruals[i], d.InvoiceId, d.KesilenTutar)).ToList();
     }

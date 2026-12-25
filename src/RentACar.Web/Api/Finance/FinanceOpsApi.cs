@@ -269,8 +269,7 @@ public static class FinanceOpsApi
     }
 
     private static async Task<Ok<FinansIslemYaniti>> DepositForfeit(
-        DepozitoIratIstegi istek, HttpContext http, DepositService depozito, RentalService kiralar, ExchangeRateResolver kurCozucu,
-        CancellationToken ct)
+        DepozitoIratIstegi istek, HttpContext http, DepositService depozito, RentalService kiralar, CancellationToken ct)
     {
         var key = IdempotencyHeader.RequiredKey(http);
         Account(istek.CariId);
@@ -278,7 +277,6 @@ public static class FinanceOpsApi
         var currency = NormalizeCurrency(istek.Doviz);
         Setup(istek.Kur);
         BaseLimit(istek.Tutar, istek.Kur);
-        await FinanceHub.FinanceHubApi.ResolvedBaseLimitAsync(kurCozucu, istek.Tutar, currency, istek.Kur, null, ct); // M1
         Text(istek.Aciklama, 512, "aciklama");
         // Kira atfı başka şubenin aracına gelir yazmasın: kapsam kapısı. Kira–cari eşleşmesini repo çiti zorlar.
         if (istek.KiraId is { } rentalId) await IsRentalInScopeAsync(kiralar, rentalId, ct);
