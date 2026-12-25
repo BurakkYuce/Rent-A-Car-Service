@@ -1,0 +1,26 @@
+@using RentACar.Application.Fleet
+
+@* Theme "otopark": the car in its bay. From above it is a drawing; when the roof turns over it shows the PHOTO. How it turns
+   is css (Turn): "auto" once after the car has parked, "hover" on hover and focus, "scroll" while it comes into view. The
+   photo side is what rests, so without support or with reduced motion there is simply a photo. No photo: only the drawing. *@
+
+<span class="op-roof @(PhotoId is null ? "op-roof-bare" : $"op-roof-{Turn}")">
+    <span class="op-roof-car"><OtoparkCar Name="@Name" Features="Features" Slug="@Slug" /></span>
+    @if (PhotoId is { } id)
+    {
+        <img src="@VehiclePhotoUrls.Thumb(id)" alt="@Alt" width="400" height="300"
+             loading="@(Eager ? "eager" : "lazy")" fetchpriority="@(Eager ? "high" : null)" decoding="async" />
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public string Slug { get; set; } = "";
+    [Parameter] public IReadOnlyList<FeatureItem> Features { get; set; } = [];
+    [Parameter] public Guid? PhotoId { get; set; }
+    /// <summary>Empty where the link around it already names the car.</summary>
+    [Parameter] public string Alt { get; set; } = "";
+    [Parameter] public string Turn { get; set; } = "scroll";
+    /// <summary>First photo of the first screen: loads at once.</summary>
+    [Parameter] public bool Eager { get; set; }
+}

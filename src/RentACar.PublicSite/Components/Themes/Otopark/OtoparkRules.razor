@@ -1,0 +1,25 @@
+@* Theme "otopark": the company's rental terms as the round signs at the entrance of a car park (home page and listing). *@
+
+<dl class="op-rules">
+    @foreach (var f in Facts)
+    {
+        <div>
+            <dt><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">@((MarkupString)Sign(f.Label))</svg>@f.Label</dt>
+            <dd>@f.Text</dd>
+        </div>
+    }
+</dl>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<FactLine> Facts { get; set; } = [];
+
+    /// <summary>Constant markup only: Razor reserves the tag name "text", so the signs are strings.</summary>
+    private static string Sign(string label) => label switch
+    {
+        "Depozito" => "<text x=\"24\" y=\"38\">₺</text>",
+        "Kilometre" => "<text x=\"24\" y=\"35\">km</text>",
+        "Sürücü" => "<path d=\"M24 7a8 8 0 1 1 0 16a8 8 0 0 1 0-16M7 42c0-10 7-15 17-15s17 5 17 15z\"/>",
+        "Sigorta" => "<path d=\"M24 5l16 6v12c0 10-7 16-16 20c-9-4-16-10-16-20V11z\"/>",
+        _ => "<path d=\"M11 6l13 13L37 6l5 5l-13 13l13 13l-5 5l-13-13l-13 13l-5-5l13-13L6 11z\"/>",
+    };
+}

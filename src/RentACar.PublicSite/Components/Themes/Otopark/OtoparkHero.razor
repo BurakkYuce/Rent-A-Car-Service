@@ -2,80 +2,67 @@
 
 @* Theme "otopark": welcome area, printed by OtoparkHome (it is not a slot of its own).
 
-   The car park from above. Every car is a link to a real listing and stands in a bay; at most one row of six bays above
-   the aisle and one below, the rest is behind "Tüm araçlar". Fewer cars: the other bays stay EMPTY and unlabelled (a sign
-   there would claim something about cars that do not exist). Headline and search form lie on the aisle.
+   The entrance of the car park. The lane runs down the left edge of the screen, headline and search form lie next to it and
+   the first cars stand in three deep bays that open towards them, the price painted on the ground at the mouth. The first
+   car turns its roof over to its photo once it has parked, the others do so on hover, focus or while scrolling (OtoparkRoof).
+   Fewer cars: fewer and larger bays. No car: the bays stay empty and carry only the painted parking sign.
 
-   One list for both layouts: it is display:contents, so the bays are items of the hero grid. Wide screens put them in the
-   rows above and below the aisle (op-near / op-far), phones in two columns with the aisle between them (op-left /
-   op-right). The form comes first in the document and is usable in the first frame; the cars' short roll into their bays
-   hides nothing. The lot holds ONLY cars: the welcome image, seen from the side, stands in a wide bay below it. *@
+   Phones: headline and form, then the same bays one below the other; the first one is on the first screen. The form comes
+   first in the document and is usable in the first frame; no movement hides or delays text, prices or form. *@
 
-<section class="op-lot @(_rows == 1 ? "op-one-row" : null)" aria-labelledby="welcome-title">
-    <div class="op-lot-grid">
-        <div class="op-lines op-lines-far" aria-hidden="true"></div>
-        @if (_rows == 2) { <div class="op-lines op-lines-near" aria-hidden="true"></div> }
+<section class="op-lot op-lot-@_bays.Count" style="--digits:@_digits" aria-labelledby="welcome-title">
+    <div class="op-entry" aria-hidden="true"><span class="op-drive"><OtoparkCar Body="cabrio" Paint="yellow" /></span></div>
 
-        <div class="op-aisle">
-            <div>
-                <h1 id="welcome-title" class="@TitleSize"><span class="op-tall">@Model.Welcome.Title</span></h1>
-                @if (Model.Welcome.Subtitle is { } subtitle) { <p class="op-sub">@subtitle</p> }
-            </div>
-            <svg class="op-arrow" viewBox="0 0 330 80" aria-hidden="true" focusable="false"><path d="M0 30H196V0L330 40L196 80V50H0Z" /></svg>
-        </div>
-
-        <div class="op-search">
-            <SearchForm Action="/musaitlik" Branches="Model.BranchNames" ButtonText="Araç bul" AriaLabel="Tarihe göre araç ve fiyat ara" />
-        </div>
-
-        @if (_bays.Count > 0)
-        {
-            <ul class="op-bays" role="list" aria-label="Filodaki araçlar">
-                @foreach (var b in _bays)
-                {
-                    <li class="op-bay @(b.Far ? "op-far" : "op-near") @(b.Index % 2 == 0 ? "op-left" : "op-right")">
-                        <a href="@b.Card.DetailUrl">
-                            <span class="op-stall"><OtoparkCar Name="@b.Card.Baslik" Features="b.Card.AllFeatures" Slug="@b.Card.Slug" /></span>
-                            <span class="op-bay-text">
-                                <span class="op-bay-name">@b.Name</span>
-                                @if (b.Variant is not null) { <span class="op-bay-variant">@b.Variant</span> }
-                                <span class="op-bay-price">@PriceText.Tl(b.Card.GunlukFiyat) <span>/ gün</span></span>
-                            </span>
-                        </a>
-                    </li>
-                }
-            </ul>
-        }
-        <div class="op-aisle-arrows" style="--rows:@(_places / 2)" aria-hidden="true"></div>
-        @for (var i = _bays.Count; i < _places; i++)
-        {
-            @* Plain empty bays that square off the two columns on phones; wide screens draw theirs with op-lines. *@
-            <div class="op-bay op-empty @(i % 2 == 0 ? "op-left" : "op-right")" aria-hidden="true"><span class="op-stall"></span></div>
-        }
-
-        @if (Model.Welcome.Image is { } image)
-        {
-            <div class="op-photo-bay"><SectionImage Image="image" Sizes="(min-width: 900px) 1120px, 100vw" /></div>
-        }
-
-        @if (_founded is not null || _rating is not null || TodayHours is not null || Model.Fleet.Cards.Count > _bays.Count)
-        {
-            <ul class="op-notes" role="list">
-                @if (Model.Fleet.Cards.Count > _bays.Count)
-                {
-                    <li class="op-all"><a href="/musaitlik">Tüm araçlar (@PriceText.Count(Model.Fleet.Cards.Count))</a></li>
-                }
-                @if (_rating is not null && Model.Branding?.Facts is { } facts)
-                {
-                    <li>
-                        <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">★</span> <strong>@_rating</strong><span class="gorunmez"> puan,</span> @SiteFactsText.RatingNote(facts)</a>
-                    </li>
-                }
-                @if (TodayHours is not null) { <li>@TodayHours</li> }
-                @if (_founded is not null) { <li>@_founded</li> }
-            </ul>
-        }
+    <div class="op-welcome">
+        <h1 id="welcome-title" class="@TitleSize">@Model.Welcome.Title</h1>
+        @if (Model.Welcome.Subtitle is { } subtitle) { <p class="op-sub">@subtitle</p> }
+        <SearchForm Action="/musaitlik" Branches="Model.BranchNames" ButtonText="Araç bul" AriaLabel="Tarihe göre araç ve fiyat ara" />
     </div>
+
+    @if (_bays.Count > 0)
+    {
+        <ol class="op-bays" role="list" aria-label="Filodaki araçlar">
+            @for (var i = 0; i < _bays.Count; i++)
+            {
+                var b = _bays[i];
+                <li class="op-bay">
+                    <a href="@b.Card.DetailUrl">
+                        <span class="op-bay-text">
+                            <span class="op-bay-name">@b.Name</span>
+                            @if (b.Variant is not null) { <span>@b.Variant</span> }
+                            <span class="op-bay-price">@PriceText.Tl(b.Card.GunlukFiyat)</span>
+                            <span>günlük, @(b.Card.KdvDahil ? "KDV dahil" : "KDV hariç")</span>
+                        </span>
+                        <OtoparkRoof Name="@b.Card.Baslik" Slug="@b.Card.Slug" Features="b.Card.AllFeatures" PhotoId="b.Card.CoverPhotoId"
+                                     Turn="@(i == 0 ? "auto" : "hover")" Eager="@(i == 0)" />
+                    </a>
+                </li>
+            }
+        </ol>
+    }
+    else
+    {
+        <div class="op-bays op-bays-empty" aria-hidden="true"><span class="op-bay"></span><span class="op-bay">P</span><span class="op-bay"></span></div>
+    }
+
+    @if (_founded is not null || _rating is not null || TodayHours is not null)
+    {
+        <ul class="op-notes" role="list">
+            @if (_rating is not null && Model.Branding?.Facts is { } facts)
+            {
+                <li>
+                    <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">★</span> <strong>@_rating</strong><span class="gorunmez"> puan,</span> @SiteFactsText.RatingNote(facts)</a>
+                </li>
+            }
+            @if (TodayHours is not null) { <li>@TodayHours</li> }
+            @if (_founded is not null) { <li>@_founded</li> }
+        </ul>
+    }
+
+    @if (Model.Welcome.Image is { } image)
+    {
+        <div class="op-billboard"><SectionImage Image="image" Sizes="(min-width: 900px) min(1112px, 100vw), 76vw" /></div>
+    }
 </section>
 
 @code {
@@ -83,17 +70,14 @@
     /// <summary>"Bugün 09:00–18:00 açık" (worked out by OtoparkHome); null = no line.</summary>
     [Parameter] public string? TodayHours { get; set; }
 
-    /// <summary>Cars in one row of the lot.</summary>
-    private const int RowSize = 6;
-    /// <summary>Most cars in the lot. OtoparkHome starts the fleet section with the cars after these.</summary>
-    public const int LotSize = 2 * RowSize;
+    /// <summary>Most cars in the entrance. OtoparkHome starts the fleet section with the cars after these.</summary>
+    public const int BayCount = 3;
 
-    private sealed record Bay(ListingCard Card, int Index, bool Far, string Name, string? Variant);
+    private sealed record Bay(ListingCard Card, string Name, string? Variant);
 
     private IReadOnlyList<Bay> _bays = [];
-    private int _rows = 1;
-    /// <summary>Bays of the two columns on phones: at least two rows, always full rows.</summary>
-    private int _places = 4;
+    /// <summary>Length of the longest price: the paint shrinks so that no price runs under a car.</summary>
+    private int _digits = 6;
     private string? _founded;
     private string? _rating;
 
@@ -104,12 +88,8 @@
     {
         _founded = SiteFactsText.Founded(Model.Branding?.Facts);
         _rating = SiteFactsText.Rating(Model.Branding?.Facts);
-
-        var cards = Model.Fleet.Cards.Take(LotSize).ToList();
-        _places = Math.Max(4, cards.Count + cards.Count % 2);
-        _rows = cards.Count > RowSize ? 2 : 1;
-        var far = _rows == 2 ? (cards.Count + 1) / 2 : RowSize;
-        _bays = [.. cards.Select((c, i) => { var (name, variant) = Split(c); return new Bay(c, i, i < far, name, variant); })];
+        _bays = [.. Model.Fleet.Cards.Take(BayCount).Select(c => { var (name, variant) = Split(c); return new Bay(c, name, variant); })];
+        _digits = _bays.Select(b => PriceText.Tl(b.Card.GunlukFiyat).Length).DefaultIfEmpty(0).Max() is var longest && longest > 6 ? longest : 6;
     }
 
     /// <summary>"Fiat Egea Manuel Dizel" → "Fiat Egea" + "Manuel Dizel": the words of gearbox and fuel at the end of the name

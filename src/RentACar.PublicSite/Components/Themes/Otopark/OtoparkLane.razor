@@ -1,0 +1,13 @@
+@* Theme "otopark": the driving lane at the head of a section, printed by OtoparkHome. Wide screens: it crosses the page and
+   runs down one side to the next section, which takes it over (every second lane is mirrored), so the lanes form one road
+   from the entrance to the exit and the small car drives down it with the page. Phones: only the crossing. Decoration. *@
+
+<div class="op-road @(Index % 2 == 1 ? "op-road-back" : null)" aria-hidden="true">
+    <span class="op-road-in"></span><span class="op-road-arrows"></span>
+    <span class="op-drive"><OtoparkCar Body="cabrio" Paint="yellow" /></span>
+</div>
+
+@code {
+    /// <summary>Position among the lanes of the page.</summary>
+    [Parameter, EditorRequired] public int Index { get; set; }
+}

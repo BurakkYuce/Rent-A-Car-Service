@@ -1,43 +1,43 @@
 @* Theme "otopark": Fleet slot. FIXED signature (Components/Themes/README.md): Model (FleetModel).
 
    One slot, four places (Model.Placement). Home page, under a listing, 404 page: a row of bays side by side, neighbours
-   share their line. Availability page: bays along one wall, one below the other, with the price in the aisle. The caller
-   prints the heading. The filter is printed even when nothing matches, so it can be cleared. No cards and no empty state:
+   share their line. Availability page: one car per row, photo, name, total and button on one line of sight. The caller prints
+   the heading. The filter is printed even when nothing matches, so it can be cleared. No cards and no empty state:
    nothing (T2). *@
 
-@if (Model.Placement == FleetPlacement.Availability && Model.Filter is { } filter)
+@if (Model.Placement == FleetPlacement.Availability)
 {
-    <FleetFilterForm Filter="filter" />
+    <div class="op-list-head">
+        @if (Model.Filter is { } filter) { <FleetFilterForm Filter="filter" /> }
+        @if (Model.Cards.Count > 0 && Model.Summary is { } summary)
+        {
+            <div class="sonuc-ozet" role="@(summary.Live ? "status" : null)">
+                <strong>@summary.Headline</strong>
+                <span class="muted">@summary.Description</span>
+            </div>
+        }
+        @if (Model.Cards.Count > 0 && SiteFactsText.Chips(Model.Facts) is { Count: > 0 } chips)
+        {
+            <ul class="op-chips" aria-label="Tüm araçlarda geçerli koşullar">
+                @foreach (var c in chips) { <li>@c</li> }
+            </ul>
+        }
+    </div>
 }
 @if (Model.Cards.Count > 0)
 {
-    @if (Model.Summary is { } summary)
-    {
-        <div class="sonuc-ozet" role="@(summary.Live ? "status" : null)">
-            <strong>@summary.Headline</strong>
-            <span class="muted">@summary.Description</span>
-        </div>
-    }
-    @if (Model.Placement == FleetPlacement.Availability && SiteFactsText.Chips(Model.Facts) is { Count: > 0 } chips)
-    {
-        <ul class="op-chips" aria-label="Tüm araçlarda geçerli koşullar">
-            @foreach (var c in chips) { <li>@c</li> }
-        </ul>
-    }
     @if (Model.Notice is { Length: > 0 } note)
     {
         <p class="not-kutu">@note</p>
     }
-    <ul class="op-cards @(Model.Placement switch { FleetPlacement.Availability => "op-rows", FleetPlacement.Home => "op-grid op-grid-home", _ => "op-grid" })">
-        @foreach (var card in Model.Cards.Take(Limit))
-        {
-            <li><ThemedCard Card="card" Dates="Model.Dates" /></li>
-        }
-    </ul>
-    @if (Model.Cards.Count > Limit)
-    {
-        <p class="op-more"><a class="btn btn-cizgi" href="/musaitlik">Tüm araçlar (@PriceText.Count(Model.Cards.Count))</a></p>
-    }
+    <CascadingValue Name="op-roof-turns" Value="@(Model.Placement != FleetPlacement.Availability)" IsFixed="true">
+        <ul class="op-cards @(Model.Placement == FleetPlacement.Availability ? "op-rows" : "op-grid")">
+            @foreach (var card in Model.Cards.Take(Limit))
+            {
+                <li><ThemedCard Card="card" Dates="Model.Dates" /></li>
+            }
+        </ul>
+    </CascadingValue>
 }
 else if (Model.Empty is { } empty)
 {
@@ -54,8 +54,8 @@ else if (Model.Empty is { } empty)
 }
 
 @code {
-    /// <summary>Most cars on the home page (phones show four of them, css); the rest are behind "Tüm araçlar".</summary>
-    private const int HomeLimit = 6;
+    /// <summary>Most cars in the fleet section of the home page; OtoparkHome links to the rest.</summary>
+    public const int HomeLimit = 6;
 
     [Parameter, EditorRequired] public FleetModel Model { get; set; } = default!;
 
