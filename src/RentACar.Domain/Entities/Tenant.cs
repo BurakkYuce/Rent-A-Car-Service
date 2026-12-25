@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 namespace RentACar.Domain.Entities;
 
 /// <summary>
@@ -45,4 +47,8 @@ public class Tenant
     public DateTimeOffset? KapanisTarihiUtc { get; set; }
 
     public DateTimeOffset? UpdatedAtUtc { get; set; }
+
+    /// <summary>Firma çalışıyor mu — TEK kural: aktif VE kapatılmamış. Giriş ve firma dolaşan arka plan işleri aynı
+    /// ifadeyi kullanır; giriş yapamayan firmaya fatura kesilmez, müşterisine mesaj gitmez.</summary>
+    public static readonly Expression<Func<Tenant, bool>> IsOpen = t => t.IsActive && t.KapanisTarihiUtc == null;
 }

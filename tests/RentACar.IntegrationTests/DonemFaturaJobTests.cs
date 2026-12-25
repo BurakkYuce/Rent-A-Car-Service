@@ -1,14 +1,18 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using RentACar.Application.Bookings;
 using RentACar.Application.Customers;
 using RentACar.Application.InvoicePeriods;
 using RentACar.Application.Finance;
 using RentACar.Application.TenantSettings;
 using RentACar.Application.Vehicles;
+using RentACar.Domain.Entities;
 using RentACar.Domain.Enums;
 using RentACar.Infrastructure.Persistence;
 using RentACar.IntegrationTests.Infrastructure;
+using RentACar.Web.Jobs;
 
 namespace RentACar.IntegrationTests;
 
@@ -72,6 +76,62 @@ public sealed class DonemFaturaJobTests(PostgresFixture fx)
         var s2 = await KosAsync(sp, tenant);
         Assert.Equal(0, s2.Kesilen);
         Assert.Equal(invoiced, (await sp.GetRequiredService<IInvoiceRepository>().GetDifferenceStateAsync(rental)).FaturalananBrut);
+    }
+
+    [Fact]
+    public async Task Is_pasif_ve_kapali_firmaya_fatura_kesmez()
+    {
+        // Üç firmanın da vadesi geçmiş iki dönemi ve job ayarı açık; yalnız giriş yapabilen firmaya kesilmeli.
+        using var host = new TestHost(fx.AppConnectionString);
+        var open = await SeedAsync(host, "34 JB 81", t => { });
+        var passive = await SeedAsync(host, "34 JB 82", t => t.IsActive = false);
+        // Bayrak elle açılmış olsa bile kapanış tarihi dolu firma kapalıdır (LoginService ile aynı kural).
+        var closed = await SeedAsync(host, "34 JB 83", t => t.KapanisTarihiUtc = DateTimeOffset.UtcNow.AddDays(-1));
+
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        { ["ConnectionStrings:Default"] = fx.AppConnectionString }).Build();
+        await new PeriodInvoiceJob(config, NullLogger<PeriodInvoiceJob>.Instance).RunOnceAsync(CancellationToken.None);
+
+        Assert.Equal(2, await InvoiceCountAsync(host, open));
+        Assert.Equal(0, await InvoiceCountAsync(host, passive));
+        Assert.Equal(0, await InvoiceCountAsync(host, closed));
+    }
+
+    [Fact]
+    public void Firma_dolasan_her_is_kapali_firma_kuralini_kullanir()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(root!.FullName, "RentACar.slnx"))) root = root.Parent;
+        var loops = Directory.EnumerateFiles(Path.Combine(root.FullName, "src/RentACar.Web/Jobs"), "*.cs")
+            .SelectMany(f => File.ReadLines(f).Where(l => l.Contains(".Tenants.", StringComparison.Ordinal))
+                .Select(l => (File: Path.GetFileName(f), Line: l)))
+            .ToList();
+
+        Assert.True(loops.Count >= 4, $"Beklenen firma döngüleri bulunamadı ({loops.Count}).");
+        Assert.All(loops, x => Assert.True(x.Line.Contains(".Where(Tenant.IsOpen)", StringComparison.Ordinal), $"{x.File}: {x.Line.Trim()}"));
+    }
+
+    private async Task<Guid> SeedAsync(TestHost host, string plate, Action<Tenant> state)
+    {
+        var tenant = new Tenant { Code = "jb" + Guid.NewGuid().ToString("N")[..10], Name = plate };
+        state(tenant);
+        await using (var db = new AppDbContext(
+            new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(fx.OwnerConnectionString).Options,
+            NullTenantContext.Instance, NullCurrentUser.Instance))
+        {
+            db.Tenants.Add(tenant);
+            await db.SaveChangesAsync();
+        }
+        using var scope = host.ScopeFor(tenant.Id);
+        await scope.ServiceProvider.GetRequiredService<ITenantSettingsRepository>().UpsertAsync(s => s.DonemselFaturalamaJob = true);
+        await RentalWithJobAsync(scope.ServiceProvider, plate);
+        return tenant.Id;
+    }
+
+    private static async Task<int> InvoiceCountAsync(TestHost host, Guid tenant)
+    {
+        using var scope = host.ScopeFor(tenant);
+        return (await scope.ServiceProvider.GetRequiredService<IInvoiceRepository>().SearchAsync()).Count;
     }
 
     [Fact]

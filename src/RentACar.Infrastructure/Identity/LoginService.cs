@@ -34,8 +34,8 @@ public sealed class LoginService(
 
         // KapanisTarihi KEMERİ (defense-in-depth): Kapalı firma IsActive elle true yapılsa bile giremez —
         // CloseAsync ikisini birlikte set eder ama tek bayrağa güvenmeyiz (DB anomalisi/elle müdahale).
-        var tenant = await db.Tenants.AsNoTracking()
-            .FirstOrDefaultAsync(t => t.Code == companyCode && t.IsActive && t.KapanisTarihiUtc == null, ct);
+        var tenant = await db.Tenants.AsNoTracking().Where(Tenant.IsOpen)
+            .FirstOrDefaultAsync(t => t.Code == companyCode, ct);
         if (tenant is null) { RacarMetrics.LoginFail(); return null; }
 
         var user = await db.Users.AsNoTracking()

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using RentACar.Domain.Entities;
 using RentACar.Infrastructure.Persistence;
 
 namespace RentACar.Web.Jobs;
@@ -29,7 +30,8 @@ public sealed class PeriodInvoiceJob(IConfiguration config, ILogger<PeriodInvoic
         }
     }
 
-    private async Task RunOnceAsync(CancellationToken ct)
+    /// <summary>Bütün açık firmalar için tek koşu. <c>public</c>: test gerçek yolu sınar.</summary>
+    public async Task RunOnceAsync(CancellationToken ct)
     {
         var appConn = config.GetConnectionString("Default")
             ?? throw new InvalidOperationException("ConnectionStrings:Default eksik.");
@@ -39,7 +41,7 @@ public sealed class PeriodInvoiceJob(IConfiguration config, ILogger<PeriodInvoic
 
         List<Guid> tenantIds;
         await using (var db0 = new AppDbContext(options, NullTenantContext.Instance, NullCurrentUser.Instance))
-            tenantIds = await db0.Tenants.AsNoTracking().Select(t => t.Id).ToListAsync(ct);
+            tenantIds = await db0.Tenants.AsNoTracking().Where(Tenant.IsOpen).Select(t => t.Id).ToListAsync(ct);
 
         var now = DateTimeOffset.UtcNow;
         foreach (var tenantId in tenantIds)
