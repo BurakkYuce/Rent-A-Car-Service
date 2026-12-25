@@ -8,7 +8,7 @@ using RentACar.Infrastructure.Persistence;
 namespace RentACar.Api.Endpoints;
 
 /// <summary>Salt-okunur raporlar (JSON). ViewReports (Admin/Yönetici/Muhasebe); tenant izolasyonu
-/// JWT→RLS ile otomatik. ReportService DTO'ları döner (entity sızdırmaz); cari adı/iletişimi <see cref="CustomerMask"/>'ten geçer.</summary>
+/// JWT→RLS ile otomatik. ReportService DTO'ları döner (entity sızdırmaz); customer names/contacts go through <see cref="CustomerMask"/>.</summary>
 public static class ReportsApi
 {
     public static IEndpointRouteBuilder MapReportsApi(this IEndpointRouteBuilder app)

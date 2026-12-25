@@ -85,7 +85,7 @@ public static class ApiClientExtensions
         return c;
     }
 
-    /// <summary>Para yazan uca POST: <c>Idempotency-Key</c> zorunludur; anahtar verilmezse her çağrı YENİ işlemdir.</summary>
+    /// <summary>POST to a money-writing endpoint: <c>Idempotency-Key</c> is mandatory; without an explicit key every call is a NEW operation.</summary>
     public static Task<HttpResponseMessage> PostMoneyAsync(this HttpClient c, string url, object body, string? key = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };

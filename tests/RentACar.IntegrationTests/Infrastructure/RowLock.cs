@@ -2,7 +2,7 @@ using Npgsql;
 
 namespace RentACar.IntegrationTests.Infrastructure;
 
-/// <summary>Başka oturumun satır kilidi: uç okur, yazarken bekler; sonra kilit bırakılır (yarış sırası belirli).</summary>
+/// <summary>Another session's row lock: the endpoint reads, then blocks on write until released (deterministic race order).</summary>
 internal sealed class RowLock(NpgsqlConnection conn, NpgsqlTransaction tx) : IAsyncDisposable
 {
     public static async Task<RowLock> BeginAsync(string connectionString, Guid tenant, string sql, Guid id)
@@ -25,14 +25,14 @@ internal sealed class RowLock(NpgsqlConnection conn, NpgsqlTransaction tx) : IAs
     {
         for (var i = 0; i < 200; i++)
         {
-            if (request.IsCompleted) Assert.Fail($"İstek kilidi beklemeden bitti: {await (await request).Content.ReadAsStringAsync()}");
-            // pg_stat_activity işlem içinde ilk okumada donar; pg_locks canlıdır.
+            if (request.IsCompleted) Assert.Fail($"Request finished without waiting for the lock: {await (await request).Content.ReadAsStringAsync()}");
+            // pg_stat_activity is frozen at first read inside a transaction; pg_locks is live.
             await using var cmd = new NpgsqlCommand(
                 "SELECT count(*) FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))", conn, tx);
             if (Convert.ToInt32(await cmd.ExecuteScalarAsync()) > 0) return;
             await Task.Delay(50);
         }
-        Assert.Fail("İstek satır kilidinde beklemeye geçmedi.");
+        Assert.Fail("Request never blocked on the row lock.");
     }
 
     public Task CommitAsync() => tx.CommitAsync();

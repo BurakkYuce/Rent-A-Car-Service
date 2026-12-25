@@ -4,9 +4,9 @@ using RentACar.Application.Common;
 namespace RentACar.Api.Common;
 
 /// <summary>
-/// Para yazan uçların zorunlu <c>Idempotency-Key</c> başlığı. Ad, biçim (16–128 görünür ASCII) ve türetme web'in
-/// <c>IdempotencyHeader.RequiredKey</c>'iyle aynıdır (<see cref="OperationKeyDeriver"/>: kiracı + kullanıcı + başlık).
-/// Anahtarsız çağrı serviste her seferinde YENİ işlem sayıldığı için başlıksız istek 400 alır.
+/// Mandatory <c>Idempotency-Key</c> header of the money-writing endpoints. Name, format (16–128 visible ASCII) and derivation
+/// match the web's <c>IdempotencyHeader.RequiredKey</c> (<see cref="OperationKeyDeriver"/>: tenant + user + header).
+/// The service treats every call without a key as a NEW operation, so a request without the header gets 400.
 /// </summary>
 public static class IdempotencyHeader
 {
@@ -20,6 +20,6 @@ public static class IdempotencyHeader
         if (values.Count > 1)
             throw new ValidationException("Idempotency-Key başlığı tek değer olmalı.", Name);
         var identity = ctx.RequestServices.GetRequiredService<ApiIdentity>();
-        return OperationKeyDeriver.Derive(identity.TenantId!.Value, identity.UserId!.Value, values[0]!); // biçimsiz → 400
+        return OperationKeyDeriver.Derive(identity.TenantId!.Value, identity.UserId!.Value, values[0]!); // malformed → 400
     }
 }

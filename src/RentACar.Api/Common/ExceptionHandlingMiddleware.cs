@@ -6,14 +6,14 @@ using RentACar.Application.Vehicles;
 
 namespace RentACar.Api.Common;
 
-/// <summary>Tutarlı JSON hata zarfı (error code + message). <c>field</c> yalnız hata tek bir alana/başlığa aitse yazılır.</summary>
+/// <summary>Tutarlı JSON hata zarfı (error code + message). <c>field</c> is written only when the error belongs to a single field or header.</summary>
 public sealed record ApiError(string Error, string Message,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Field = null);
 
 /// <summary>
 /// Domain/uygulama istisnalarını tutarlı HTTP durum + JSON zarfına çevirir:
-///   ValidationException → 400, müsaitlik/eşzamanlı değişiklik → 409 (conflict), TC/vergi no/plaka tekrarı → 409
-///   (duplicate), mükerrer işlem → 409 (duplicate_submission), yetki reddi → 403, diğer → 500.
+///   ValidationException → 400, availability conflict/concurrent change → 409 (conflict), duplicate national id/tax no/plate
+///   → 409 (duplicate), repeated operation → 409 (duplicate_submission), permission denied → 403, anything else → 500.
 /// İş kuralı hataları log'a WARNING, beklenmeyenler ERROR olarak yazılır.
 /// </summary>
 public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger)

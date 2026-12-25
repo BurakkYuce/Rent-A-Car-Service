@@ -9,7 +9,7 @@ using RentACar.Domain.Enums;
 namespace RentACar.Api.Endpoints;
 
 /// <summary>Cari JSON CRUD. Okuma: kimlik doğrulanmış; yazma: OperationsWrite; silme: OperationsDelete. Tenant izolasyonu
-/// JWT → ApiIdentity → RLS. Benzersizlik ihlali (TC/Vergi No) → 409 (hata zarfı). KVKK görünümü: <see cref="CustomerResponse"/>.</summary>
+/// JWT → ApiIdentity → RLS. Benzersizlik ihlali (TC/Vergi No) → 409 (hata zarfı). KVKK view: <see cref="CustomerResponse"/>.</summary>
 public static class CustomersApi
 {
     public static IEndpointRouteBuilder MapCustomersApi(this IEndpointRouteBuilder app)
@@ -38,7 +38,7 @@ public static class CustomersApi
 
         grp.MapPut("/{id:guid}", async (Guid id, CustomerRequest req, CustomerService svc, CancellationToken ct) =>
         {
-            // Sürüm kayıttan ÖNCE okunur: birleştirme ile yazma arasında kayıt değişirse 409 (eski değer geri yazılmaz).
+            // Version is read BEFORE the record: a change between merge and write gives 409 instead of restoring old values.
             var version = await svc.GetVersionAsync(id, ct);
             var stored = await svc.GetAsync(id, ct);
             if (version is null || stored is null) return NotFound();
@@ -58,8 +58,8 @@ public static class CustomersApi
     }
 
     /// <summary>
-    /// Gösterilmeyen değerin sessizce kaybolacağı ya da açığa çıkacağı PUT reddedilir (web kartıyla aynı): şifresi
-    /// çözülemeyen numara "boş" sanılıp silinirdi; bireysel → kurumsal geçişte gizli vergi no (TC olabilir) düz dönerdi.
+    /// Rejects a PUT that would silently lose or expose a hidden value (same as the web card): an undecryptable number would
+    /// look empty and be wiped; switching individual → corporate would return the hidden tax number (maybe a national id).
     /// </summary>
     private static void RequireMergeable(Customer stored, CustomerRequest req)
     {

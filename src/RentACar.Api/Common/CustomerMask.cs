@@ -6,8 +6,8 @@ using RentACar.Infrastructure.Persistence;
 namespace RentACar.Api.Common;
 
 /// <summary>
-/// Rapor satırlarındaki cari adı/iletişimi için KVKK maskesi; kural web'in <c>CustomerMask</c>'ıyla aynı. Kimlikli satırda
-/// carinin kendi bayrakları; yalnız ad taşıyan satırda anonim carilerin ad kümesi (aynı adlı açık cari de maskelenir).
+/// Masks customer names/contacts in report rows (KVKK); same rule as the web's <c>CustomerMask</c>. Rows with an id use that
+/// customer's own flags; name-only rows match the set of anonymous names (a non-anonymous namesake is masked too).
 /// </summary>
 internal sealed class CustomerMask
 {

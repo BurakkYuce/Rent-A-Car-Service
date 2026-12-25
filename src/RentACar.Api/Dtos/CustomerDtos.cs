@@ -5,9 +5,10 @@ using RentACar.Domain.Enums;
 namespace RentACar.Api.Dtos;
 
 /// <summary>
-/// Cari yanıt modeli (DisplayName türetilmiş; enum string). KVKK, web kartıyla aynı kural: TC numarası hiç dönmez
-/// (yalnız <c>TcKimlikVar</c>); şahıs vergi no TC olabileceği için o da dönmez (<c>VergiNoVar</c>); <c>Anonim*</c> bayraklı
-/// grubun alanları <c>null</c>, görünen ad <see cref="CustomerAnonymity.NameLabel"/>.
+/// Cari yanıt modeli (DisplayName türetilmiş; enum string).
+/// KVKK, same rule as the web card: the national id is never returned (only <c>TcKimlikVar</c>); an individual's tax number
+/// may be the national id, so it is withheld too (<c>VergiNoVar</c>); fields of an <c>Anonim*</c>-flagged group are
+/// <c>null</c> and the display name is <see cref="CustomerAnonymity.NameLabel"/>.
 /// </summary>
 public sealed record CustomerResponse(
     Guid Id, CustomerType Tip, string DisplayName,
@@ -26,14 +27,15 @@ public sealed record CustomerResponse(
         c.AnonimAdres ? null : c.Il, c.AnonimAdres ? null : c.Ilce, c.AnonimAdres ? null : c.Adres,
         c.Tarife, c.VadeGun, c.RiskLimiti, c.KaraListe, c.Pasif, c.CreatedAtUtc, c.UpdatedAtUtc);
 
-    /// <summary>Bireysel caride ya da 11 rakam taşıyan değerde (eski kayıtta bu alana yazılmış TC) vergi no gösterilmez.</summary>
+    /// <summary>Tax number is hidden for individuals and for any value with 11 digits (a national id typed into this field in old records).</summary>
     internal static bool TaxNumberHidden(Customer c)
         => c.Tip == CustomerType.Bireysel || c.VergiNo?.Count(char.IsAsciiDigit) == 11;
 }
 
 /// <summary>
-/// Cari oluştur/güncelle istek modeli. PUT görünen alanları tam değiştirir (<c>null</c> = boşalt); yanıtta GÖSTERİLMEYEN
-/// alanda <c>null</c> = koru, <c>""</c> = temizle (TC, gizli vergi no, <c>Anonim*</c> grupları).
+/// Cari oluştur/güncelle istek modeli.
+/// PUT fully replaces visible fields (<c>null</c> = clear); for fields NOT shown in the response <c>null</c> = keep and
+/// <c>""</c> = clear (national id, hidden tax number, <c>Anonim*</c> groups).
 /// </summary>
 public sealed class CustomerRequest
 {
@@ -55,11 +57,11 @@ public sealed class CustomerRequest
     public bool KaraListe { get; set; }
     public bool Pasif { get; set; }
 
-    /// <param name="stored">Güncellemede çözülmüş kayıt; oluşturmada <c>null</c>.</param>
+    /// <param name="stored">Decrypted record on update; <c>null</c> on create.</param>
     public CustomerInput ToInput(Customer? stored = null)
     {
         var input = stored is null ? new CustomerInput() : Copy(stored);
-        var hidden = stored ?? new Customer { Tip = CustomerType.Kurumsal }; // oluşturmada gizli alan yok
+        var hidden = stored ?? new Customer { Tip = CustomerType.Kurumsal }; // nothing is hidden on create
         static string? Keep(string? value, bool isHidden, string? old) => value is null && isHidden ? old : value;
 
         input.Tip = Tip;
@@ -83,9 +85,9 @@ public sealed class CustomerRequest
     }
 
     /// <summary>
-    /// Servis güncellemesi TAM değiştirmedir; bu sözleşmenin taşımadığı alanlar (ehliyet/pasaport no, KVKK rızası ve
-    /// anonimlik bayrakları, IBAN, yetkili kişiler…) kayıttan taşınmazsa PUT onları silerdi. Ada göre kopya: yeni alan
-    /// kendiliğinden korunur. <c>Sifre</c>'nin karşılığı yok (boş = değiştirme).
+    /// The service update is a FULL replace: fields missing from this contract (licence/passport no, KVKK consent and
+    /// anonymity flags, IBAN, contacts…) would be wiped by PUT unless carried over from the record. Copied by name, so a new
+    /// field is kept automatically. <c>Sifre</c> has no counterpart (empty = unchanged).
     /// </summary>
     private static CustomerInput Copy(Customer stored)
     {

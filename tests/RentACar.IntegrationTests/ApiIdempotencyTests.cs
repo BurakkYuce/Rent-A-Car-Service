@@ -6,8 +6,9 @@ using RentACar.IntegrationTests.Infrastructure;
 namespace RentACar.IntegrationTests;
 
 /// <summary>
-/// Dış API'nin (<c>/api/v1/finance</c>) para yazan uçlarında çift gönderim koruması: <c>Idempotency-Key</c> zorunlu,
-/// tekrar gönderim ikinci kez YAZMAZ. Beklenen bakiyeler elle: tahsilat 100 → −100, ödeme 100 → +100, virman 50 → Banka 50.
+/// Duplicate-submission protection of the external API's money-writing endpoints (<c>/api/v1/finance</c>):
+/// <c>Idempotency-Key</c> is mandatory and a resend does NOT write twice. Expected balances are set by hand:
+/// collect 100 → −100, pay 100 → +100, transfer 50 → bank 50.
 /// </summary>
 [Collection("postgres")]
 public sealed class ApiIdempotencyTests(PostgresFixture fx)
@@ -24,12 +25,12 @@ public sealed class ApiIdempotencyTests(PostgresFixture fx)
     private static async Task<JsonElement> JsonAsync(HttpResponseMessage resp, HttpStatusCode expected)
     {
         var raw = await resp.Content.ReadAsStringAsync();
-        Assert.True(resp.StatusCode == expected, $"beklenen {(int)expected}, gelen {(int)resp.StatusCode}: {raw}");
+        Assert.True(resp.StatusCode == expected, $"expected {(int)expected}, got {(int)resp.StatusCode}: {raw}");
         return JsonDocument.Parse(raw).RootElement.Clone();
     }
 
     private static async Task<Guid> CustomerAsync(HttpClient c)
-        => (await JsonAsync(await c.PostAsJsonAsync("/api/v1/customers", new { tip = "Bireysel", ad = "Tekrar" }), HttpStatusCode.Created))
+        => (await JsonAsync(await c.PostAsJsonAsync("/api/v1/customers", new { tip = "Bireysel", ad = "Repeat" }), HttpStatusCode.Created))
             .GetProperty("id").GetGuid();
 
     private static async Task<decimal> BalanceAsync(HttpClient c, Guid customerId)
@@ -45,7 +46,7 @@ public sealed class ApiIdempotencyTests(PostgresFixture fx)
     [Theory]
     [InlineData("collect")]
     [InlineData("pay")]
-    public async Task Basliksiz_tahsilat_ve_odeme_400_alir_ve_yazmaz(string operation)
+    public async Task Collect_and_pay_without_header_get_400_and_write_nothing(string operation)
     {
         using var api = new ApiFactory(fx.AppConnectionString);
         var c = await LoginAsync(api);
@@ -59,7 +60,7 @@ public sealed class ApiIdempotencyTests(PostgresFixture fx)
     }
 
     [Fact]
-    public async Task Basliksiz_virman_400_alir_ve_yazmaz()
+    public async Task Transfer_without_header_gets_400_and_writes_nothing()
     {
         using var api = new ApiFactory(fx.AppConnectionString);
         var c = await LoginAsync(api);
@@ -71,14 +72,14 @@ public sealed class ApiIdempotencyTests(PostgresFixture fx)
     }
 
     [Fact]
-    public async Task Bicimsiz_anahtar_400_alir()
+    public async Task Malformed_key_gets_400()
     {
         using var api = new ApiFactory(fx.AppConnectionString);
         var c = await LoginAsync(api);
         var customer = await CustomerAsync(c);
 
-        // Kural web ile aynı: 16–128 karakter, görünür ASCII.
-        var err = await JsonAsync(await c.PostMoneyAsync($"{Finance}/cash/collect", Cash(customer, 100m), key: "kisa"), HttpStatusCode.BadRequest);
+        // Same rule as the web: 16–128 characters, visible ASCII.
+        var err = await JsonAsync(await c.PostMoneyAsync($"{Finance}/cash/collect", Cash(customer, 100m), key: "short"), HttpStatusCode.BadRequest);
 
         Assert.Equal("Idempotency-Key", err.GetProperty("field").GetString());
         Assert.Equal(0m, await BalanceAsync(c, customer));
@@ -87,7 +88,7 @@ public sealed class ApiIdempotencyTests(PostgresFixture fx)
     [Theory]
     [InlineData("collect", -100)]
     [InlineData("pay", 100)]
-    public async Task Ayni_anahtarla_tekrar_ikinci_kez_yazmaz_yeni_anahtar_yazar(string operation, decimal once)
+    public async Task Repeating_a_key_does_not_write_twice_but_a_new_key_writes(string operation, decimal once)
     {
         using var api = new ApiFactory(fx.AppConnectionString);
         var c = await LoginAsync(api);
@@ -100,7 +101,7 @@ public sealed class ApiIdempotencyTests(PostgresFixture fx)
         Assert.Equal("duplicate_submission", err.GetProperty("error").GetString());
         Assert.Equal(once, await BalanceAsync(c, customer));
 
-        // Aynı anahtar başka tutarla da yazmaz; yeni anahtar bilinçli ikinci işlemdir.
+        // The same key does not write another amount either; a new key is a deliberate second operation.
         await JsonAsync(await c.PostMoneyAsync(url, Cash(customer, 30m), key), HttpStatusCode.Conflict);
         Assert.Equal(once, await BalanceAsync(c, customer));
         await JsonAsync(await c.PostMoneyAsync(url, Cash(customer, 100m)), HttpStatusCode.Created);
@@ -108,7 +109,7 @@ public sealed class ApiIdempotencyTests(PostgresFixture fx)
     }
 
     [Fact]
-    public async Task Virman_tekrari_ayni_icerikte_sessiz_farkli_icerikte_409()
+    public async Task Repeated_transfer_is_silent_for_same_content_and_409_for_different()
     {
         using var api = new ApiFactory(fx.AppConnectionString);
         var c = await LoginAsync(api);

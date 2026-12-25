@@ -11,9 +11,10 @@ namespace RentACar.Api.Endpoints;
 /// FinanceWrite (Admin/Yönetici/Muhasebe) → yetkisiz 403, token yok 401. Para mantığı mevcut
 /// (adversarial-incelenmiş) CashService/InvoiceService'tedir; API yalnız taşıma + DTO. Tenant
 /// izolasyonu JWT→ApiIdentity→RLS; dengesizlik/geçersizlik → 400.
-/// <para><b>Çift gönderim:</b> tahsilat/ödeme/virman <c>Idempotency-Key</c> başlığı ister (yoksa 400). Aynı anahtarla
-/// tekrar: tahsilat/ödeme 409 <c>duplicate_submission</c>; virman aynı içerikte 200 (yazmaz), farklı içerikte 409. Ters
-/// kayıt (ikinci → 409) ve kiradan fatura (yeni bedel yoksa → 400) yapısal korumalıdır, başlık istemez.</para>
+/// <para><b>Duplicate submission:</b> collect/pay/transfer require the <c>Idempotency-Key</c> header (400 without it).
+/// Repeating a key: collect/pay give 409 <c>duplicate_submission</c>; transfer gives 200 for the same content (no write) and
+/// 409 for different content. Reversal (second → 409) and invoice from rental (no new charge → 400) are structurally
+/// protected and need no header.</para>
 /// </summary>
 public static class FinanceApi
 {
@@ -53,7 +54,7 @@ public static class FinanceApi
         {
             var reversalId = await svc.ReverseAsync(id, ct);
             return Results.Created($"/api/v1/finance/cash/{reversalId}", CashTransactionResponse.From((await svc.GetAsync(reversalId, ct))!));
-        }).RequirePermission(Permission.FinanceReverse); // grup kapısına EK: defteri geri sarma ayrı izin (servisle aynı)
+        }).RequirePermission(Permission.FinanceReverse); // on top of the group gate; same as the service
 
         // ---- Cari bakiye / ekstre ----
         grp.MapGet("/customers/{cariId:guid}/balance", async (Guid cariId, CashService svc, CancellationToken ct) =>

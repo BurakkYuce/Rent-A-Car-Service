@@ -189,7 +189,7 @@ app.UseRateLimiter();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
-    app.MapOpenApi(); // /openapi/v1.json — anonimdir, web gibi yalnız geliştirmede
+    app.MapOpenApi(); // /openapi/v1.json — anonymous, so Development only (same as web)
 
 app.UseAuthentication();
 app.UseAuthorization();
