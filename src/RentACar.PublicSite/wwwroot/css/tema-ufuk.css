@@ -114,6 +114,8 @@
   --line-strong: color-mix(in srgb, var(--ink) 45%, var(--bg));
   --brand-text: var(--brand);
   --brand-soft: color-mix(in srgb, var(--brand) 14%, var(--bg));
+  --brand-fill: var(--brand);
+  --on-brand-fill: var(--on-brand);
   --brand-ink: var(--on-brand);
   --focus: var(--ink);
   --danger: var(--p-red-700);
@@ -138,8 +140,9 @@
   --shadow-2: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent), 0 16px 32px -24px color-mix(in srgb, var(--ink) 30%, transparent);
   --measure: 64ch;
 
-  --btn-bg: var(--brand);
-  --btn-ink: var(--brand-ink);
+  --btn-bg: var(--brand-fill);
+  --btn-ink: var(--on-brand-fill);
+  --btn-edge: var(--brand);
   --btn-radius: 6px;
   --card-bg: transparent;
   --card-radius: 0px;
@@ -420,7 +423,7 @@ main > :not(.bolum, .uf-hero) + .cta-bant { margin-top: calc(var(--ridge) * 1.5 
 /* A saturated ground takes over text, links, buttons and lines inside it (pairs measured in every palette). */
 #announcement, #howitworks, #terms, #reviews, #branches, main > .cta-bant {
   --ink: var(--ground-ink); --ink-muted: var(--ground-ink); --ink-subtle: var(--ground-ink); --brand-text: var(--ground-ink);
-  --focus: var(--ground-ink); --btn-bg: var(--ground-ink); --btn-ink: var(--ground);
+  --focus: var(--ground-ink); --btn-bg: var(--ground-ink); --btn-ink: var(--ground); --btn-edge: transparent;
   --line: color-mix(in oklab, var(--ground-ink) 26%, var(--ground)); --line-strong: color-mix(in oklab, var(--ground-ink) 50%, var(--ground));
 }
 #announcement { --ground: var(--accent); --ground-ink: var(--accent-ink); }
@@ -706,11 +709,11 @@ main > .cta-bant { padding-block: var(--space-5) calc(var(--ridge) + var(--space
 .uf-cover img, .uf-cover-empty { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-s); }
 
 .uf-stone { justify-self: center; width: min(100%, 23rem); }
-.uf-stone-head { padding: 2.6rem 1.5rem 1.1rem; border-radius: 50% 50% 0 0 / 8.5rem 8.5rem 0 0; background: var(--brand); color: var(--on-brand); text-align: center; }
+.uf-stone-head { padding: 2.6rem 1.5rem 1.1rem; border-radius: 50% 50% 0 0 / 8.5rem 8.5rem 0 0; background: var(--brand-fill); color: var(--on-brand-fill); text-align: center; }
 .uf-stone-head h2 { margin: 0 0 .35rem; font: 700 1.0625rem/1.2 var(--font-body); letter-spacing: 0; }
 .uf-stone-head p { margin: 0; font-weight: 600; }
 .uf-stone-price { display: block; font: 700 clamp(3rem, 2.6rem + 1.4vw, 3.75rem)/.95 var(--font-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.uf-stone-body { display: grid; gap: .6rem; padding: 1.25rem 1.5rem 1.5rem; border: 4px solid var(--brand); border-top: 0; background: var(--surface); }
+.uf-stone-body { display: grid; gap: .6rem; padding: 1.25rem 1.5rem 1.5rem; border: 4px solid var(--brand-fill); border-top: 0; background: var(--surface); }
 .uf-rates { width: 100%; margin-bottom: .5rem; border-collapse: collapse; }
 .uf-rates th, .uf-rates td { padding: .55rem 0; border-bottom: 2px solid var(--line); text-align: left; vertical-align: baseline; }
 .uf-rates th { font-weight: 600; }

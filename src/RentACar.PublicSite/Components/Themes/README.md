@@ -156,7 +156,7 @@ Sayfaya `base.css` + aktif temanın dosyası, ardından **palet bloğu** yüklen
   ara tonlar `color-mix(in oklab, …)` ile.
 
 Palet token'ları (açık ve koyu şema için ayrı): `--bg --bg-alt --surface --surface-raised --ink --ink-muted --ink-subtle
---line --line-strong --brand --on-brand --brand-text --brand-soft --accent --accent-ink`. Şemadan bağımsız: `--day-bg
+--line --line-strong --brand --on-brand --brand-fill --on-brand-fill --brand-text --brand-soft --accent --accent-ink`. Şemadan bağımsız: `--day-bg
 --day-ink --night-bg --night-ink`. Blok `color-scheme`'i de yazar.
 
 Her tema ayrıca hepsini tanımlar: `--brand-ink --focus --danger --ok --font-display --font-body --step--1 … --step-5
@@ -164,8 +164,13 @@ Her tema ayrıca hepsini tanımlar: `--brand-ink --focus --danger --ok --font-di
 --card-bg --card-radius --card-border --field-bg --field-border --price-ink --price-mark`.
 
 **Kontrast güvencesi** (üretici, tutmayan rengi düzeltir): 4.5:1 — ink / bg, surface, bg-alt, surface-raised; ink-muted ve
-ink-subtle / bg, surface, bg-alt; brand-text / bg, surface, brand-soft; on-brand / brand; accent-ink / accent. 3:1 — brand /
+ink-subtle / bg, surface, bg-alt; brand-text / bg, surface, brand-soft; on-brand / brand; on-brand-fill / brand-fill; accent-ink / accent. 3:1 — brand /
 bg, surface. Listede olmayan çift güvencede **değildir**: ör. `--brand-text` `--accent` üstünde kullanılmaz.
+
+**Firmanın rengi:** `--brand` çizgi ve yazısız şekil içindir, gerekirse koyulaşır ya da açılır (3:1). Düğme gibi yazılı
+dolgular `--brand-fill` + `--on-brand-fill` kullanır; bu renk firmanın seçtiğinin aynısıdır (sarı sarı kalır). Zeminle 3:1
+güvencesi olmadığı için kenarı `--btn-edge: var(--brand)` ya da temanın kendi çizgisi çizer. `--btn-bg`'yi değiştiren blok
+`--btn-edge`'i de yazar.
 
 **Yatay taşma** (320 px dahil): ızgara izi `minmax(0, Nfr)`, çıplak `1fr` yok; `grid-template-areas` yazan kural sütununu da
 yazar; dönen öğe varsa `main { overflow-x: clip }`; 45+ harfli firma adı ve ilan adı bölünebilir.

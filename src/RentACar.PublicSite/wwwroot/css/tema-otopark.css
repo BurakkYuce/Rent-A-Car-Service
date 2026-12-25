@@ -99,6 +99,8 @@
   --line-strong: color-mix(in srgb, var(--ink) 45%, var(--bg));
   --brand-text: var(--brand);
   --brand-soft: color-mix(in srgb, var(--brand) 14%, var(--bg));
+  --brand-fill: var(--brand);
+  --on-brand-fill: var(--on-brand);
   --brand-ink: var(--on-brand);
   --focus: var(--ink);
   --danger: var(--p-red-700);
@@ -123,8 +125,9 @@
   --shadow-2: 6px 8px 0 color-mix(in srgb, var(--ink) 22%, transparent);
   --measure: 62ch;
 
-  --btn-bg: var(--brand);
-  --btn-ink: var(--brand-ink);
+  --btn-bg: var(--brand-fill);
+  --btn-ink: var(--on-brand-fill);
+  --btn-edge: var(--brand);
   --btn-radius: 0px;
   --card-bg: transparent;
   --card-radius: 0px;
@@ -205,6 +208,7 @@
   --ok: var(--scene-floor-ink);
   --btn-bg: var(--accent);
   --btn-ink: var(--accent-ink);
+  --btn-edge: transparent;
   --price-ink: var(--scene-floor-ink);
   --paint: var(--scene-floor-ink);
   background: var(--bg);
@@ -628,7 +632,7 @@ main:has(> .bolum:last-child) { padding-bottom: 0; }
 @media (min-width: 900px) { .sayfa-ust::after, .page[data-page="home"] main > section:nth-of-type(3n)::before { --bays: 7; } }
 
 /* An article is long: only its head is painted, the text stands on concrete below the row of bays. */
-.sayfa-ust:has(> .metin) { --btn-bg: var(--base-brand); --btn-ink: var(--base-on-brand); display: flex; flex-direction: column; margin-bottom: 0; padding-block: 0; background: none; box-shadow: none; }
+.sayfa-ust:has(> .metin) { --btn-bg: var(--brand-fill); --btn-ink: var(--on-brand-fill); --btn-edge: var(--base-brand); display: flex; flex-direction: column; margin-bottom: 0; padding-block: 0; background: none; box-shadow: none; }
 .sayfa-ust:has(> .metin) > h1:first-child { padding-top: var(--space-3); }
 .sayfa-ust:has(> .metin) > * { order: 2; }
 .sayfa-ust:has(> .metin) > :is(h1, .alt-baslik, .kunye) { order: 0; margin: 0; padding-bottom: var(--space-2); background: var(--scene-floor); color: var(--scene-floor-ink); box-shadow: 0 0 0 100vmax var(--scene-floor); clip-path: inset(0 -100vmax); }
@@ -639,7 +643,7 @@ main:has(> .bolum:last-child) { padding-bottom: 0; }
 .yazi-cta { padding: var(--space-3); background: var(--accent); color: var(--accent-ink); }
 .yazi-cta strong { font: 800 1.75rem/1 var(--font-display); }
 .yazi-cta p { color: inherit; }
-.yazi-cta .btn { background: var(--accent-ink); color: var(--accent); }
+.yazi-cta .btn { background: var(--accent-ink); color: var(--accent); border-color: transparent; }
 
 /* Request received: the tick stands in its bay, the steps are the arrows of the home page. */
 .wrap-dar.sayfa-ust { max-width: 1160px; }

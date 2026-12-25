@@ -71,6 +71,7 @@ public sealed partial class SitePaletteCssTests
         Text(s.BrandText, s.Surface, "brand-text/surface");
         Text(s.BrandText, s.BrandSoft, "brand-text/brand-soft");
         Text(s.OnBrand, s.Brand, "on-brand/brand");
+        Text(s.OnBrandFill, s.BrandFill, "on-brand-fill/brand-fill");
         Text(s.AccentInk, s.Accent, "accent-ink/accent");
         Ui(s.Brand, s.Bg, "brand/bg (dolgu)");
         Ui(s.Brand, s.Surface, "brand/surface (dolgu)");
@@ -158,6 +159,7 @@ public sealed partial class SitePaletteCssTests
             {
                 var label = $"{theme.Key}/{palette.Key} {mode} {hex}";
                 AssertScheme(s, label);
+                Assert.True(hex == s.BrandFill.Hex, $"{label}: the fill must be the company's own colour, got {s.BrandFill.Hex}");
                 if (Contrast(hex, s.Bg.Hex) >= 3.0 && Contrast(hex, s.Surface.Hex) >= 3.0)
                     Assert.True(hex == s.Brand.Hex, $"{label}: yeterli renk korunmalı, {s.Brand.Hex} basıldı");
             }
@@ -190,10 +192,13 @@ public sealed partial class SitePaletteCssTests
     }
 
     [Fact]
-    public void Sari_ana_renk_acikta_dolguda_ve_metinde_koyulastirilir_koyuda_aynen_kalir()
+    public void Yellow_main_colour_fills_buttons_as_it_is_and_is_darkened_for_lines_and_text_on_light()
     {
         var t = SitePaletteCss.Tokens(Paper, "#ffd400");
-        // Sarı açık zeminle ~1.3:1 — düğme sayfada kaybolurdu (WCAG 1.4.11) → dolgu koyulaştırıldı.
+        // The button keeps the company's yellow in both schemes, with the theme's ink on it.
+        Assert.Equal(("#ffd400", "#1e2329"), (t.Light.BrandFill.Hex, t.Light.OnBrandFill.Hex));
+        Assert.Equal(("#ffd400", "#1e2329"), (t.Dark.BrandFill.Hex, t.Dark.OnBrandFill.Hex));
+        // Yellow on the light ground is about 1.3:1, a line in it would disappear (WCAG 1.4.11), so --brand is darkened.
         Assert.NotEqual("#ffd400", t.Light.Brand.Hex);
         Assert.True(Contrast(t.Light.Brand.Hex, "#fbf8f3") >= 3.0);
         Assert.Equal("#1e2329", t.Light.OnBrand.Hex); // temanın mürekkebi koyulaşmış sarı üstünde
