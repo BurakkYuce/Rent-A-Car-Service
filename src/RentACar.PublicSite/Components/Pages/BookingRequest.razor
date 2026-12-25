@@ -105,11 +105,18 @@
                 <p class="muted small">Seçtiğiniz araç</p>
                 <h2 id="ozet-baslik">@_listing.Baslik</h2>
                 <StayTotal Stay="_stay" />
-                <p class="fis-toplam">
-                    <span class="tutar">@PriceText.Tl(_listing.GunlukFiyat)</span><span class="birim">/ gün</span>
-                    <span class="kdv">@(_listing.KdvDahil ? "KDV dahil" : "KDV hariç")</span>
-                </p>
-                <p class="muted small">Fiyat ilandan okunur ve talebiniz onaylanırsa sözleşmeye aynen geçer.</p>
+                @if (_stay is null)
+                {
+                    <p class="fis-toplam">
+                        <span class="tutar">@PriceText.Tl(_listing.GunlukFiyat)</span><span class="birim">/ gün</span>
+                        <span class="kdv">@VatText</span>
+                    </p>
+                }
+                else
+                {
+                    <p class="muted small">Günlük @PriceText.Tl(_stay.Total / _stay.Dates.Days), @VatText</p>
+                }
+                <p class="muted small ozet-kart-note">Fiyat ilandan okunur ve talebiniz onaylanırsa sözleşmeye aynen geçer.</p>
                 <a href="@QuoteLink.Detail(_listing.Slug, Start, End, Branch, StartTime, EndTime)">Araç ayrıntıları</a>
             </div>
         </aside>
@@ -141,6 +148,8 @@
     private FleetBranding? _branding;
     private IReadOnlyList<string> _branches = [];
     private FleetShowcaseDetail? _listing; // PR-14: slug'dan çözülen ilan (yayında değilse null)
+
+    private string VatText => _listing!.KdvDahil ? "KDV dahil" : "KDV hariç";
 
     private StayPrice? _stay;
     /// <summary>Never empty: without chosen days the same default as every search form (tomorrow, three days).</summary>

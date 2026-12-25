@@ -150,6 +150,15 @@ img { max-width: 100%; height: auto; }
   .arama-satir { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; align-items: end; }
   .arama-satir .btn { min-height: 48px; }
 }
+/* An answered search is one line, so the cars come first; the form opens on a tap. */
+.search-again > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; min-height: 48px; list-style: none; cursor: pointer; font-weight: 600; }
+.search-again > summary::-webkit-details-marker { display: none; }
+.search-again-change { text-decoration: underline; text-underline-offset: .2em; }
+.search-again[open] > summary { margin-bottom: var(--space-1); }
+
+/* Total of the chosen days, on the listing page and in the request form. */
+.stay-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1rem; margin: 0; }
+.stay-total strong { font: 700 1.5em/1.2 var(--font-display); white-space: nowrap; }
 
 /* ---- Fiyat: hesap + toplam (kart, detay, özet). Toplamın altı --price-mark çizgisi (arka plan DEĞİL:
    koyu temada açık yazının arkasına renk basmak kontrastı bozardı). ---- */
@@ -283,6 +292,14 @@ main:focus { outline: none; }
 .ozet-kart img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .ozet-kart-ic { padding: var(--space-3); display: grid; gap: .5rem; }
 .ozet-kart h2 { font-size: 1.5rem; margin: 0; }
+/* Narrow screens: the chosen car stands above the form, small, so the first field stays in reach. */
+@media (max-width: 959px) {
+  .ozet-kart { order: -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0 1rem; align-items: start; }
+  .ozet-kart img { aspect-ratio: 1; }
+  .ozet-kart-ic { padding: .75rem .75rem .75rem 0; gap: .25rem; }
+  .ozet-kart h2 { font-size: 1.25rem; }
+  .ozet-kart .muted:first-child, .ozet-kart-note { display: none; }
+}
 /* Honeypot: gözden ve ekran okuyucudan gizli — bot doldurur, insan doldurmaz. */
 .hp-alan { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .onay-isaret { width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--ok); position: relative; margin-bottom: var(--space-3); }

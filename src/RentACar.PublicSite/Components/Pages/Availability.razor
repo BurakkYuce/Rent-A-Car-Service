@@ -32,12 +32,12 @@
         @* The cars come first: the answered search shrinks to one line and opens on a tap. *@
         <details class="search-again">
             <summary><span>@StayText</span> <span class="search-again-change">Değiştir</span></summary>
-            <SearchForm Inline="true" Stay="Query" Listing="@Listing" Branches="_branches" ButtonText="Ara" />
+            <SearchForm Inline="true" Stay="Query" Listing="@Listing" Branches="_branches" ButtonText="Araç bul" />
         </details>
     }
     else
     {
-        <SearchForm Inline="true" Stay="Query" Listing="@Listing" Branches="_branches" ButtonText="Ara" />
+        <SearchForm Inline="true" Stay="Query" Listing="@Listing" Branches="_branches" ButtonText="Araç bul" />
     }
 
     @if (!string.IsNullOrEmpty(_error))
