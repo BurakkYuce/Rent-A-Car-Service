@@ -155,6 +155,23 @@ public sealed class PublicSiteVisitorFlowTests(PostgresFixture fx)
         Assert.Equal(explained, html.Contains("bir gün eklendi", StringComparison.Ordinal));
     }
 
+    /// <summary>An old shared link must not promise free cars for days that are over.</summary>
+    [Fact]
+    public async Task Search_for_past_days_says_so_instead_of_listing_free_cars()
+    {
+        var tenant = await SeedTenantAsync();
+        using var host = new TestHost(fx.AppConnectionString);
+        var slug = await SeedCarAsync(host, tenant);
+        using var factory = new PublicSiteFactory(fx, tenant);
+        var client = factory.Client();
+        var stay = $"bas={Iso(Day(-10))}&bit={Iso(Day(-7))}&basSaat=10:00&bitSaat=10:00";
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync($"/musaitlik?{stay}"));
+        Assert.Contains("Alış zamanı geçmiş olamaz", html);
+        Assert.DoesNotContain("araç müsait", html);
+        Assert.Contains($"/araclar/{slug}", html); // the fleet stays on the page
+        Assert.DoesNotContain("₺4.500", WebUtility.HtmlDecode(await client.GetStringAsync($"/araclar/{slug}?{stay}")));
+    }
+
     [Fact]
     public async Task Branch_without_a_free_car_points_to_the_other_branches()
     {

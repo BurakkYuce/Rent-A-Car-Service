@@ -33,6 +33,33 @@ public sealed class PublicSiteTabelaSignTextTests
         Assert.Single(TabelaSignText.Prices([Car("a", "A", 1), Car("b", "B", 2)], 1));
     }
 
+    private static string Lanes(params ListingCard[] cards)
+        => string.Join(" | ", TabelaSignText.Lanes(cards).Select(l => $"{l.Name}: {string.Join(' ', l.Cards.Select(c => c.Slug))}"));
+
+    [Fact]
+    public void Lanes_are_classes_cheapest_first_and_cars_without_a_class_come_last()
+        => Assert.Equal("Ekonomik: b e | SUV: a c | Diğer: d", Lanes(Car("a", "A", 2250, "SUV"), Car("b", "B", 1650, "Ekonomik"),
+            Car("c", "C", 1900, "SUV"), Car("d", "D", 900), Car("e", "E", 1700, "ekonomik")));
+
+    /// <summary>1.100 to 4.900: steps of 250 and 500 would need more than four lanes, 1.000 gives 1–2, 2–3 and 4–5 thousand.</summary>
+    [Fact]
+    public void Without_classes_the_lanes_are_price_steps()
+        => Assert.Equal("₺1.000 – ₺2.000: a b | ₺2.000 – ₺3.000: c d | ₺4.000 – ₺5.000: e",
+            Lanes(Car("a", "A", 1100), Car("b", "B", 1999), Car("c", "C", 2000), Car("d", "D", 2500), Car("e", "E", 4900)));
+
+    [Fact]
+    public void Small_fleet_has_no_signs()
+        => Assert.Equal(": a b", Lanes(Car("a", "A", 1, "SUV"), Car("b", "B", 2, "Orta")));
+
+    /// <summary>A long headline gets more lines, so its letters stay readable; no line is wider than the text.</summary>
+    [Fact]
+    public void Heading_fits_its_sign()
+    {
+        Assert.Contains("--phone-lines:1", TabelaSignText.Fit("Egea"));
+        Assert.DoesNotContain("--phone-lines:1", TabelaSignText.Fit("İzmir’de aracınız hazır"));
+        Assert.StartsWith("--wide:1;--wide-lines:1;", TabelaSignText.Fit("")); // no text: no division by zero
+    }
+
     [Theory]
     [InlineData("Fiat Egea Manuel Dizel", "Fiat Egea", "Manuel Dizel")]
     [InlineData("Dizel", "Dizel", null)]

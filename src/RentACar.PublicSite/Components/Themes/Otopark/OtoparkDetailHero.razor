@@ -56,7 +56,7 @@
                     {
                         <tr>
                             <th scope="row">@rate.Label</th>
-                            <td><strong>@PriceText.Tl(rate.Amount)</strong><small>@(rate.PerDay is { } perDay ? $"gün başı {PriceText.Tl(perDay)}" : Model.VatText)</small></td>
+                            <td><strong>@PriceText.Tl(rate.Amount)</strong><small>@Model.VatText</small></td>
                         </tr>
                     }
                 </tbody>

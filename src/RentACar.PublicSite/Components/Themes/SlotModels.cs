@@ -19,10 +19,11 @@ public sealed record StayQuery(string? Start, string? End, string? StartTime, st
 /// price, not a promise that a car is free (T1).</summary>
 public sealed record StayPrice(StayDates Dates, decimal Total)
 {
-    /// <summary>Null when the address carries no valid stay.</summary>
+    /// <summary>Null when the address carries no valid stay or one that began before today.</summary>
     public static StayPrice? For(FleetShowcaseDetail listing, string? start, string? end, string? startTime, string? endTime)
     {
-        if (SiteDate.Stay(start, end, startTime, endTime) is not { } stay) return null;
+        if (SiteDate.Stay(start, end, startTime, endTime) is not { } stay
+            || DateOnly.FromDateTime(stay.Start.Date) < SiteDate.Today(DateTimeOffset.UtcNow)) return null;
         var (days, total) = FleetShowcaseService.PriceOfStay(listing, stay.Start, stay.End);
         return total > 0m ? new(new(stay.Start, stay.End, days), total) : null;
     }
@@ -156,9 +157,9 @@ public sealed record HomeModel(
     public string? Anchor(SiteSectionKind kind) => Sections.Any(s => s.Kind == kind) ? "#" + HomeSection.IdOf(kind) : null;
 }
 
-/// <summary>İlan tarifesinin bir satırı: "Haftalık, 7 gün" — toplam ve gün başı karşılığı (yuvarlanmış; günlük
-/// satırda null). Kademe metni ve yuvarlama TEK yerde (sayfa); tema yalnız basar.</summary>
-public sealed record DetailRate(string Label, decimal Amount, decimal? PerDay);
+/// <summary>One line of the listing's price list: the daily price of a stay length ("8–29 gün, günlük"). The page works it
+/// out, the theme only prints it.</summary>
+public sealed record DetailRate(string Label, decimal Amount);
 
 /// <summary>
 /// DetailHero slotunun modeli — ilan detayının üst bölümü (başlık, kapak, galeri, fiyat, tarife, eylemler,

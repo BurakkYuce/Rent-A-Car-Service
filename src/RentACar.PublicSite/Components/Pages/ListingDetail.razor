@@ -117,7 +117,7 @@
         if (d.AylikToplam > 0) starts.Add(30);
         return [.. starts.Select((from, i) => new DetailRate(
             starts.Count == 1 ? "Günlük" : i == starts.Count - 1 ? $"{from} gün ve üzeri, günlük" : $"{from}–{starts[i + 1] - 1} gün, günlük",
-            FleetShowcaseService.DailyPrice(d, from), null))];
+            FleetShowcaseService.DailyPrice(d, from)))];
     }
 
     /// <summary>Araç açıklaması — ilan verisinden; sabit pazarlama cümlesi YAZILMAZ (her tenant farklı).</summary>

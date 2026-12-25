@@ -265,6 +265,8 @@
         _searched = true;
         try
         {
+            // An old shared link: "22 cars free" for last January would only be refused at the end of the request form.
+            DatePolicy.BookingRequest(_start.Value, _end.Value, _fromTime is not null);
             // Saatli aralık İstanbul ofsetini taşır (ekranda doğru gün); veritabanı yalnız UTC kabul eder.
             var results = await Showcase.SearchAvailabilityAsync(_start.Value.ToUniversalTime(), _end.Value.ToUniversalTime(),
                 string.IsNullOrWhiteSpace(Branch) ? null : Branch);

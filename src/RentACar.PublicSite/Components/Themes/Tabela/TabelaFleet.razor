@@ -93,7 +93,8 @@ else if (Model.Empty is { } empty)
 
     protected override void OnParametersSet()
     {
-        var lanes = TabelaSignText.Lanes(Model.Cards);
+        // The sign states the lowest price of its lane, so on the home page that car stands under it.
+        var lanes = TabelaSignText.Lanes(Model.Placement == FleetPlacement.Home ? [.. Model.Cards.OrderBy(c => c.GunlukFiyat)] : Model.Cards);
         _lanes = Model.Placement == FleetPlacement.Home ? [.. lanes.Take(HomeLanes)] : lanes;
     }
 
