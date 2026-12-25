@@ -2,49 +2,48 @@
 
 @* Theme "ufuk": Card slot. FIXED signature (Components/Themes/README.md): Card, Dates.
 
+   The car is what the driver sees through the windscreen (`uf-view`: pillars, mirror, edge of the dashboard); name and
+   price lie on the dashboard below. The frame hides nothing of the car: it only cuts the corners of the photo.
    TWO price modes: dates CHOSEN (Card.Days/Total filled) shows the total and "₺1.650 × 3 gün"; NO dates shows the daily
    price and never says "müsait" (T1). The whole card leads to the listing (the heading link covers it with ::after);
    the two actions are separate targets above it. No <a> inside an <a>. *@
 
 <article class="uf-card">
-    <div class="uf-card-photo">
+    <div class="uf-view">
         @if (Card.CoverPhotoId is { } photoId)
         {
-            @* Only the first card of the first screen (Priority) loads at once. The road on the home page shows the photo
-               large, so the browser may pick the full size there; lists stay on the 400 px one. *@
-            <img src="@VehiclePhotoUrls.Thumb(photoId)" srcset="@(LargePhoto ? VehiclePhotoUrls.SrcSet(photoId) : null)"
-                 sizes="@(LargePhoto ? "(min-width: 900px) 480px, 80vw" : null)" alt="@Card.Baslik" width="400" height="300"
+            @* Only the first card of the first screen (Priority) loads at once. The 400 px file is enough everywhere. *@
+            <img src="@VehiclePhotoUrls.Thumb(photoId)" alt="@Card.Baslik" width="400" height="300"
                  loading="@(Card.Priority ? "eager" : "lazy")" fetchpriority="@(Card.Priority ? "high" : null)" decoding="async" />
         }
         else
         {
-            @* No photo: the car of the welcome area on the same road, clearly a drawing and not a picture of this car. *@
-            <div class="uf-poster" aria-hidden="true"><UfukCar /></div>
+            <VehicleSilhouette />
         }
-        @if (!string.IsNullOrWhiteSpace(Card.Badge)) { <p class="uf-badge">@Card.Badge</p> }
     </div>
-    <div class="uf-card-body">
+    @if (!string.IsNullOrWhiteSpace(Card.Badge)) { <p class="uf-badge">@Card.Badge</p> }
+    <div class="uf-name">
         <h3><a href="@Card.DetailUrl">@Card.Baslik</a></h3>
-        @if (Facts is { Length: > 0 } facts) { <p class="uf-card-facts">@facts</p> }
+        @if (Facts is { Length: > 0 } facts) { <p>@facts</p> }
     </div>
-    <div class="uf-card-price">
+    <div class="uf-pay">
         @if (Card.Days is { } days && Card.Total is { } total)
         {
-            <p class="uf-price"><span class="uf-amount">@PriceText.Tl(total)</span> <span class="uf-unit">@PriceText.Count(days) gün</span></p>
-            <p class="uf-price-note">@PriceText.Tl(Card.GunlukFiyat) × @PriceText.Count(days) gün, @VatText</p>
+            <p class="uf-price"><strong>@PriceText.Tl(total)</strong> <span>@PriceText.Count(days) gün</span></p>
+            <p class="uf-per">@PriceText.Tl(Card.GunlukFiyat) × @PriceText.Count(days) gün, @VatText</p>
         }
         else
         {
-            <p class="uf-price"><span class="uf-amount">@PriceText.Tl(Card.GunlukFiyat)</span> <span class="uf-unit">/ gün</span></p>
-            <p class="uf-price-note">@VatText</p>
+            <p class="uf-price"><strong>@PriceText.Tl(Card.GunlukFiyat)</strong> <span>/ gün</span></p>
+            <p class="uf-per">@VatText</p>
         }
     </div>
-    <div class="uf-card-actions">
+    <div class="uf-go">
         <a class="btn btn-brand" href="@Card.QuoteUrl">Rezervasyon talebi</a>
         @if (Card.WhatsAppLink is not null)
         {
             @* The accessible name starts with the visible label (WCAG 2.5.3) and names the car. *@
-            <a class="uf-ask" href="@Card.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp<span class="gorunmez">'tan sor: @Card.Baslik</span></a>
+            <a class="uf-link" href="@Card.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp<span class="gorunmez">'tan sor: @Card.Baslik</span></a>
         }
     </div>
 </article>
@@ -54,8 +53,6 @@
     [Parameter, EditorRequired] public ListingCard Card { get; set; } = default!;
     /// <summary>Chosen dates; null = browsing without dates.</summary>
     [Parameter] public StayDates? Dates { get; set; }
-    /// <summary>Set by UfukFleet around the stops of the home page.</summary>
-    [CascadingParameter(Name = "UfukLargePhoto")] private bool LargePhoto { get; set; }
 
     private string VatText => Card.KdvDahil ? "KDV dahil" : "KDV hariç";
 

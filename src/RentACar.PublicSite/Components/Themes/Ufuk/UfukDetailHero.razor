@@ -1,63 +1,60 @@
 @* Theme "ufuk": DetailHero slot. FIXED signature (Components/Themes/README.md): Model (DetailHeroModel).
 
-   The photo leads. The rates (from the page; a theme calculates nothing) stand on a milestone, the rounded stone at the
-   roadside: the daily price on its painted head, the longer rates and the two actions below. On wide screens it stays
-   in view while the photos, the date form and the company's terms scroll. The cover is the LCP candidate: not lazy,
-   high priority, space reserved. *@
+   You sit at the wheel: the cover fills the windscreen, and the dashboard below it (beside it on wide screens, where it
+   stays in view) carries the total of the chosen days, the rates (from the page; a theme calculates nothing) and the two
+   actions. The cover is the LCP candidate: not lazy, high priority, space reserved. *@
 
 <div class="uf-detail">
-    <div class="wrap uf-detail-grid">
-        <header class="uf-detail-head">
+    <div class="wrap uf-cockpit">
+        <header class="uf-cockpit-name">
             <h1>@Model.Listing.Baslik</h1>
             @if (Model.MetaLine is { Length: > 0 } meta) { <p>@meta</p> }
         </header>
 
-        <figure class="uf-cover">
+        <div class="uf-view">
             @if (Model.Listing.PhotoIds.Count > 0)
             {
                 var cover = Model.Listing.PhotoIds[0];
                 <img src="@VehiclePhotoUrls.Medium(cover)"
                      srcset="@VehiclePhotoUrls.SrcSet(cover)"
-                     sizes="(min-width: 960px) 720px, 100vw"
+                     sizes="(min-width: 960px) 700px, 100vw"
                      width="1200" height="900" alt="@Model.Listing.Baslik" fetchpriority="high" decoding="async" />
             }
             else
             {
-                <div class="uf-cover-empty uf-poster" aria-hidden="true"><UfukCar /></div>
+                <VehicleSilhouette />
             }
-        </figure>
+        </div>
 
-        <aside class="uf-stone" aria-labelledby="rates-title">
-            <div class="uf-stone-head">
-                <h2 id="rates-title">Fiyatlar</h2>
-                <p><span class="uf-stone-price">@PriceText.Tl(Model.Listing.GunlukFiyat)</span> <span>/ gün, @Model.VatText</span></p>
-            </div>
-            <div class="uf-stone-body">
-                <StayTotal Stay="Model.Stay" />
-                @if (Model.Rates.Count > 1)
-                {
-                    <table class="uf-rates">
-                        <caption class="gorunmez">@Model.Listing.Baslik, uzun süreli kiralama fiyatları</caption>
-                        <tbody>
-                            @foreach (var rate in Model.Rates.Skip(1))
-                            {
-                                <tr>
-                                    <th scope="row">@rate.Label</th>
-                                    <td>@PriceText.Tl(rate.Amount)</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                }
-                <a class="btn btn-brand btn-genis" href="@Model.QuoteUrl">Rezervasyon talebi</a>
+        <aside class="uf-board" aria-labelledby="rates-title">
+            <h2 id="rates-title" class="gorunmez">Fiyatlar</h2>
+            <StayTotal Stay="Model.Stay" />
+            <p class="uf-price @(Model.Stay is null ? null : "uf-price-day")"><strong>@PriceText.Tl(Model.Listing.GunlukFiyat)</strong> <span>/ gün, @Model.VatText</span></p>
+            <div class="uf-go">
+                <a class="btn btn-brand" href="@Model.QuoteUrl">Rezervasyon talebi</a>
                 @if (Model.WhatsAppLink is not null)
                 {
-                    <a class="btn btn-wa btn-genis" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
+                    <a class="uf-link" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
                 }
             </div>
+            @if (Model.Rates.Count > 1)
+            {
+                <table class="uf-rates">
+                    <caption class="gorunmez">@Model.Listing.Baslik, uzun süreli kiralama fiyatları</caption>
+                    <tbody>
+                        @foreach (var rate in Model.Rates.Skip(1))
+                        {
+                            <tr>
+                                <th scope="row">@rate.Label</th>
+                                <td>@PriceText.Tl(rate.Amount)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
         </aside>
 
-        <div class="uf-detail-more">
+        <div class="uf-cockpit-more">
             @if (Model.Listing.PhotoIds.Count > 1)
             {
                 <ul class="galeri" aria-label="Diğer fotoğraflar">
@@ -79,7 +76,7 @@
             @if (_terms.Count > 0)
             {
                 <h2>Kiralama koşulları</h2>
-                <dl class="uf-terms-list">
+                <dl class="uf-facts">
                     @foreach (var f in _terms) { <div><dt>@f.Label</dt><dd>@f.Text</dd></div> }
                 </dl>
             }

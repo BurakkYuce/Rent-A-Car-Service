@@ -1,110 +1,166 @@
+@using RentACar.Application.Common
+@using RentACar.Application.SiteDesign
+
 @* Theme "ufuk": Home slot. FIXED signature (Components/Themes/README.md): Model (HomeModel).
 
-   Welcome area (UfukHero), then the sections in the COMPANY'S order; the theme draws four kinds itself and leaves the
-   rest to DefaultSection. No wrapper element: sections are direct children of <main>, and css gives every kind its own
-   ground with a hill, dune or shore line as its upper edge, so any order works. *@
+   The page is one drive from first light to night: welcome area (UfukHero), then the sections in the COMPANY'S order,
+   each on its own leg (UfukLeg). The legs are spread over the day, so three sections still end at night. *@
 
 <UfukHero Model="Model" TodayHours="@_today" />
 
-@foreach (var s in Model.Sections)
+@for (var i = 0; i < Model.Sections.Count; i++)
 {
-    switch (s.Kind)
-    {
-        case SiteSectionKind.Fleet:
-            <section class="bolum uf-fleet" id="@s.Id" aria-labelledby="@s.TitleId">
-                @* One grid: heading, road and cars (see UfukFleet). *@
-                <div class="wrap uf-route">
-                    <div class="uf-route-head"><SectionHead Section="s" /></div>
-                    <ThemedFleet Model="Model.Fleet" />
-                </div>
-            </section>
-            break;
-        case SiteSectionKind.Terms:
-            <section class="bolum uf-terms" id="@s.Id" aria-labelledby="@s.TitleId">
-                <div class="wrap uf-split">
+    var s = Model.Sections[i];
+    <UfukLeg Section="s" Leg="_legs[i]" From="@(i == 0 ? 0 : _legs[i - 1])" Left="@(i % 2 == 0)">
+        @switch (s.Kind)
+        {
+            case SiteSectionKind.Fleet:
+                <SectionHead Section="s" />
+                <ThemedFleet Model="Model.Fleet" />
+                break;
+            case SiteSectionKind.HowItWorks:
+                <h2 id="@s.TitleId">@s.Title</h2>
+                <ol class="uf-steps">
+                    @foreach (var step in s.Steps)
+                    {
+                        <li><h3>@step.Title</h3>@if (step.Text is not null) { <p>@step.Text</p> }</li>
+                    }
+                </ol>
+                break;
+            case SiteSectionKind.Terms:
+                <div class="uf-split">
                     <div>
                         <SectionHead Section="s" />
                         @if (Model.TermsPage is { Length: > 0 } terms)
                         {
-                            <p class="linkler"><a href="@terms">Kiralama koşullarının tamamı</a></p>
+                            <p><a class="uf-link" href="@terms">Kiralama koşullarının tamamı</a></p>
                         }
                     </div>
                     @if (_facts.Count > 0)
                     {
-                        <dl class="uf-terms-list">
-                            @foreach (var f in _facts)
-                            {
-                                <div><dt>@f.Label</dt><dd>@f.Text</dd></div>
-                            }
+                        <dl class="uf-facts">
+                            @foreach (var f in _facts) { <div><dt>@f.Label</dt><dd>@f.Text</dd></div> }
                         </dl>
                     }
                 </div>
-            </section>
-            break;
-        case SiteSectionKind.Reviews when Model.Branding?.Facts is { } facts:
-            @* The rating stands in the half sun on the horizon; the words lie on the sea below it. *@
-            <section class="bolum uf-reviews" id="@s.Id" aria-labelledby="@s.TitleId">
-                <div class="wrap">
-                    <p class="uf-rating"><strong>@_rating</strong> <span>@SiteFactsText.RatingNote(facts)</span></p>
-                    <div class="uf-reviews-text">
+                break;
+            case SiteSectionKind.About:
+                <div class="@(s.Image is null ? null : "uf-split")">
+                    <div><SectionHead Section="s" /></div>
+                    @if (s.Image is { } image)
+                    {
+                        <div class="uf-view"><SectionImage Image="image" Sizes="(min-width: 900px) 560px, 88vw" /></div>
+                    }
+                </div>
+                break;
+            case SiteSectionKind.Reviews when Model.Branding?.Facts is { } facts:
+                <div class="uf-split">
+                    <div>
                         <SectionHead Section="s" />
                         <p>
-                            <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">Yorumları Google'da okuyun</a>
-                            @if (SiteFactsText.RatingMonth(facts) is { } month) { <span class="muted"> (@month itibarıyla)</span> }
+                            <a class="uf-link" href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">Yorumları Google'da okuyun</a>
+                            @if (SiteFactsText.RatingMonth(facts) is { } month) { <span>(@month itibarıyla)</span> }
                         </p>
                     </div>
+                    <p class="uf-disc"><strong>@SiteFactsText.Rating(facts)</strong> <span>@SiteFactsText.RatingNote(facts)</span></p>
                 </div>
-            </section>
-            break;
-        case SiteSectionKind.Branches:
-            <section class="bolum uf-branches" id="@s.Id" aria-labelledby="@s.TitleId">
-                <div class="wrap">
-                    <SectionHead Section="s" />
-                    <ul class="uf-offices">
-                        @foreach (var (office, today) in _offices)
+                break;
+            case SiteSectionKind.Branches:
+                <SectionHead Section="s" />
+                <ul class="uf-houses">
+                    @foreach (var (office, today) in _offices)
+                    {
+                        <li>
+                            <h3>@office.Name</h3>
+                            @if (office.Address is not null) { <p>@office.Address</p> }
+                            @if (today is not null) { <p><strong>Bugün @today açık</strong></p> }
+                            @if (office.Hours.Count > 0)
+                            {
+                                <p class="uf-hours"><span>Çalışma saatleri</span> @foreach (var line in office.Hours) { <span>@line</span> }</p>
+                            }
+                            @if (office.TelLink is not null || office.MapLink is not null)
+                            {
+                                <p class="uf-door">
+                                    @if (office.TelLink is not null) { <a class="uf-link" href="@office.TelLink">@office.Phone</a> }
+                                    @if (office.MapLink is not null)
+                                    {
+                                        @* Opens in the visitor's own map app; the CSP allows no embedded map. *@
+                                        <a class="uf-link" href="@office.MapLink" target="_blank" rel="noopener noreferrer">Haritada aç</a>
+                                    }
+                                </p>
+                            }
+                        </li>
+                    }
+                </ul>
+                break;
+            case SiteSectionKind.Blog:
+                @* Text only: blog covers are mostly pictures of cars that already stand in the fleet section. *@
+                <SectionHead Section="s" />
+                <ul class="uf-posts">
+                    @foreach (var p in Model.Posts.Take(3))
+                    {
+                        <li>
+                            <h3><a href="@($"/blog/{p.Slug}")">@p.Baslik</a></h3>
+                            @if (!string.IsNullOrWhiteSpace(p.Ozet)) { <p>@p.Ozet</p> }
+                            @if (p.YayinTarihi is { } date)
+                            {
+                                <p><time datetime="@date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@PriceText.Date(date)</time></p>
+                            }
+                        </li>
+                    }
+                </ul>
+                <p><a class="uf-link" href="/blog">Tüm yazılar</a></p>
+                break;
+            case SiteSectionKind.Faq:
+                <div class="uf-split uf-split-wide">
+                    <div>
+                        <SectionHead Section="s" />
+                        @if (Model.Faq.Count > Model.FaqCount)
                         {
-                            <li>
-                                <h3>@office.Name</h3>
-                                @if (office.Address is not null) { <p class="uf-office-address">@office.Address</p> }
-                                @if (today is not null) { <p class="uf-open">Bugün @today açık</p> }
-                                @if (office.Hours.Count > 0)
-                                {
-                                    <p class="uf-office-hours">
-                                        <strong>Çalışma saatleri</strong>
-                                        @foreach (var line in office.Hours) { <span>@line</span> }
-                                    </p>
-                                }
-                                @if (office.TelLink is not null || office.MapLink is not null)
-                                {
-                                    <p class="uf-office-actions">
-                                        @if (office.TelLink is not null) { <a class="btn btn-cizgi" href="@office.TelLink">@office.Phone</a> }
-                                        @if (office.MapLink is not null)
-                                        {
-                                            @* Opens in the visitor's own map app; the CSP allows no embedded map. *@
-                                            <a class="btn btn-cizgi" href="@office.MapLink" target="_blank" rel="noopener noreferrer">Haritada aç</a>
-                                        }
-                                    </p>
-                                }
-                            </li>
+                            <p><a class="uf-link" href="/sss">Tüm sorular (@Model.Faq.Count)</a></p>
                         }
-                    </ul>
+                    </div>
+                    <div class="sss-liste">
+                        @foreach (var q in Model.Faq.Take(Model.FaqCount))
+                        {
+                            <details class="sss">
+                                <summary>@q.Soru</summary>
+                                @foreach (var p in ContentText.Paragraphs(q.Cevap)) { <p>@p</p> }
+                            </details>
+                        }
+                    </div>
                 </div>
-            </section>
-            break;
-        default:
-            <DefaultSection Section="s" Model="Model" />
-            break;
-    }
+                break;
+            case SiteSectionKind.Contact:
+                <SectionHead Section="s" />
+                <p class="uf-calls">
+                    <a class="btn btn-brand" href="/musaitlik">Müsait araçları gör</a>
+                    @if (_contact.TelLink is not null) { <a class="btn uf-btn-line" href="@_contact.TelLink">@_contact.Phone</a> }
+                    @if (_contact.WaLink is not null) { <a class="btn uf-btn-line" href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp</a> }
+                </p>
+                break;
+            default:
+                @* Announcement, and any kind added later: title and text. *@
+                <div class="uf-split">
+                    <h2 id="@s.TitleId">@s.Title</h2>
+                    <div>@foreach (var p in s.Paragraphs) { <p class="giris">@p</p> }</div>
+                </div>
+                break;
+        }
+    </UfukLeg>
 }
 
 @code {
+    /// <summary>Legs between first light and night (drawings in UfukArt, grounds in tema-ufuk.css).</summary>
+    private const int LastLeg = 10;
     /// <summary>Most branches shown on the home page; the contact page lists them all.</summary>
     private const int MaxOffices = 6;
 
     [Parameter, EditorRequired] public HomeModel Model { get; set; } = default!;
 
     private string? _today;
-    private string? _rating;
+    private int[] _legs = [];
+    private ContactLinks _contact = ContactLinks.From(null);
     private IReadOnlyList<FactLine> _facts = [];
     private IReadOnlyList<(BranchOffice Office, string? Today)> _offices = [];
 
@@ -112,7 +168,8 @@
     {
         var day = SiteDate.TodayDayOfWeek;
         _facts = SiteFactsText.Lines(Model.Branding?.Facts);
-        _rating = SiteFactsText.Rating(Model.Branding?.Facts);
+        _contact = ContactLinks.From(Model.Branding);
+        _legs = Legs(Model.Sections.Count);
 
         var branches = BranchOffices.Ordered(Model.Branches).ToList();
         _offices = [.. BranchOffices.Build(branches, Model.Branding, MaxOffices)
@@ -123,4 +180,9 @@
         _today = first.Hours is null ? null
             : branches.Count > 1 ? $"{BranchOffices.NameOf(first.Branch)} bugün {first.Hours} açık" : $"Bugün {first.Hours} açık";
     }
+
+    /// <summary>Spreads the sections over the day: the first at first light, the last at night. More sections than legs
+    /// (a kind added later) stay on the last one.</summary>
+    private static int[] Legs(int count)
+        => [.. Enumerable.Range(0, count).Select(i => count == 1 ? LastLeg : 1 + (int)Math.Round(i * (LastLeg - 1d) / (count - 1)))];
 }

@@ -2,11 +2,13 @@
 
 @* Theme "ufuk": Footer slot. FIXED signature (Components/Themes/README.md): Branding, Pages, LegalPages.
 
-   The phone number is large: people look for it at the end of a page. The legal column exists only when the company has
-   published legal pages (T2). *@
+   Night, and the end of the road: it comes in where the page's last section left it and stops at a lit house. The phone
+   number is large: people look for it at the end of a page. The legal column exists only when the company has published
+   legal pages (T2). *@
 
-<footer class="uf-footer">
-    <div class="wrap uf-footer-inner">
+<footer class="uf-footer uf-lit">
+    <div class="uf-run" aria-hidden="true"></div>
+    <div class="uf-stop uf-footer-inner">
         <div class="uf-footer-brand">
             <a class="uf-brand" href="/"><BrandMark Name="@Name" LogoVersion="@Branding?.LogoVersion" /></a>
             @if (SiteFactsText.Founded(Branding?.Facts) is { } founded) { <p>@founded</p> }
@@ -39,7 +41,22 @@
             </div>
         }
     </div>
-    <div class="uf-footer-end"><div class="wrap">© @DateTime.Now.Year @Name</div></div>
+    <div class="uf-band" aria-hidden="true">
+        <svg class="uf-art" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMid slice" focusable="false">
+            <path class="uf-c-peak" d="M0 150L170 60 330 132 520 40 720 150ZM700 150L900 66 1060 128 1230 52 1440 140V150Z" />
+            <path class="uf-c-shade" d="M170 60L330 132 320 150H230ZM520 40L720 150H590ZM900 66L1060 128 1050 150H960ZM1230 52L1440 140V150H1300Z" />
+            <path class="uf-c-night" d="M0 148H1440V300H0Z" />
+        </svg>
+        <div class="uf-lane">
+            <UfukRoad Path="M100 0C100 36 97 50 88 50H22" />
+            <svg class="uf-home" viewBox="0 0 160 150" focusable="false">
+                <path class="uf-c-line" d="M12 150V62L80 10 148 62V150Z" /><path class="uf-c-brand" d="M80 0L160 62 150 74 80 20 10 74 0 62Z" />
+                <path class="uf-c-road" d="M84 84H138V150H84Z" /><path class="uf-c-lamp" d="M28 82H62V112H28ZM68 40H92V58H68Z" />
+            </svg>
+        </div>
+    </div>
+    <UfukCar />
+    <div class="uf-stop uf-footer-end">© @DateTime.Now.Year @Name</div>
 </footer>
 
 @code {

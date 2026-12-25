@@ -1,50 +1,36 @@
-@using System.Globalization
-
 @* Theme "ufuk": Fleet slot. FIXED signature (Components/Themes/README.md): Model (FleetModel).
 
-   Home page: the road of the welcome area runs on down the page and the cars are stops beside it, on alternating sides.
-   The road, the stops and the caller's heading share one grid (`.uf-route`, UfukHome), so nothing wraps them here.
-   Everywhere else: a calm list without the road. The filter is printed even when nothing matches, so it can be cleared.
-   No cards and no empty state: nothing (T2). *@
+   Home page, similar cars and 404: windscreen cards (`uf-rides`). Availability: a compact list (`uf-results`), two or
+   three cars on a phone screen. There the filter is printed even when nothing matches, so it can be cleared, and the
+   company's terms follow the list, so the first car stays on the first screen. No cards and no empty state: nothing (T2). *@
 
-@if (Model.Placement == FleetPlacement.Home)
+@if (Model.Summary is not null || Model.Filter is not null)
 {
-    @if (_stops > 0)
-    {
-        <svg class="uf-route-road" viewBox="0 0 100 @((_stops + 1) * 100)" preserveAspectRatio="none" style="--rows:@(_stops + 1);--pairs:@((_stops + 1) / 2)" aria-hidden="true" focusable="false">
-            <path class="uf-rr-verge" d="@_road" /><path class="uf-rr-asphalt" d="@_road" /><path class="uf-rr-line" d="@_road" />
-            <path class="uf-rr-inner" d="@_road" /><path class="uf-rr-dash" d="@_road" />
-        </svg>
-        <CascadingValue Name="UfukLargePhoto" Value="true">
-            @* `role`: Safari drops the list role of a list without markers. *@
-            <ul class="uf-stops" role="list">
-                @foreach (var (card, i) in Model.Cards.Take(_stops).Select((c, i) => (c, i)))
-                {
-                    <li style="--i:@(i + 1);--pair:@(i / 2 + 2)"><ThemedCard Card="card" Dates="Model.Dates" /></li>
-                }
-            </ul>
-        </CascadingValue>
-        @if (Model.Cards.Count > _stops)
+    @* Count and filter share a line; the opened filter takes the full width below it. *@
+    <div class="uf-tools">
+        @if (Model.Cards.Count > 0 && Model.Summary is { } summary)
         {
-            <p class="uf-route-end" style="--i:@(_stops + 1);--pair:@((_stops + 1) / 2 + 2)">
-                <a class="btn btn-brand" href="/musaitlik">Tüm araçlar (@PriceText.Count(Model.Cards.Count))</a>
-            </p>
+            <div class="sonuc-ozet" role="@(summary.Live ? "status" : null)">
+                <strong>@summary.Headline</strong>
+                <span class="muted">@summary.Description</span>
+            </div>
         }
-    }
-    return;
-}
-@if (Model.Placement == FleetPlacement.Availability && Model.Filter is { } filter)
-{
-    <FleetFilterForm Filter="filter" />
+        @if (Model.Placement == FleetPlacement.Availability && Model.Filter is { } filter) { <FleetFilterForm Filter="filter" /> }
+    </div>
 }
 @if (Model.Cards.Count > 0)
 {
-    @if (Model.Summary is { } summary)
+    @if (Model.Notice is { Length: > 0 } note) { <p class="not-kutu">@note</p> }
+    @* `role`: Safari drops the list role of a list without markers. *@
+    <ul class="@(Model.Placement == FleetPlacement.Availability ? "uf-results" : "uf-rides")" role="list">
+        @foreach (var card in Model.Placement == FleetPlacement.Home ? Model.Cards.Take(MaxOnHome) : Model.Cards)
+        {
+            <li><ThemedCard Card="card" Dates="Model.Dates" /></li>
+        }
+    </ul>
+    @if (Model.Placement == FleetPlacement.Home)
     {
-        <div class="sonuc-ozet" role="@(summary.Live ? "status" : null)">
-            <strong>@summary.Headline</strong>
-            <span class="muted">@summary.Description</span>
-        </div>
+        <p class="uf-all"><a class="btn uf-btn-line" href="/musaitlik">Tüm araçlar (@PriceText.Count(Model.Cards.Count))</a></p>
     }
     @if (Model.Placement == FleetPlacement.Availability && SiteFactsText.Chips(Model.Facts) is { Count: > 0 } chips)
     {
@@ -52,16 +38,6 @@
             @foreach (var c in chips) { <li>@c</li> }
         </ul>
     }
-    @if (Model.Notice is { Length: > 0 } note)
-    {
-        <p class="not-kutu">@note</p>
-    }
-    <ul class="uf-cards @(Model.Placement == FleetPlacement.Availability ? "uf-list" : "uf-trio")">
-        @foreach (var card in Model.Cards)
-        {
-            <li><ThemedCard Card="card" Dates="Model.Dates" /></li>
-        }
-    </ul>
 }
 else if (Model.Empty is { } empty)
 {
@@ -78,32 +54,8 @@ else if (Model.Empty is { } empty)
 }
 
 @code {
-    /// <summary>Most cars beside the road on the home page; the rest are behind "Tüm araçlar".</summary>
-    private const int MaxStops = 6;
+    /// <summary>Most cars on the home page (phones show four); the rest are behind "Tüm araçlar".</summary>
+    private const int MaxOnHome = 6;
 
     [Parameter, EditorRequired] public FleetModel Model { get; set; } = default!;
-
-    private int _stops;
-    private string _road = "";
-
-    protected override void OnParametersSet()
-    {
-        _stops = Math.Min(MaxStops, Model.Cards.Count);
-        _road = Road(_stops + 1);
-    }
-
-    /// <summary>The road seen from above, one bend for each car (100 units), towards its side. It starts a row early
-    /// and ends a row late; css clips it at the section's edges.</summary>
-    private static string Road(int rows)
-    {
-        const int bend = 26;
-        var path = new System.Text.StringBuilder(FormattableString.Invariant($"M{50 - bend} -50"));
-        for (var row = 0; row <= rows; row++)
-        {
-            var from = 50 + (row % 2 == 0 ? -bend : bend);
-            var y = row * 100;
-            path.Append(CultureInfo.InvariantCulture, $"C{from} {y - 5} {100 - from} {y + 5} {100 - from} {y + 50}");
-        }
-        return path.ToString();
-    }
 }
