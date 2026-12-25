@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using RentACar.Application.Bookings;
 using RentACar.Application.Common;
 using RentACar.Application.Customers;
@@ -5,8 +6,9 @@ using RentACar.Application.Vehicles;
 
 namespace RentACar.Api.Common;
 
-/// <summary>Tutarlı JSON hata zarfı (error code + message).</summary>
-public sealed record ApiError(string Error, string Message);
+/// <summary>Tutarlı JSON hata zarfı (error code + message). <c>field</c> yalnız hata tek bir alana/başlığa aitse yazılır.</summary>
+public sealed record ApiError(string Error, string Message,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Field = null);
 
 /// <summary>
 /// Domain/uygulama istisnalarını tutarlı HTTP durum + JSON zarfına çevirir:
@@ -43,7 +45,7 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
         }
         catch (ValidationException ex)
         {
-            await WriteAsync(ctx, StatusCodes.Status400BadRequest, "validation", ex.Message);
+            await WriteAsync(ctx, StatusCodes.Status400BadRequest, "validation", ex.Message, ex.Alan);
         }
         // Bağlama hatası (bozuk tarih/JSON): Development'ta ThrowOnBadRequest istisna atar → 500 değil 400.
         catch (BadHttpRequestException ex)
@@ -57,12 +59,12 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
         }
     }
 
-    private static async Task WriteAsync(HttpContext ctx, int status, string error, string message)
+    private static async Task WriteAsync(HttpContext ctx, int status, string error, string message, string? field = null)
     {
         if (ctx.Response.HasStarted) return;
         ctx.Response.Clear();
         ctx.Response.StatusCode = status;
         // WriteAsJsonAsync → uygulamanın yapılandırılmış JSON seçenekleri (camelCase) ile tutarlı zarf.
-        await ctx.Response.WriteAsJsonAsync(new ApiError(error, message));
+        await ctx.Response.WriteAsJsonAsync(new ApiError(error, message, field));
     }
 }

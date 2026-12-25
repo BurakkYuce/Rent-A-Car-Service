@@ -19,7 +19,7 @@ public sealed class ApiFinanceTests(PostgresFixture fx)
 
     private static async Task<Guid> CreateIdAsync(HttpClient c, string url, object body)
     {
-        var resp = await c.PostAsJsonAsync(url, body);
+        var resp = await c.PostMoneyAsync(url, body);
         Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
         using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
         return doc.RootElement.GetProperty("id").GetGuid();

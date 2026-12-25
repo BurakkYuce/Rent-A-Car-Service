@@ -10,7 +10,10 @@ namespace RentACar.Api.Endpoints;
 /// Finans JSON API: tahsilat/ödeme/virman/ters kayıt + cari bakiye/ekstre + fatura. Tüm grup
 /// FinanceWrite (Admin/Yönetici/Muhasebe) → yetkisiz 403, token yok 401. Para mantığı mevcut
 /// (adversarial-incelenmiş) CashService/InvoiceService'tedir; API yalnız taşıma + DTO. Tenant
-/// izolasyonu JWT→ApiIdentity→RLS; dengesizlik/geçersizlik → 400, idempotent ters → 400.
+/// izolasyonu JWT→ApiIdentity→RLS; dengesizlik/geçersizlik → 400.
+/// <para><b>Çift gönderim:</b> tahsilat/ödeme/virman <c>Idempotency-Key</c> başlığı ister (yoksa 400). Aynı anahtarla
+/// tekrar: tahsilat/ödeme 409 <c>duplicate_submission</c>; virman aynı içerikte 200 (yazmaz), farklı içerikte 409. Ters
+/// kayıt (ikinci → 409) ve kiradan fatura (yeni bedel yoksa → 400) yapısal korumalıdır, başlık istemez.</para>
 /// </summary>
 public static class FinanceApi
 {
@@ -25,21 +28,22 @@ public static class FinanceApi
         grp.MapGet("/cash/{id:guid}", async (Guid id, CashService svc, CancellationToken ct) =>
             await svc.GetAsync(id, ct) is { } t ? Results.Ok(CashTransactionResponse.From(t)) : CashNotFound());
 
-        grp.MapPost("/cash/collect", async (CashRequest req, CashService svc, CancellationToken ct) =>
+        grp.MapPost("/cash/collect", async (CashRequest req, HttpContext http, CashService svc, CancellationToken ct) =>
         {
-            var id = await svc.CollectAsync(req.ToInput(), ct);
+            var id = await svc.CollectAsync(req.ToInput(IdempotencyHeader.RequiredKey(http)), ct);
             return Results.Created($"/api/v1/finance/cash/{id}", CashTransactionResponse.From((await svc.GetAsync(id, ct))!));
         });
 
-        grp.MapPost("/cash/pay", async (CashRequest req, CashService svc, CancellationToken ct) =>
+        grp.MapPost("/cash/pay", async (CashRequest req, HttpContext http, CashService svc, CancellationToken ct) =>
         {
-            var id = await svc.PayAsync(req.ToInput(), ct);
+            var id = await svc.PayAsync(req.ToInput(IdempotencyHeader.RequiredKey(http)), ct);
             return Results.Created($"/api/v1/finance/cash/{id}", CashTransactionResponse.From((await svc.GetAsync(id, ct))!));
         });
 
-        grp.MapPost("/cash/transfer", async (TransferRequest req, CashService svc, CancellationToken ct) =>
+        grp.MapPost("/cash/transfer", async (TransferRequest req, HttpContext http, CashService svc, CancellationToken ct) =>
         {
             await svc.TransferAsync(req.Kaynak, req.Hedef, req.Tutar, req.Doviz, req.Kur, req.Aciklama,
+                operationKey: IdempotencyHeader.RequiredKey(http),
                 sourceAccountId: req.KaynakHesapId, targetAccountId: req.HedefHesapId,
                 receiptNo: req.MakbuzNo, branch: req.Sube, ct: ct);   // FAZ-50
             return Results.Ok(new { transferred = true });

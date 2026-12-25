@@ -84,4 +84,12 @@ public static class ApiClientExtensions
         c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return c;
     }
+
+    /// <summary>Para yazan uca POST: <c>Idempotency-Key</c> zorunludur; anahtar verilmezse her çağrı YENİ işlemdir.</summary>
+    public static Task<HttpResponseMessage> PostMoneyAsync(this HttpClient c, string url, object body, string? key = null)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
+        request.Headers.Add("Idempotency-Key", key ?? Guid.NewGuid().ToString());
+        return c.SendAsync(request);
+    }
 }

@@ -130,7 +130,7 @@ public sealed class TahsilatKurOtomatikTests(PostgresFixture fx)
 
         // JSON gövdesinde Kur alanı hiç gönderilmedi → null → otomatik 40 (eski DTO default'u 1m'di).
         var req = new RentACar.Api.Dtos.CashRequest { CariId = account, Tutar = 100m, Doviz = "EUR" };
-        await cash.CollectAsync(req.ToInput());
+        await cash.CollectAsync(req.ToInput(Guid.NewGuid()));
         Assert.Equal(-4000m, await cash.GetAccountBalanceAsync(account)); // 100×40 (elle) — 100 DEĞİL
     }
 

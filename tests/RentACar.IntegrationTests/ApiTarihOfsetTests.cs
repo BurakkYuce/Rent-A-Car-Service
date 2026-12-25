@@ -26,7 +26,7 @@ public sealed class ApiTarihOfsetTests(PostgresFixture fx)
 
     private static async Task<JsonElement> PostCreatedAsync(HttpClient c, string url, object body)
     {
-        var resp = await c.PostAsJsonAsync(url, body);
+        var resp = await c.PostMoneyAsync(url, body);
         var raw = await resp.Content.ReadAsStringAsync();
         Assert.True(resp.StatusCode == HttpStatusCode.Created, $"POST {url} → {(int)resp.StatusCode}: {raw}");
         return JsonDocument.Parse(raw).RootElement.Clone();
@@ -133,7 +133,7 @@ public sealed class ApiTarihOfsetTests(PostgresFixture fx)
         });
         Assert.Equal(HttpStatusCode.BadRequest, body.StatusCode);
 
-        var numeric = await c.PostAsJsonAsync("/api/v1/finance/cash/collect",
+        var numeric = await c.PostMoneyAsync("/api/v1/finance/cash/collect",
             new { cariId = Guid.NewGuid(), tutar = 100m, tarih = 12345 }); // sayı: dize değil
         Assert.Equal(HttpStatusCode.BadRequest, numeric.StatusCode);
 
