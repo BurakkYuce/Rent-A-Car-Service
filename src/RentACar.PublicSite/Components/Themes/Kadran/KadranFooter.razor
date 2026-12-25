@@ -5,17 +5,17 @@
    The phone number is large: people look for it at the end of a page. The legal column exists only when the company has
    published legal pages (T2). *@
 
-<footer class="sl-footer">
-    <div class="wrap sl-footer-inner">
-        <div class="sl-footer-brand">
-            <a class="sl-brand @(Name.Length > 28 ? "sl-brand-long" : null)" href="/"><BrandMark Name="@Name" LogoVersion="@Branding?.LogoVersion" /></a>
+<footer class="kd-footer">
+    <div class="wrap kd-footer-inner">
+        <div class="kd-footer-brand">
+            <a class="kd-brand @(Name.Length > 28 ? "kd-brand-long" : null)" href="/"><BrandMark Name="@Name" LogoVersion="@Branding?.LogoVersion" /></a>
             @if (!string.IsNullOrWhiteSpace(Branding?.Address)) { <p>@Branding!.Address</p> }
             @if (SiteFactsText.Founded(Branding?.Facts) is { } founded) { <p>@founded</p> }
         </div>
         @if (_contact.TelLink is not null || _contact.WaLink is not null || _contact.Email is not null)
         {
-            <ul class="sl-footer-contact" aria-label="İletişim">
-                @if (_contact.TelLink is not null) { <li><a class="sl-footer-tel" href="@_contact.TelLink">@_contact.Phone</a></li> }
+            <ul class="kd-footer-contact" aria-label="İletişim">
+                @if (_contact.TelLink is not null) { <li><a class="kd-footer-tel" href="@_contact.TelLink">@_contact.Phone</a></li> }
                 @if (_contact.WaLink is not null) { <li><a href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan yazın</a></li> }
                 @if (_contact.Email is not null) { <li><a href="@($"mailto:{_contact.Email}")">@_contact.Email</a></li> }
             </ul>
@@ -30,7 +30,7 @@
             </ul>
         }
     </div>
-    <p class="wrap sl-footer-end">© @DateTime.Now.Year @Name</p>
+    <p class="wrap kd-footer-end">© @DateTime.Now.Year @Name</p>
 </footer>
 
 @code {

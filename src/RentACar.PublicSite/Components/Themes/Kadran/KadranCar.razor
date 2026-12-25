@@ -1,0 +1,82 @@
+@using RentACar.Application.Fleet
+
+@* One car of a list (behind the Card slot and used directly by KadranFleet, which picks the layout).
+
+   The photo stands on a black screen and is never cropped: a phone picture or an odd format keeps the whole car. TWO price
+   modes: dates CHOSEN (Card.Days/Total filled) counts the total and names the daily price next to it; NO dates counts the
+   daily price and never says "müsait" (T1). The whole card leads to the listing (the heading link covers it with ::after);
+   the buttons are separate targets above it. No <a> inside an <a>. *@
+
+<article class="kd-car">
+    <div class="kd-screen">
+        @if (Card.CoverPhotoId is { } photoId)
+        {
+            @* Lazy; only the first card of the first screen (Priority) loads at once. *@
+            <img src="@VehiclePhotoUrls.Thumb(photoId)" srcset="@VehiclePhotoUrls.SrcSet(photoId)" sizes="@Sizes" alt="@Card.Baslik"
+                 loading="@(Card.Priority ? "eager" : "lazy")" fetchpriority="@(Card.Priority ? "high" : null)" decoding="async" />
+        }
+        else
+        {
+            <VehicleSilhouette />
+        }
+        @if (!string.IsNullOrWhiteSpace(Card.Badge)) { <p class="kd-badge">@Card.Badge</p> }
+    </div>
+    <div class="kd-car-text">
+        <h3><a href="@Card.DetailUrl">@KadranScale.NameOf(Card.Baslik, Card.AllFeatures)</a></h3>
+        <KadranLamps Features="Card.AllFeatures" WithSeats="Layout != KadranCarLayout.Tile" />
+        @if (MetaLine is { Length: > 0 } meta) { <p>@meta</p> }
+    </div>
+    @if (Layout == KadranCarLayout.Tile)
+    {
+        <p class="kd-car-price"><KadranOdometer Amount="Card.GunlukFiyat" /><span><b>günlük</b> @VatText</span></p>
+    }
+    else
+    {
+        <div class="kd-car-buy">
+            <p class="kd-car-price">
+                <KadranOdometer Amount="@(Card.Total ?? Card.GunlukFiyat)" />
+                @if (Card.Days is { } days && Card.Total is not null)
+                {
+                    <span><b>@PriceText.Count(days) gün toplam</b> <span>günlük @PriceText.Tl(Card.GunlukFiyat), @VatText</span></span>
+                }
+                else
+                {
+                    <span><b>günlük</b> <span>@VatText</span></span>
+                }
+            </p>
+            <a class="btn btn-brand" href="@Card.QuoteUrl">Rezervasyon talebi<span class="gorunmez">: @Card.Baslik</span></a>
+            @if (Card.WhatsAppLink is not null)
+            {
+                @* The accessible name starts with the visible label (WCAG 2.5.3) and names the car. *@
+                <a class="kd-ask" href="@Card.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor<span class="gorunmez">: @Card.Baslik</span></a>
+            }
+        </div>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public ListingCard Card { get; set; } = default!;
+    [Parameter] public KadranCarLayout Layout { get; set; }
+
+    private string VatText => Card.KdvDahil ? "KDV dahil" : "KDV hariç";
+
+    /// <summary>A tile on a phone is wider than stated: the 400 px copy is enough there and spares mobile data.</summary>
+    private string Sizes => Layout switch
+    {
+        KadranCarLayout.Tile => "(min-width: 900px) 390px, 130px",
+        KadranCarLayout.Alone => "(min-width: 900px) 620px, 92vw",
+        _ => "(min-width: 900px) 210px, 132px",
+    };
+
+    /// <summary>"2023 model, 3 araç"; with dates "3 araç müsait" (rented cars are already taken off).</summary>
+    private string? MetaLine
+    {
+        get
+        {
+            var parts = new List<string>(2);
+            if (!string.IsNullOrWhiteSpace(Card.YearRange)) parts.Add($"{Card.YearRange} model");
+            if (Card.VehicleCount > 1) parts.Add(Card.Days is null ? $"{Card.VehicleCount} araç" : $"{Card.VehicleCount} araç müsait");
+            return parts.Count == 0 ? null : string.Join(", ", parts);
+        }
+    }
+}
