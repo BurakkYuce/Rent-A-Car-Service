@@ -276,7 +276,7 @@ export class SettingsPage {
         if (!heading) return;
         heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
-        heading.scrollIntoView({ block: 'start' });
+        heading.scrollIntoView({ block: 'center' }); // a heading at the top would hide under the sticky bar
       },
       { injector: this.injector },
     );

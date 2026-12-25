@@ -116,7 +116,7 @@ record DetailHeroModel(FleetShowcaseDetail Listing, IReadOnlyList<DetailRate> Ra
   özelliğinden gelir ve **çoğu firmada girilmemiştir**: sınıfa dayanan parçanın yedeği olmalı. Süzülmüş liste adresi
   `/musaitlik?sinif=SUV` (değer `Uri.EscapeDataString` ile).
 - DetailHero kendi `wrap`'ini basar; tarih formu `<SearchForm Action="/musaitlik" Listing="@Model.Listing.Slug" … />`.
-  Tarife satırları hesaplanmış gelir, tema hesap yapmaz.
+  Tarife satırları (`Rates`) o gün aralığının GÜNLÜK fiyatıdır, hesaplanmış gelir; tema hesap yapmaz.
 
 ### Ortak bileşenler ve yardımcılar
 
@@ -212,6 +212,8 @@ karede görünen dosyalar `FontPreloads`'a girer. Hiçbir temanın kullanmadığ
 - Çözüm sırası (`ThemeAccessor`): önizleme → firmanın kaydı → temanın varsayılanı.
 - `?tema=<anahtar>&palet=<set>&renk=%23rrggbb`: yalnız o istekte geçerli, `noindex`, kanonik adres değişmez, 404 sayfası da
   taşır. Geçersiz değer yok sayılır; başka temanın seti varsayılana düşer.
+- `?taslak=<kimlik>`: paneldeki "Kaydetmeden önizle". Bölüm yazıları, sırası ve gizlemesi `SiteDesignDrafts`'tan gelir (kiracı
+  başına bir satır, 1 saat); yayındaki site değişmez.
 - Eski anahtarlar kalıcı eş anlamlıdır (`SiteThemeKeys.LegacyAliases`): `anahtar`, `pazar`, `tarife` → `ufuk`; `kiyas`,
   `rota`, `kontuar` → `tabela`; `paket`, `vitrin` → `kadran`. Kayıtlı değerleri `MoveSitesToTheFourNewThemes` taşıdı.
 - Yeni tema eklemek: klasör + css + `SiteThemeKeys.All` + `SiteThemes.All` + `SitePaletteKeys.ByTheme`; SPA'da `SITE_THEMES`

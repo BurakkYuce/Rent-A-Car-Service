@@ -37,6 +37,8 @@ body {
 }
 /* Mobil alt eylem çubuğunun telafisi .page'de (değişkeni açan sınıf .page'de, body'ye miras gitmez). */
 .page { padding-bottom: var(--altbar); }
+/* Company texts: a single line break the owner typed stays a line break. */
+:is(#announcement, #about) p { white-space: pre-line; }
 
 h1, h2, h3 {
   font-family: var(--font-display);
