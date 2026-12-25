@@ -11,7 +11,7 @@
     <div class="tb-car-photo">
         @if (Card.CoverPhotoId is { } photoId)
         {
-            <img src="@($"/foto/{photoId}/thumb")" srcset="@($"/foto/{photoId}/thumb 400w, /foto/{photoId} 1600w")"
+            <img src="@VehiclePhotoUrls.Thumb(photoId)" srcset="@VehiclePhotoUrls.SrcSet(photoId)"
                  sizes="(min-width: 960px) 380px, (min-width: 640px) 50vw, 100vw" alt="@Card.Baslik" width="400" height="300"
                  loading="@(Card.Priority ? "eager" : "lazy")" fetchpriority="@(Card.Priority ? "high" : null)" decoding="async" />
         }

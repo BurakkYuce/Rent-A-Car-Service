@@ -59,7 +59,7 @@
             // Görseller MUTLAK adres olmalı (arama motoru göreli yolu çözemez); sayfadaki TÜM fotoğraflar.
             ["image"] = root is null || Detail.PhotoIds.Count == 0
                 ? null
-                : Detail.PhotoIds.Select(id => $"{root}/foto/{id}").ToArray(),
+                : Detail.PhotoIds.Select(id => root + VehiclePhotoUrls.Medium(id)).ToArray(),
             ["offers"] = new Dictionary<string, object?>
             {
                 ["@type"] = "Offer",

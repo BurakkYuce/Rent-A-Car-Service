@@ -1,6 +1,6 @@
 using RentACar.Application.TenantSettings;
 using RentACar.PublicSite.Components.Themes.Otopark;
-using RentACar.PublicSite.Components.Themes.Salon;
+using RentACar.PublicSite.Components.Themes.Kadran;
 using RentACar.PublicSite.Components.Themes.Tabela;
 using RentACar.PublicSite.Components.Themes.Ufuk;
 
@@ -57,7 +57,7 @@ public static class SiteThemes
         "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,"
         + "U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF";
 
-    public static readonly IReadOnlyList<SiteTheme> All = [UfukTheme.Theme, TabelaTheme.Theme, SalonTheme.Theme, OtoparkTheme.Theme];
+    public static readonly IReadOnlyList<SiteTheme> All = [UfukTheme.Theme, TabelaTheme.Theme, KadranTheme.Theme, OtoparkTheme.Theme];
 
     /// <summary>Anahtardan tema; eski anahtar yeni karşılığına (<see cref="SiteThemeKeys.LegacyAliases"/>),
     /// boş/bilinmeyen → varsayılan (<see cref="SiteThemeKeys.Default"/>).</summary>

@@ -12,7 +12,7 @@
         @if (Card.CoverPhotoId is { } photoId)
         {
             @* Small image (400 px), lazy; only the first card of the first screen (Priority) loads at once. *@
-            <img src="@($"/foto/{photoId}/thumb")" alt="@Card.Baslik" width="400" height="300"
+            <img src="@VehiclePhotoUrls.Thumb(photoId)" alt="@Card.Baslik" width="400" height="300"
                  loading="@(Card.Priority ? "eager" : "lazy")" fetchpriority="@(Card.Priority ? "high" : null)" decoding="async" />
         }
         else

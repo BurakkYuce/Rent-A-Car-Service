@@ -1,4 +1,4 @@
-@* Theme "salon": DetailHero slot. FIXED signature (Components/Themes/README.md): Model (DetailHeroModel).
+@* Theme "kadran": DetailHero slot. FIXED signature (Components/Themes/README.md): Model (DetailHeroModel).
 
    Phone: photo, name, daily price and two buttons in the first screen, then the other photos, the rates and the date form.
    Wide screens: the name across the wall like a stage, the photos running off the left edge, the set table of rates sticky
@@ -27,12 +27,12 @@
             @if (Model.Listing.PhotoIds.Count > 0)
             {
                 var cover = Model.Listing.PhotoIds[0];
-                <img src="@($"/foto/{cover}")" srcset="@($"/foto/{cover}/thumb 400w, /foto/{cover} 1600w")"
+                <img src="@VehiclePhotoUrls.Medium(cover)" srcset="@VehiclePhotoUrls.SrcSet(cover)"
                      sizes="(min-width: 960px) 64vw, 100vw" alt="@Model.Listing.Baslik" fetchpriority="high" decoding="async" />
             }
             else
             {
-                <SalonCarDrawing />
+                <KadranCarDrawing />
             }
         </figure>
         @if (Model.Listing.PhotoIds.Count > 1)
@@ -42,8 +42,8 @@
                 {
                     var id = Model.Listing.PhotoIds[i];
                     <li>
-                        <a class="sl-photo" href="@($"/foto/{id}")">
-                            <img src="@($"/foto/{id}/thumb")" srcset="@($"/foto/{id}/thumb 400w, /foto/{id} 1600w")"
+                        <a class="sl-photo" href="@VehiclePhotoUrls.Medium(id)">
+                            <img src="@VehiclePhotoUrls.Thumb(id)" srcset="@VehiclePhotoUrls.SrcSet(id)"
                                  sizes="(min-width: 960px) 32vw, 60vw" alt="@($"{Model.Listing.Baslik}, fotoğraf {i + 1}")" loading="lazy" decoding="async" />
                         </a>
                     </li>
@@ -89,12 +89,12 @@
 @code {
     [Parameter, EditorRequired] public DetailHeroModel Model { get; set; } = default!;
 
-    private SalonTitle _title = default!;
+    private KadranTitle _title = default!;
     private IReadOnlyList<FactLine> _terms = [];
 
     protected override void OnParametersSet()
     {
-        _title = SalonTitle.From(Model.Listing.Baslik, Model.Listing.Features);
+        _title = KadranTitle.From(Model.Listing.Baslik, Model.Listing.Features);
         _terms = SiteFactsText.Lines(Model.Branding?.Facts);
     }
 }

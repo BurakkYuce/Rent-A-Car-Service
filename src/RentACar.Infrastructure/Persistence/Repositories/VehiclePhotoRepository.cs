@@ -33,6 +33,24 @@ public sealed class VehiclePhotoRepository(IDbContextFactory<AppDbContext> facto
         return await db.VehiclePhotos.AsNoTracking().FirstOrDefaultAsync(p => p.Id == photoId, ct);
     }
 
+    public async Task<byte[]?> FindThumbBytesAsync(Guid photoId, CancellationToken ct = default)
+    {
+        await using var db = await _factory.CreateDbContextAsync(ct);
+        return await db.VehiclePhotos.Where(p => p.Id == photoId).Select(p => p.ThumbBytes).FirstOrDefaultAsync(ct);
+    }
+
+    public async Task<byte[]?> FindMediumBytesAsync(Guid photoId, CancellationToken ct = default)
+    {
+        await using var db = await _factory.CreateDbContextAsync(ct);
+        return await db.VehiclePhotos.Where(p => p.Id == photoId).Select(p => p.MediumBytes).FirstOrDefaultAsync(ct);
+    }
+
+    public async Task SetMediumBytesAsync(Guid photoId, byte[] bytes, CancellationToken ct = default)
+    {
+        await using var db = await _factory.CreateDbContextAsync(ct);
+        await db.VehiclePhotos.Where(p => p.Id == photoId).ExecuteUpdateAsync(s => s.SetProperty(p => p.MediumBytes, bytes), ct);
+    }
+
     public async Task<int> CountAsync(Guid vehicleId, CancellationToken ct = default)
     {
         await using var db = await _factory.CreateDbContextAsync(ct);

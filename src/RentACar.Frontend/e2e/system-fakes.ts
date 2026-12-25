@@ -230,8 +230,8 @@ export const siteDesign = (extra: Record<string, unknown> = {}) => ({
           geceZemin: '#0d1418',
         },
         {
-          anahtar: 'turistik',
-          ad: 'Turistik',
+          anahtar: 'havalimani',
+          ad: 'Havalimanı',
           zemin: '#f4f2ee',
           murekkep: '#271c14',
           ana: '#6f4320',
@@ -241,11 +241,11 @@ export const siteDesign = (extra: Record<string, unknown> = {}) => ({
       ],
     },
     {
-      tema: 'salon',
+      tema: 'kadran',
       paletler: [
         {
-          anahtar: 'bordo',
-          ad: 'Bordo',
+          anahtar: 'sari',
+          ad: 'Sarı',
           zemin: '#4a0f1c',
           murekkep: '#f8ebe7',
           ana: '#f2cfc6',
@@ -253,8 +253,8 @@ export const siteDesign = (extra: Record<string, unknown> = {}) => ({
           geceZemin: '#330a13',
         },
         {
-          anahtar: 'petrol',
-          ad: 'Petrol',
+          anahtar: 'kobalt',
+          ad: 'Kobalt',
           zemin: '#0d3b47',
           murekkep: '#e9f4f6',
           ana: '#cfe9f0',

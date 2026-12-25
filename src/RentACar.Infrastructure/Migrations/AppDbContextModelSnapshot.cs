@@ -8702,6 +8702,9 @@ namespace RentACar.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<byte[]>("MediumBytes")
+                        .HasColumnType("bytea");
+
                     b.Property<int>("Sira")
                         .HasColumnType("integer");
 

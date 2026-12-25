@@ -99,7 +99,7 @@
         <aside class="ozet-kart" aria-labelledby="ozet-baslik">
             @if (_listing.PhotoIds.Count > 0)
             {
-                <img src="@($"/foto/{_listing.PhotoIds[0]}/thumb")" alt="" width="400" height="267" decoding="async" />
+                <img src="@VehiclePhotoUrls.Thumb(_listing.PhotoIds[0])" alt="" width="400" height="267" decoding="async" />
             }
             <div class="ozet-kart-ic">
                 <p class="muted small">Seçtiğiniz araç</p>

@@ -107,8 +107,8 @@ public sealed class UiSiteDesignTests(WebFixture fx)
         var admin = await _kit.LoginAsync(await SetupAsync(settingsRow: false), Who.Admin);
         var first = await GetAsync(admin);
         Assert.Equal(JsonValueKind.Null, first.GetProperty("surum").ValueKind);
-        var saved = await Json(await PutAsync(admin, first, b => b["siteTemasi"] = "salon"));
-        Assert.Equal("salon", saved.GetProperty("siteTemasi").GetString());
+        var saved = await Json(await PutAsync(admin, first, b => b["siteTemasi"] = "kadran"));
+        Assert.Equal("kadran", saved.GetProperty("siteTemasi").GetString());
         Assert.Equal(JsonValueKind.String, saved.GetProperty("surum").ValueKind);
     }
 
@@ -168,19 +168,19 @@ public sealed class UiSiteDesignTests(WebFixture fx)
         var catalog = first.GetProperty("sitePaletSecenekleri").EnumerateArray()
             .ToDictionary(t => t.GetProperty("tema").GetString()!,
                 t => t.GetProperty("paletler").EnumerateArray().Select(p => p.GetProperty("anahtar").GetString()).ToList());
-        Assert.Equal(["ufuk", "tabela", "salon", "otopark"], catalog.Keys);
+        Assert.Equal(["ufuk", "tabela", "kadran", "otopark"], catalog.Keys);
         Assert.Equal(["ege", "gunbatimi", "karadeniz", "kapadokya"], catalog["ufuk"]);
-        Assert.Equal(["otoyol", "devlet", "turistik", "sehirici"], catalog["tabela"]);
-        Assert.Equal(["bordo", "yesil", "petrol", "taba"], catalog["salon"]);
-        Assert.Equal(["turuncu", "mavi", "yesil", "pembe"], catalog["otopark"]);
+        Assert.Equal(["otoyol", "devlet", "havalimani", "sehirici"], catalog["tabela"]);
+        Assert.Equal(["sari", "kirmizi", "kobalt", "beyaz"], catalog["kadran"]);
+        Assert.Equal(["mor", "mavi", "yesil", "pembe"], catalog["otopark"]);
         // The colours of a card belong to the theme's design (a structural test compares them with the site's palettes).
         var card = first.GetProperty("sitePaletSecenekleri")[0].GetProperty("paletler")[0];
         foreach (var chip in new[] { "zemin", "murekkep", "ana", "geceZemin" })
             Assert.Matches("^#[0-9a-f]{6}$", card.GetProperty(chip).GetString());
 
-        await Json(await PutAsync(admin, first, b => { b["siteTemasi"] = "Tabela"; b["sitePaleti"] = " Turistik "; b["siteVurguRengi"] = "#C0392B"; }));
+        await Json(await PutAsync(admin, first, b => { b["siteTemasi"] = "Tabela"; b["sitePaleti"] = " Havalimani "; b["siteVurguRengi"] = "#C0392B"; }));
         var saved = await GetAsync(admin);
-        Assert.Equal(("tabela", "turistik", "#c0392b"), (saved.GetProperty("siteTemasi").GetString(),
+        Assert.Equal(("tabela", "havalimani", "#c0392b"), (saved.GetProperty("siteTemasi").GetString(),
             saved.GetProperty("sitePaleti").GetString(), saved.GetProperty("siteVurguRengi").GetString()));
 
         // A full PUT of the settings leaves the design alone (the fields moved away from there).
@@ -196,7 +196,7 @@ public sealed class UiSiteDesignTests(WebFixture fx)
     }
 
     // Invalid theme, palette or colour: 400 on its OWN field only; the message lists the valid values but not the legacy
-    // keys, and nothing is stored. A legacy theme key (vitrin = salon) also counts as its new key for palette ownership.
+    // keys, and nothing is stored. A legacy theme key (vitrin = kadran) also counts as its new key for palette ownership.
     [Fact]
     public async Task Invalid_theme_palette_and_color_are_bound_to_their_field()
     {
@@ -213,17 +213,17 @@ public sealed class UiSiteDesignTests(WebFixture fx)
 
         foreach (var bad in new[] { " KONTUAR2 ", "tarife;}", new string('v', 21) }) await Rejected("siteTemasi", bad);
         var text = await Rejected("siteTemasi", "mavi");
-        foreach (var key in new[] { "ufuk", "tabela", "salon", "otopark" }) Assert.Contains(key, text);
+        foreach (var key in new[] { "ufuk", "tabela", "kadran", "otopark" }) Assert.Contains(key, text);
         foreach (var legacy in new[] { "kiyas", "paket", "tarife", "kontuar", "pazar", "vitrin", "rota" }) Assert.DoesNotContain(legacy, text);
 
         foreach (var (theme, bad) in new (string?, string)[]
                  {
-                     ("salon", "ege"), (null, "mavi"), ("tabela", "olmayan"), ("vitrin", "turistik"), ("ufuk", "ege;}"),
+                     ("kadran", "ege"), (null, "mavi"), ("tabela", "olmayan"), ("vitrin", "havalimani"), ("ufuk", "ege;}"),
                      ("ufuk", "e ge"), ("ufuk", new string('a', 31)), ("ufuk", "ege</style>"),
                  })
             await Rejected("sitePaleti", theme, bad);
         text = await Rejected("sitePaleti", "tabela", "ege");
-        foreach (var key in new[] { "otoyol", "devlet", "turistik", "sehirici" }) Assert.Contains(key, text);
+        foreach (var key in new[] { "otoyol", "devlet", "havalimani", "sehirici" }) Assert.Contains(key, text);
 
         foreach (var bad in new[] { "kirmizi", "#12345", "red;}" }) await Rejected("siteVurguRengi", null, null, bad);
 
@@ -239,7 +239,7 @@ public sealed class UiSiteDesignTests(WebFixture fx)
         var current = await GetAsync(admin);
         foreach (var (legacy, expected) in new[]
                  {
-                     ("anahtar", "ufuk"), (" Kontuar ", "tabela"), ("PAZAR", "ufuk"), ("kiyas", "tabela"), ("Vitrin", "salon"), ("paket", "salon"),
+                     ("anahtar", "ufuk"), (" Kontuar ", "tabela"), ("PAZAR", "ufuk"), ("kiyas", "tabela"), ("Vitrin", "kadran"), ("paket", "kadran"),
                  })
         {
             await Json(await PutAsync(admin, current, b => b["siteTemasi"] = legacy));

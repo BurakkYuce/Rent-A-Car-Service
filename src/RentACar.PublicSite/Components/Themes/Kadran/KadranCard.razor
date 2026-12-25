@@ -1,6 +1,6 @@
 @using RentACar.Application.Fleet
 
-@* Theme "salon": Card slot. FIXED signature (Components/Themes/README.md): Card, Dates. The parent list decides the layout:
+@* Theme "kadran": Card slot. FIXED signature (Components/Themes/README.md): Card, Dates. The parent list decides the layout:
    `.sl-rows` (availability page: wide photo, large name, price at the right) or `.sl-trio` (three pictures).
 
    TWO price modes: dates CHOSEN (Card.Days/Total filled) shows the total and "₺1.650 × 3 gün"; NO dates shows the daily
@@ -14,13 +14,13 @@
             @if (Card.CoverPhotoId is { } photoId)
             {
                 @* Lazy; only the first card of the first screen (Priority) loads at once. *@
-                <img src="@($"/foto/{photoId}/thumb")" srcset="@($"/foto/{photoId}/thumb 400w, /foto/{photoId} 1600w")"
+                <img src="@VehiclePhotoUrls.Thumb(photoId)" srcset="@VehiclePhotoUrls.SrcSet(photoId)"
                      sizes="(min-width: 960px) 460px, 95vw" alt="@Card.Baslik"
                      loading="@(Card.Priority ? "eager" : "lazy")" fetchpriority="@(Card.Priority ? "high" : null)" decoding="async" />
             }
             else
             {
-                <SalonCarDrawing />
+                <KadranCarDrawing />
             }
         </div>
     </div>
@@ -57,11 +57,11 @@
     /// <summary>Chosen dates; null = browsing without dates.</summary>
     [Parameter] public StayDates? Dates { get; set; }
 
-    private SalonTitle _title = default!;
+    private KadranTitle _title = default!;
 
     private string VatText => Card.KdvDahil ? "KDV dahil" : "KDV hariç";
 
-    protected override void OnParametersSet() => _title = SalonTitle.From(Card.Baslik, Card.AllFeatures);
+    protected override void OnParametersSet() => _title = KadranTitle.From(Card.Baslik, Card.AllFeatures);
 
     /// <summary>"2023 model, 3 araç"; with dates "3 araç müsait" (rented cars are already taken off).</summary>
     private string? MetaLine

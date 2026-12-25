@@ -10,7 +10,7 @@ public sealed partial class PublicSiteThemeContractTests
     public async Task Tabela_marks_the_header_only_for_a_company_with_its_own_colour()
     {
         Assert.Contains(".page:has(.tb-own-color)", ReadCss("tema-tabela.css"));
-        var tenant = await SeedTenantAsync("tabela", "turistik", "#c0392b");
+        var tenant = await SeedTenantAsync("tabela", "havalimani", "#c0392b");
         using (var factory = new PublicSiteFactory(fx, tenant))
             foreach (var path in new[] { "/", "/musaitlik", "/yok/boyle/bir/adres" })
                 Assert.Contains("tb-own-color", await (await factory.Client().GetAsync(path)).Content.ReadAsStringAsync());

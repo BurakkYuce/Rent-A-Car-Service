@@ -1,5 +1,5 @@
 @* One car, one screen (home page only): the name very large on the wall, the photo running off one edge, the
-   price second in size, one quiet button. SalonFleet stacks the stages; css makes them sticky, so the next one slides over this one. The whole stage
+   price second in size, one quiet button. KadranFleet stacks the stages; css makes them sticky, so the next one slides over this one. The whole stage
    leads to the listing (the heading link covers it with ::after); the button stands above it. *@
 
 <article class="sl-stage-in" style="@_title.Fit">
@@ -8,12 +8,12 @@
         <div class="sl-photo">
             @if (Card.CoverPhotoId is { } photoId)
             {
-                <img src="@($"/foto/{photoId}")" srcset="@($"/foto/{photoId}/thumb 400w, /foto/{photoId} 1600w")"
+                <img src="@VehiclePhotoUrls.Medium(photoId)" srcset="@VehiclePhotoUrls.SrcSet(photoId)"
                      sizes="(min-width: 960px) 69vw, 93vw" alt="@Card.Baslik" loading="lazy" decoding="async" />
             }
             else
             {
-                <SalonCarDrawing />
+                <KadranCarDrawing />
             }
         </div>
     </div>
@@ -27,12 +27,12 @@
 @code {
     [Parameter, EditorRequired] public ListingCard Card { get; set; } = default!;
 
-    private SalonTitle _title = default!;
+    private KadranTitle _title = default!;
     private string _spec = "";
 
     protected override void OnParametersSet()
     {
-        _title = SalonTitle.From(Card.Baslik, Card.AllFeatures);
+        _title = KadranTitle.From(Card.Baslik, Card.AllFeatures);
         var year = string.IsNullOrWhiteSpace(Card.YearRange) ? null : $"{Card.YearRange} model";
         _spec = string.Join(", ", new[] { year, FleetFilter.SpecLine(Card) }.OfType<string>());
     }

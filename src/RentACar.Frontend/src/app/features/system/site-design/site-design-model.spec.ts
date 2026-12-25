@@ -43,7 +43,7 @@ const DTO = {
   sitePaletSecenekleri: [
     { tema: 'ufuk', paletler: [palette('ege')] },
     { tema: 'tabela', paletler: [palette('otoyol')] },
-    { tema: 'salon', paletler: [palette('bordo'), palette('petrol')] },
+    { tema: 'kadran', paletler: [palette('sari'), palette('kobalt')] },
   ],
   sections: [
     section('Welcome', { title: 'Kıyı Rent' }),
@@ -56,7 +56,7 @@ const DTO = {
 
 describe('site design model', () => {
   it('shows the default theme when nothing is stored and the stored one otherwise', () => {
-    expect(SITE_THEMES).toEqual(['ufuk', 'tabela', 'salon', 'otopark']);
+    expect(SITE_THEMES).toEqual(['ufuk', 'tabela', 'kadran', 'otopark']);
     expect(designFormValue(DTO).siteTemasi).toBe('ufuk');
     expect(designFormValue({ ...DTO, siteTemasi: 'tabela' }).siteTemasi).toBe('tabela');
   });
@@ -67,29 +67,29 @@ describe('site design model', () => {
     for (const old of ['kiyas', 'rota', ' Kontuar '])
       expect(siteThemeFormValue(old)).toBe('tabela');
     // Turkish lower-casing gives VITRIN a dotless i.
-    for (const old of ['paket', 'VITRIN']) expect(siteThemeFormValue(old)).toBe('salon');
+    for (const old of ['paket', 'VITRIN']) expect(siteThemeFormValue(old)).toBe('kadran');
     expect(siteThemeFormValue('mavi')).toBe('mavi');
   });
 
   it('lists the palettes of the theme and drops a palette the new theme does not have', () => {
-    expect(palettesFor(DTO, 'salon').map((p) => p.anahtar)).toEqual(['bordo', 'petrol']);
+    expect(palettesFor(DTO, 'kadran').map((p) => p.anahtar)).toEqual(['sari', 'kobalt']);
     expect(palettesFor(DTO, null).map((p) => p.anahtar)).toEqual(['ege']);
-    expect(palettesFor(null, 'salon')).toEqual([]);
+    expect(palettesFor(null, 'kadran')).toEqual([]);
 
-    const salon = palettesFor(DTO, 'salon');
-    expect(paletteAfterThemeChange('petrol', salon)).toBe('petrol');
-    expect(paletteAfterThemeChange('mavi', salon)).toBeNull();
-    expect(paletteAfterThemeChange(null, salon)).toBeNull();
+    const kadran = palettesFor(DTO, 'kadran');
+    expect(paletteAfterThemeChange('kobalt', kadran)).toBe('kobalt');
+    expect(paletteAfterThemeChange('mavi', kadran)).toBeNull();
+    expect(paletteAfterThemeChange(null, kadran)).toBeNull();
     expect(paletteAfterThemeChange('mavi', [])).toBe('mavi');
   });
 
   it('puts theme, palette and only a valid colour into the preview address', () => {
-    expect(themePreviewUrl('kiyi.site.test', 'salon')).toBe('//kiyi.site.test/?tema=salon');
-    expect(themePreviewUrl('kiyi.site.test', 'salon', 'petrol', '#C0392B')).toBe(
-      '//kiyi.site.test/?tema=salon&palet=petrol&renk=%23C0392B',
+    expect(themePreviewUrl('kiyi.site.test', 'kadran')).toBe('//kiyi.site.test/?tema=kadran');
+    expect(themePreviewUrl('kiyi.site.test', 'kadran', 'kobalt', '#C0392B')).toBe(
+      '//kiyi.site.test/?tema=kadran&palet=kobalt&renk=%23C0392B',
     );
-    expect(themePreviewUrl('kiyi.site.test', 'salon', null, 'kirmizi')).toBe(
-      '//kiyi.site.test/?tema=salon',
+    expect(themePreviewUrl('kiyi.site.test', 'kadran', null, 'kirmizi')).toBe(
+      '//kiyi.site.test/?tema=kadran',
     );
     expect(isHexColor('#0b5d6b')).toBe(true);
     for (const bad of ['0b5d6b', '#0b5d6', '#0b5d6bb', '#0b5d6g', null, 7]) {

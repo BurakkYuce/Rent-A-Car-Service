@@ -19,6 +19,9 @@ public static class VehiclePhotoEndpoints
         app.MapGet("/foto/{photoId:guid}/thumb", async (Guid photoId, HttpRequest req, HttpResponse res, VehiclePhotoService svc)
             => await ServeAsync(photoId, "-t", req, res, svc.GetPublicThumbAsync));
 
+        app.MapGet("/foto/{photoId:guid}/medium", async (Guid photoId, HttpRequest req, HttpResponse res, VehiclePhotoService svc)
+            => await ServeAsync(photoId, "-m", req, res, svc.GetPublicMediumAsync));
+
         return app;
     }
 

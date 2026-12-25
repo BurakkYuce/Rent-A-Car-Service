@@ -1,4 +1,4 @@
-@* Theme "salon": welcome area, printed by SalonHome (it is not a slot of its own).
+@* Theme "kadran": welcome area, printed by KadranHome (it is not a slot of its own).
 
    Holds the page's only <h1>: the company's title, on the wall and never on the photo. The search form is usable in the
    first frame. The picture is the company's welcome image; without one, a car that has no stage of its own further down
@@ -7,11 +7,11 @@
 
 <section class="sl-hero @(HasPhoto ? "sl-hero-photo" : "sl-hero-drawn")" aria-labelledby="welcome-title">
     <div class="sl-hero-text">
-        <h1 id="welcome-title" style="@SalonTitle.FitOf(Model.Welcome.Title)">@Model.Welcome.Title</h1>
+        <h1 id="welcome-title" style="@KadranTitle.FitOf(Model.Welcome.Title)">@Model.Welcome.Title</h1>
         @if (Model.Welcome.Subtitle is { } subtitle) { <p class="giris">@subtitle</p> }
         @if (_car is not null)
         {
-            <p class="sl-hero-car">Fotoğraftaki araç: <a href="@_car.DetailUrl">@SalonTitle.From(_car.Baslik, _car.AllFeatures).Name</a>, @PriceText.Tl(_car.GunlukFiyat) / gün</p>
+            <p class="sl-hero-car">Fotoğraftaki araç: <a href="@_car.DetailUrl">@KadranTitle.From(_car.Baslik, _car.AllFeatures).Name</a>, @PriceText.Tl(_car.GunlukFiyat) / gün</p>
         }
     </div>
 
@@ -22,12 +22,12 @@
         }
         else if (_car is not null)
         {
-            <img class="sl-hero-image" src="@($"/foto/{_car.CoverPhotoId}")" srcset="@($"/foto/{_car.CoverPhotoId}/thumb 400w, /foto/{_car.CoverPhotoId} 1600w")"
+            <img class="sl-hero-image" src="@VehiclePhotoUrls.Medium(_car.CoverPhotoId!.Value)" srcset="@VehiclePhotoUrls.SrcSet(_car.CoverPhotoId!.Value)"
                  sizes="(min-width: 960px) 66vw, 95vw" alt="@_car.Baslik" fetchpriority="high" decoding="async" />
         }
         else
         {
-            <SalonCarDrawing />
+            <KadranCarDrawing />
         }
     </div>
 
@@ -50,7 +50,7 @@
 
 @code {
     [Parameter, EditorRequired] public HomeModel Model { get; set; } = default!;
-    /// <summary>"Bugün 09:00–18:00 açık" (worked out by SalonHome); null = no line.</summary>
+    /// <summary>"Bugün 09:00–18:00 açık" (worked out by KadranHome); null = no line.</summary>
     [Parameter] public string? TodayHours { get; set; }
 
     private string? _founded;
@@ -64,6 +64,6 @@
         _founded = SiteFactsText.Founded(Model.Branding?.Facts);
         _rating = SiteFactsText.Rating(Model.Branding?.Facts);
         _car = Model.Welcome.Image is not null ? null
-            : Model.Fleet.Cards.Skip(SalonFleet.StageLimit).FirstOrDefault(c => c.CoverPhotoId is not null);
+            : Model.Fleet.Cards.Skip(KadranFleet.StageLimit).FirstOrDefault(c => c.CoverPhotoId is not null);
     }
 }

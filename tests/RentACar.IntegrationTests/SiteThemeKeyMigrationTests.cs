@@ -115,7 +115,7 @@ public sealed class SiteThemeKeyMigrationTests(PostgresFixture fx)
 
     /// <summary>
     /// <c>MoveSitesToTheFourNewThemes</c>: Anahtar, Kıyas and Paket (and older keys written by hand) move to Ufuk, Tabela and
-    /// Salon; a palette that the new theme does not have becomes NULL, one it has stays; the brand colour is not touched;
+    /// Kadran; a palette that the new theme does not have becomes NULL, one it has stays; the brand colour is not touched;
     /// FORCE is back; a second run changes nothing. Down leads to a key the previous code accepts. Expected by hand.
     /// </summary>
     [Fact]
@@ -125,13 +125,13 @@ public sealed class SiteThemeKeyMigrationTests(PostgresFixture fx)
         {
             ("anahtar", "zumrut", "ufuk", null, "anahtar"),
             (" Kiyas ", "mavi", "tabela", null, "kiyas"),     // "mavi" exists today, but in otopark
-            ("paket", "kiremit", "salon", null, "paket"),
+            ("paket", "kiremit", "kadran", null, "paket"),
             ("pazar", null, "ufuk", null, "anahtar"),
             ("KONTUAR", "deniz", "tabela", null, "kiyas"),
-            ("vitrin", null, "salon", null, "paket"),
+            ("vitrin", null, "kadran", null, "paket"),
             (null, "zumrut", null, null, null),               // empty theme = the default theme
             (null, "ege", null, "ege", null),
-            ("salon", "yesil", "salon", "yesil", "paket"),    // already moved
+            ("kadran", "kobalt", "kadran", "kobalt", "paket"),    // already moved
             ("otopark", "yesil", "otopark", "yesil", null),
         };
         var tenants = new List<Guid>();

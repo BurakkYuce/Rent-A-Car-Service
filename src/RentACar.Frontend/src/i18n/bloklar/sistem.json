@@ -664,9 +664,9 @@
           "name": "Tabela",
           "description": "Otoyol levhaları gibi: sınıflar ve fiyatlar mesafe okur gibi okunur. Havalimanı ve şehirler arası çalışan firma için."
         },
-        "salon": {
-          "name": "Salon",
-          "description": "Özel galeri gibi: koyu, renkli duvarlar ve her ekranda tek araç. Üst segment filo ve uzun dönem kiralama için."
+        "kadran": {
+          "name": "Kadran",
+          "description": "Gösterge paneli gibi: sınıflar ve fiyatlar kadranlarda, büyük ibreler ve rakamlar. Hız ve netlik isteyen firma için."
         },
         "otopark": {
           "name": "Otopark",

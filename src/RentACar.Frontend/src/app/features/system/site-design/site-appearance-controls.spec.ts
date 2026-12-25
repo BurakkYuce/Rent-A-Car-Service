@@ -11,7 +11,7 @@ import { SitePalettePicker } from './site-palette-picker';
 /** Elle kurulmuş katalog satırları (sunucunun döndüğü biçim). */
 const PALETTES: SitePaletteOption[] = [
   {
-    anahtar: 'petrol',
+    anahtar: 'kobalt',
     ad: 'Petrol ve yol sarısı',
     zemin: '#f5f6f3',
     murekkep: '#1d2227',
@@ -72,7 +72,7 @@ describe('site görünümü kontrolleri', () => {
       [...root.querySelectorAll<HTMLElement>(`[data-palet="${key}"] .cip`)].map(
         (c) => c.style.backgroundColor,
       );
-    expect(chips('petrol').length).toBe(5);
+    expect(chips('kobalt').length).toBe(5);
     expect(chips('lacivert').length).toBe(4);
     expect(chips('lacivert')[2]).toBe('rgb(31, 78, 156)'); // #1f4e9c
 

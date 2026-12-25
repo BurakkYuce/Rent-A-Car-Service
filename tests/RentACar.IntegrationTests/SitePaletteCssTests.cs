@@ -120,7 +120,7 @@ public sealed partial class SitePaletteCssTests
         Assert.Contains(";color-scheme:dark", darkBlock);
     }
 
-    /// <summary>Koyu kimlikli set (açık şema da koyu; Salon böyle): ana renk
+    /// <summary>Koyu kimlikli set (açık şema da koyu; Kadran böyle): ana renk
     /// dolgusunun üstündeki koyu yazı adayı açık şemanın ZEMİNİDİR (mürekkep açık renk). Elle hesap: platin #d6cfc2
     /// L≈0.62; grafit #1c1f23 L≈0.013 → (0.67)/(0.063) ≈ 10.7:1 ≥ beyazın 1.55:1'i → iki şemada da dolgu üstü yazı
     /// #1c1f23. Saf siyaha (#000000) düşülmez.</summary>

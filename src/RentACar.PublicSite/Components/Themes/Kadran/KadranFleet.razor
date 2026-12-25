@@ -1,4 +1,4 @@
-@* Theme "salon": Fleet slot. FIXED signature (Components/Themes/README.md): Model (FleetModel).
+@* Theme "kadran": Fleet slot. FIXED signature (Components/Themes/README.md): Model (FleetModel).
 
    One slot, four places (Model.Placement): stages on the home page, wide rows on the availability page (the filter stands
    above them), three quiet pictures under a listing and on the 404 page. The caller prints the heading. The filter is
@@ -32,7 +32,7 @@
         <ol class="sl-stages">
             @foreach (var card in Model.Cards.Take(StageLimit))
             {
-                <li class="sl-stage"><SalonStage Card="card" /></li>
+                <li class="sl-stage"><KadranStage Card="card" /></li>
             }
         </ol>
         @if (Model.Cards.Count > StageLimit)

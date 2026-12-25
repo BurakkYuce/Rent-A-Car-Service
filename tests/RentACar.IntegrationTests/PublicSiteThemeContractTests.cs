@@ -4,7 +4,7 @@ using RentACar.Application.TenantSettings;
 using RentACar.IntegrationTests.Infrastructure;
 using RentACar.PublicSite;
 using RentACar.PublicSite.Components.Themes;
-using RentACar.PublicSite.Components.Themes.Salon;
+using RentACar.PublicSite.Components.Themes.Kadran;
 using RentACar.PublicSite.Components.Themes.Tabela;
 
 namespace RentACar.IntegrationTests;
@@ -51,7 +51,7 @@ public sealed partial class PublicSiteThemeContractTests(PostgresFixture fx)
     [Theory]
     [InlineData("ufuk", "--wa-ink", "--wa-bg")]
     [InlineData("tabela", "--wa-ink", "--wa-bg")]
-    [InlineData("salon", "--wa-ink", "--wa-bg")]
+    [InlineData("kadran", "--wa-ink", "--wa-bg")]
     [InlineData("otopark", "--wa-ink", "--wa-bg")]
     public void Fixed_colour_pairs_keep_AA(string key, string ink, string ground)
     {
@@ -103,13 +103,13 @@ public sealed partial class PublicSiteThemeContractTests(PostgresFixture fx)
     public void Kayit_ve_ayar_anahtarlari_ayni()
     {
         // Beklenen anahtarlar elle (oracle): kayıt ve ayar listesi ikisi de buna eşit, aynı sırada.
-        Assert.Equal(["ufuk", "tabela", "salon", "otopark"], SiteThemeKeys.All);
+        Assert.Equal(["ufuk", "tabela", "kadran", "otopark"], SiteThemeKeys.All);
         Assert.Equal(SiteThemeKeys.All, SiteThemes.All.Select(t => t.Key));
         Assert.Equal("ufuk", SiteThemeKeys.Default);
         Assert.Equal("ufuk", SiteThemes.Resolve(null).Key);
         Assert.Equal("ufuk", SiteThemes.Resolve("olmayan").Key);
         Assert.Same(TabelaTheme.Theme, SiteThemes.Resolve(" TABELA "));
-        Assert.Same(SalonTheme.Theme, SiteThemes.Resolve("vitrin")); // sökülen tema karşılığına (varsayılana değil)
+        Assert.Same(KadranTheme.Theme, SiteThemes.Resolve("vitrin")); // sökülen tema karşılığına (varsayılana değil)
         foreach (var t in SiteThemes.All)
         {
             Assert.True(File.Exists(Path.Combine(CssDir(), ThemeFile(t))), t.CssPath);
@@ -209,11 +209,11 @@ public sealed partial class PublicSiteThemeContractTests(PostgresFixture fx)
     [InlineData("kiyas", "tabela")]
     [InlineData("KONTUAR", "tabela")]
     [InlineData(" Rota", "tabela")]
-    [InlineData("paket", "salon")]
-    [InlineData(" VITRIN ", "salon")]
+    [InlineData("paket", "kadran")]
+    [InlineData(" VITRIN ", "kadran")]
     [InlineData("ufuk", "ufuk")]
     [InlineData("tabela", "tabela")]
-    [InlineData("salon", "salon")]
+    [InlineData("kadran", "kadran")]
     [InlineData("otopark", "otopark")]
     public void Old_key_is_normalized_to_todays_key(string input, string expected)
     {
@@ -243,7 +243,7 @@ public sealed partial class PublicSiteThemeContractTests(PostgresFixture fx)
             {
                 ["anahtar"] = "ufuk", ["pazar"] = "ufuk", ["tarife"] = "ufuk",
                 ["kiyas"] = "tabela", ["rota"] = "tabela", ["kontuar"] = "tabela",
-                ["paket"] = "salon", ["vitrin"] = "salon",
+                ["paket"] = "kadran", ["vitrin"] = "kadran",
             },
             SiteThemeKeys.LegacyAliases.ToDictionary(x => x.Key, x => x.Value));
         Assert.All(SiteThemeKeys.LegacyAliases.Keys, k => Assert.DoesNotContain(k, SiteThemeKeys.All));

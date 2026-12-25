@@ -39,7 +39,7 @@ public static partial class SitePaletteKeys
         {
             [SiteThemeKeys.Ufuk] = Ufuk,
             [SiteThemeKeys.Tabela] = Tabela,
-            [SiteThemeKeys.Salon] = Salon,
+            [SiteThemeKeys.Kadran] = Kadran,
             [SiteThemeKeys.Otopark] = Otopark,
         };
 

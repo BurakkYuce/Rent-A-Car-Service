@@ -12,7 +12,7 @@
         {
             @* Only the first card of the first screen (Priority) loads at once. The road on the home page shows the photo
                large, so the browser may pick the full size there; lists stay on the 400 px one. *@
-            <img src="@($"/foto/{photoId}/thumb")" srcset="@(LargePhoto ? $"/foto/{photoId}/thumb 400w, /foto/{photoId} 1600w" : null)"
+            <img src="@VehiclePhotoUrls.Thumb(photoId)" srcset="@(LargePhoto ? VehiclePhotoUrls.SrcSet(photoId) : null)"
                  sizes="@(LargePhoto ? "(min-width: 900px) 480px, 80vw" : null)" alt="@Card.Baslik" width="400" height="300"
                  loading="@(Card.Priority ? "eager" : "lazy")" fetchpriority="@(Card.Priority ? "high" : null)" decoding="async" />
         }

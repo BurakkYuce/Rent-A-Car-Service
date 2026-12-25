@@ -58,13 +58,23 @@ public sealed class VehiclePhotoService(
 
     /// <summary>PR-4: public-site thumb serve ucu — <see cref="GetPublicAsync"/> ile aynı guard'sız desen.</summary>
     public async Task<VehiclePhotoContent?> GetPublicThumbAsync(Guid photoId, CancellationToken ct = default)
+        => await repository.FindThumbBytesAsync(photoId, ct) is { Length: > 0 } thumb
+            ? new VehiclePhotoContent(thumb, Jpeg)
+            : await GetPublicAsync(photoId, ct);
+
+    /// <summary>Medium size for the public site. A photo uploaded before the column existed gets its medium size here, once.</summary>
+    public async Task<VehiclePhotoContent?> GetPublicMediumAsync(Guid photoId, CancellationToken ct = default)
     {
-        var p = await repository.FindByIdAsync(photoId, ct);
-        if (p is null) return null;
-        return p.ThumbBytes is { Length: > 0 }
-            ? new VehiclePhotoContent(p.ThumbBytes, "image/jpeg")
-            : new VehiclePhotoContent(p.Bytes, p.ContentType);
+        if (await repository.FindMediumBytesAsync(photoId, ct) is { Length: > 0 } stored) return new VehiclePhotoContent(stored, Jpeg);
+        if (await GetPublicAsync(photoId, ct) is not { } original) return null;
+        if (CreateMedium(original.Bytes) is not { } medium) return original;
+        await repository.SetMediumBytesAsync(photoId, medium, ct);
+        return new VehiclePhotoContent(medium, Jpeg);
     }
+
+    private const string Jpeg = "image/jpeg";
+
+    private static byte[]? CreateMedium(byte[] original) => ImageProcessing.TryCreateThumbnail(original, maxEdge: 1000, quality: 72);
 
     /// <summary>ThumbBytes yoksa (üretim başarısız olmuştu) tam boya düşer — serve ucu her zaman bir şey döner.</summary>
     public async Task<VehiclePhotoContent?> GetThumbAsync(Guid vehicleId, Guid photoId, CancellationToken ct = default)
@@ -98,7 +108,8 @@ public sealed class VehiclePhotoService(
             VehicleId = vehicleId,
             Bytes = bytes,
             ContentType = ImageValidation.ContentType(kind),
-            ThumbBytes = thumb
+            ThumbBytes = thumb,
+            MediumBytes = CreateMedium(bytes)
         }, MaxPhotos, ct);
         if (!added)
             throw new ValidationException($"Araç başına en fazla {MaxPhotos} fotoğraf yüklenebilir.");

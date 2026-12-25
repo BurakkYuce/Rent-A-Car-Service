@@ -14,14 +14,14 @@ public static class SiteThemeKeys
 {
     public const string Ufuk = "ufuk";
     public const string Tabela = "tabela";
-    public const string Salon = "salon";
+    public const string Kadran = "kadran";
     public const string Otopark = "otopark";
 
     /// <summary>Not chosen or unknown.</summary>
     public const string Default = Ufuk;
 
     /// <summary>Keys that can be stored, in the order shown in the ERP (default first).</summary>
-    public static readonly IReadOnlyList<string> All = [Ufuk, Tabela, Salon, Otopark];
+    public static readonly IReadOnlyList<string> All = [Ufuk, Tabela, Kadran, Otopark];
 
     /// <summary>Old key to today's key. PERMANENT, never delete a row. No chain: every old key leads straight to a theme of
     /// today, so removing a theme later means changing every row that points to it.</summary>
@@ -33,8 +33,8 @@ public static class SiteThemeKeys
         ["kiyas"] = Tabela,
         ["rota"] = Tabela,
         ["kontuar"] = Tabela,
-        ["paket"] = Salon,
-        ["vitrin"] = Salon,
+        ["paket"] = Kadran,
+        ["vitrin"] = Kadran,
     };
 
     /// <summary>Canonical key, or null for an empty or unknown value. An old key becomes its replacement.</summary>

@@ -47,7 +47,7 @@ public sealed record SchemeColors(string Bg, string Surface, string Ink, string 
 public sealed record SitePalette(string Key, string Name, SchemeColors Light, SchemeColors Dark)
 {
     /// <summary>
-    /// KOYU KİMLİK: açık şema da koyu zeminlidir (ör. Salon'un duvar renkleri — açık tercihli ziyaretçi de koyu
+    /// KOYU KİMLİK: açık şema da koyu zeminlidir (ör. Kadran'un duvar renkleri — açık tercihli ziyaretçi de koyu
     /// showroom görür; açık şema yalnız bir ton yumuşaktır). Varsayılan false: açık şemanın zemini mürekkepten açık.
     /// Bayrak bir BİLDİRİMDİR, davranışı değiştirmez: palet bloğu her şemanın <c>color-scheme</c>'ini zaten zeminin
     /// kendisinden yazar (<see cref="SitePaletteCss"/>); yapısal test şemanın bayrakla tutarlı olduğunu (yanlışlıkla

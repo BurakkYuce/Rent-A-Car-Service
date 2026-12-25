@@ -3,7 +3,7 @@
  * Halka açık site — YATAY TAŞMA ölçümü, açılış animasyonu SIRASINDA ve SONRASINDA.
  *
  *   node scripts/site-tasma.mjs http://kordon.localhost:5321
- *   node scripts/site-tasma.mjs --genislik 320,390,768 'http://kordon.localhost:5321/?tema=salon&palet=petrol'
+ *   node scripts/site-tasma.mjs --genislik 320,390,768 'http://kordon.localhost:5321/?tema=kadran&palet=petrol'
  *
  * Adresteki sorgu (tema önizlemesi) her sayfaya taşınır; satırdaki `tema=` sayfanın GERÇEKTEN bastığı temadır.
  * Her kök için sayfalar: ana sayfa, /musaitlik (tarihsiz ve yarın + 3 gün), ilk ilan detayı, talep formu, iletişim,

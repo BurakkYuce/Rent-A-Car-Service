@@ -16,8 +16,8 @@
             @if (Model.Listing.PhotoIds.Count > 0)
             {
                 var cover = Model.Listing.PhotoIds[0];
-                <img src="@($"/foto/{cover}")"
-                     srcset="@($"/foto/{cover}/thumb 400w, /foto/{cover} 1600w")"
+                <img src="@VehiclePhotoUrls.Medium(cover)"
+                     srcset="@VehiclePhotoUrls.SrcSet(cover)"
                      sizes="(min-width: 960px) 720px, 100vw"
                      width="1200" height="900" alt="@Model.Listing.Baslik" fetchpriority="high" decoding="async" />
             }
@@ -65,8 +65,8 @@
                     {
                         var id = Model.Listing.PhotoIds[i];
                         <li>
-                            <a href="@($"/foto/{id}")">
-                                <img src="@($"/foto/{id}/thumb")" alt="@($"{Model.Listing.Baslik}, fotoğraf {i + 1}")"
+                            <a href="@VehiclePhotoUrls.Medium(id)">
+                                <img src="@VehiclePhotoUrls.Thumb(id)" alt="@($"{Model.Listing.Baslik}, fotoğraf {i + 1}")"
                                      width="400" height="300" loading="lazy" decoding="async" />
                             </a>
                         </li>

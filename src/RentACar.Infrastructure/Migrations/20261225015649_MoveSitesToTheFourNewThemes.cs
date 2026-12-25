@@ -6,7 +6,7 @@ namespace RentACar.Infrastructure.Migrations
 {
     /// <summary>
     /// The three site themes Anahtar, Kıyas and Paket were replaced by four new ones (DATA only, no schema change): stored
-    /// <c>Ayarlar.SiteTemasi</c> values become <c>ufuk</c>, <c>tabela</c> or <c>salon</c>, the same mapping as
+    /// <c>Ayarlar.SiteTemasi</c> values become <c>ufuk</c>, <c>tabela</c> or <c>kadran</c>, the same mapping as
     /// <c>SiteThemeKeys.LegacyAliases</c>. Older keys (pazar, rota, vitrin, tarife, kontuar) are mapped too, for a value written by hand.
     /// A stored palette that is not one of the new theme's palettes becomes NULL, which shows the theme's default; an
     /// empty theme counts as the default theme. The company's own brand colour is not touched.
@@ -29,8 +29,8 @@ namespace RentACar.Infrastructure.Migrations
                                        WHEN 'kiyas' THEN 'tabela'
                                        WHEN 'rota' THEN 'tabela'
                                        WHEN 'kontuar' THEN 'tabela'
-                                       WHEN 'paket' THEN 'salon'
-                                       WHEN 'vitrin' THEN 'salon'
+                                       WHEN 'paket' THEN 'kadran'
+                                       WHEN 'vitrin' THEN 'kadran'
                                        ELSE 'ufuk'
                                    END
                 WHERE lower(btrim("SiteTemasi")) IN
@@ -41,9 +41,9 @@ namespace RentACar.Infrastructure.Migrations
                 SET "SitePaleti" = NULL
                 WHERE "SitePaleti" IS NOT NULL
                   AND NOT CASE lower(btrim("SiteTemasi"))
-                              WHEN 'tabela' THEN lower(btrim("SitePaleti")) IN ('otoyol', 'devlet', 'turistik', 'sehirici')
-                              WHEN 'salon' THEN lower(btrim("SitePaleti")) IN ('bordo', 'yesil', 'petrol', 'taba')
-                              WHEN 'otopark' THEN lower(btrim("SitePaleti")) IN ('mavi', 'yesil', 'turuncu', 'pembe')
+                              WHEN 'tabela' THEN lower(btrim("SitePaleti")) IN ('otoyol', 'devlet', 'havalimani', 'sehirici')
+                              WHEN 'kadran' THEN lower(btrim("SitePaleti")) IN ('sari', 'kirmizi', 'kobalt', 'beyaz')
+                              WHEN 'otopark' THEN lower(btrim("SitePaleti")) IN ('mavi', 'yesil', 'mor', 'pembe')
                               ELSE lower(btrim("SitePaleti")) IN ('ege', 'gunbatimi', 'karadeniz', 'kapadokya')
                           END;
                 """);
@@ -59,10 +59,10 @@ namespace RentACar.Infrastructure.Migrations
                 SET "SiteTemasi" = CASE lower(btrim("SiteTemasi"))
                                        WHEN 'ufuk' THEN 'anahtar'
                                        WHEN 'tabela' THEN 'kiyas'
-                                       WHEN 'salon' THEN 'paket'
+                                       WHEN 'kadran' THEN 'paket'
                                    END,
                     "SitePaleti" = NULL
-                WHERE lower(btrim("SiteTemasi")) IN ('ufuk', 'tabela', 'salon', 'otopark') OR "SitePaleti" IS NOT NULL;
+                WHERE lower(btrim("SiteTemasi")) IN ('ufuk', 'tabela', 'kadran', 'otopark') OR "SitePaleti" IS NOT NULL;
                 """);
             migrationBuilder.Sql("ALTER TABLE \"Ayarlar\" FORCE ROW LEVEL SECURITY;");
         }

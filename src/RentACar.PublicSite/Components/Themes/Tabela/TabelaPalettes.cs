@@ -1,8 +1,8 @@
 namespace RentACar.PublicSite.Components.Themes.Tabela;
 
 /// <summary>
-/// Palettes of the theme "tabela": the sign families of Turkish roads. Motorways are green, state roads blue, tourist
-/// destinations brown, and signs inside a city white with dark letters.
+/// Palettes of the theme "tabela": the sign families of Turkish roads. Motorways are green, state roads blue, airports
+/// yellow with black letters, and signs inside a city white with dark letters.
 /// Text stands on the sign (<c>--scene-sign</c>), so its contrast is measured on <c>--scene-sign-ink</c>.
 /// The FIRST one is the default; the fallbacks in tema-tabela.css and the rows in <c>SitePaletteKeys.Tabela.cs</c> carry the
 /// same values (structural tests).
@@ -44,13 +44,13 @@ public static class TabelaPalettes
         new SchemeColors("#eaf2f9", "#ffffff", "#131f2e", "#0b4ea2", "#f7c600") { BgAlt = "#d3e7f5", Extras = Day("#0b4ea2", "#ffffff", "#bcdcf0") },
         new SchemeColors("#0c1219", "#141d28", "#e6edf5", "#84b3f0", "#f7c600") { BgAlt = "#131f2e", Extras = Night("#0f57b0", "#ffffff", "#0b1622") });
 
-    public static readonly SitePalette Turistik = new("turistik", "Turistik",
-        new SchemeColors("#f0f3f1", "#ffffff", "#271c14", "#6f4320", "#e0a526") { BgAlt = "#dbebec", Extras = Day("#6f4320", "#ffffff", "#b5dde2") },
-        new SchemeColors("#12130f", "#1c1c17", "#efebe4", "#dba878", "#e0a526") { BgAlt = "#1b211e", Extras = Night("#7a4a24", "#ffffff", "#0e1c22") });
+    public static readonly SitePalette Havalimani = new("havalimani", "Havalimanı",
+        new SchemeColors("#ffffff", "#ffffff", "#0d0d0f", "#0d0d0f", "#ffcc00") { BgAlt = "#f0f2f5", Extras = Day("#ffcc00", "#0d0d0f", "#bfe3ff") },
+        new SchemeColors("#0b0c0f", "#16181d", "#f2f4f7", "#ffcc00", "#ffcc00") { BgAlt = "#13151a", Extras = Night("#ffcc00", "#0d0d0f", "#0b1a33") });
 
     public static readonly SitePalette SehirIci = new("sehirici", "Şehir içi",
         new SchemeColors("#e4ebef", "#f7fafb", "#14181c", "#1d3a52", "#c8102e") { BgAlt = "#d2dde4", Extras = Day("#ffffff", "#14181c", "#b7c8d3") },
         new SchemeColors("#0e1316", "#171e22", "#e9eef1", "#9fc0d8", "#d3203c") { BgAlt = "#19232a", Extras = Night("#eef1f2", "#14181c", "#111a21") });
 
-    public static readonly IReadOnlyList<SitePalette> All = [Otoyol, Devlet, Turistik, SehirIci];
+    public static readonly IReadOnlyList<SitePalette> All = [Otoyol, Devlet, Havalimani, SehirIci];
 }

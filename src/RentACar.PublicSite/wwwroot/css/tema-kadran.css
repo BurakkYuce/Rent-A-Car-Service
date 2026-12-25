@@ -1,5 +1,5 @@
 /* PRIMITIVES: raw values. Colour literals ONLY in this first :root block (structural test). They are the fallback for
-   the palette block that App.razor prints after this file, so they equal the default palette (SalonPalettes.cs). */
+   the palette block that App.razor prints after this file, so they equal the default palette (KadranPalettes.cs). */
 :root {
   --p-bg: #4a0f1c;
   --p-surface: #5a1826;
@@ -32,7 +32,7 @@
 }
 
 /* =============================================================================
-   Theme "salon": a small private showroom. Walls are car leather in deep colours, every section is one panel of it.
+   Theme "kadran": a small private showroom. Walls are car leather in deep colours, every section is one panel of it.
 
    Three materials, nothing else:
      --grain  the pebble of the leather, laid over any wall colour (soft-light, neutral grey: the colour stays the palette's)
@@ -244,7 +244,7 @@ a:hover { text-decoration-color: currentColor; }
 .sl-photo > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 .sl-photo > .sl-car { position: absolute; left: 7%; right: 7%; bottom: 16%; width: 86%; }
 
-/* The car sewn on the wall (SalonCarDrawing). */
+/* The car sewn on the wall (KadranCarDrawing). */
 .sl-car { --cut: var(--scene-wall-1); display: block; width: 100%; height: auto; overflow: visible; }
 .sl-car-patch { fill: var(--cut); stroke: var(--cut); stroke-width: 16; stroke-linejoin: round; filter: drop-shadow(0 3px 5px color-mix(in srgb, var(--night-bg) 85%, transparent)); }
 .sl-car-mirror { fill: var(--cut); stroke: var(--cut); stroke-width: 4; }
@@ -591,7 +591,7 @@ main:has(> .bolum:last-child, > .sl-fleet:last-child, > .sl-about:last-child) { 
 .talep-form { gap: var(--space-5); }
 .talep-form fieldset { position: relative; gap: 1.5rem; padding: 4.25rem 0 0; background: none; border: 0; }
 .talep-form legend { position: absolute; top: 1.1rem; left: 0; margin: 0; padding: 0; font: 500 var(--step-2)/1.1 var(--font-display); }
-/* No car chosen: the sewn car keeps the other half company (same drawing as SalonCarDrawing.razor; the page is shared, so it
+/* No car chosen: the sewn car keeps the other half company (same drawing as KadranCarDrawing.razor; the page is shared, so it
    is painted here: a wall-coloured cut, the dark parts, the thread). */
 @media (min-width: 960px) {
   .talep:not(:has(> .ozet-kart)) { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); }

@@ -1,6 +1,6 @@
 # Site temaları — sözleşme
 
-Halka açık firma sitesi dört temadan birini kullanır: `ufuk` (varsayılan), `tabela`, `salon`, `otopark`. Sayfalar
+Halka açık firma sitesi dört temadan birini kullanır: `ufuk` (varsayılan), `tabela`, `kadran`, `otopark`. Sayfalar
 veriyi toplar, **tema yalnız çizer**; hangi bölümün basılacağına, sırasına ve yazılarına **firma** karar verir
 (ERP: `/app/site-design`). Bu belge bir temayı yazmak için gereken her şeyi içerir.
 
@@ -11,7 +11,7 @@ olan alan adları (`Baslik`, `GunlukFiyat`, `SiteFacts` alanları, `bas`/`bit`/`
 |---|---|---|
 | `ufuk` | Yol posteri: gökyüzünden yola inen çizim | Sahil/tatil bölgesi |
 | `tabela` | Otoyol levhaları: sınıf ve fiyat mesafe okur gibi | Havalimanı, şehirler arası |
-| `salon` | Özel galeri: koyu, renkli duvarlar; her ekranda tek araç | Üst segment, uzun dönem |
+| `kadran` | Gösterge paneli: kadranlar, ibreler, kilometre sayacı rakamları | Hız ve netlik isteyen, üst segment |
 | `otopark` | Kuşbakışı otopark: boyalı zemin, park çizgileri | Şehir içi, karışık filo |
 
 ## Bir temanın dosyaları (yalnız bunlara dokunulur)
@@ -26,7 +26,7 @@ olan alan adları (`Baslik`, `GunlukFiyat`, `SiteFacts` alanları, `bas`/`bit`/`
 | `wwwroot/fonts/…` | Temanın kendi yazı tipleri + lisans dosyası |
 | `Application/TenantSettings/SitePaletteKeys.<Ad>.cs` | Aynı setlerin ERP kartı için özeti |
 
-Temaya özgü yeni alt bileşen aynı klasöre konur. css sınıfı öneki: `uf-`, `tb-`, `sl-`, `op-`. Ortak dosyalar (`base.css`,
+Temaya özgü yeni alt bileşen aynı klasöre konur. css sınıfı öneki: `uf-`, `tb-`, `kd-`, `op-`. Ortak dosyalar (`base.css`,
 `Components/Shared`, `SlotModels.cs`, `HomeContent.cs`, sayfalar, testler) dört temanın ortağıdır; birini değiştirmek
 gerekiyorsa bu ayrı bir iştir. Aynı temanın iki dosyası (set ve `SitePaletteKeys.<Ad>.cs`) birlikte değişir.
 
@@ -109,7 +109,8 @@ record DetailHeroModel(FleetShowcaseDetail Listing, IReadOnlyList<DetailRate> Ra
 - Ana sayfada bütün filo gelir (1, 4 ya da 40+). Tema bir üst sınır koyar ve kalanı `/musaitlik`'e bağlar.
 - `Days`/`Dates` null iken "müsait" denmez; fiyat günlüktür. Doluysa `Total` seçilen günlerin toplamıdır.
 - `Priority` işaretli kartın görseli tembel yüklenmez (`fetchpriority="high"`). Görsel: küçük
-  `/foto/{CoverPhotoId}/thumb`, büyük `/foto/{CoverPhotoId}`; yayındaki her ilanın fotoğrafı vardır ama `CoverPhotoId` tipi
+  `VehiclePhotoUrls.Thumb(id)`, büyük `.Medium(id)`, ikisi birden `.SrcSet(id)` + `sizes`. Yüklenen aslı (`/foto/{id}`) sayfaya
+  konmaz; yayındaki her ilanın fotoğrafı vardır ama `CoverPhotoId` tipi
   boş olabilir → `<VehicleSilhouette />`.
 - Sınıf (`sinif`), vites, yakıt, koltuk: `FleetFilter.ValueOf(card.AllFeatures, "sinif")`; yoksa null. Sınıf ilan
   özelliğinden gelir ve **çoğu firmada girilmemiştir**: sınıfa dayanan parçanın yedeği olmalı. Süzülmüş liste adresi
@@ -179,6 +180,9 @@ Yalnız ana sayfada üst barı görselin üstüne bindirmek için: `.page[data-p
 
 ## Renk setleri
 
+Bej, krem, kum, kahverengi ve ılık gri yasaktır; koyu şemada da (`SitePaletteNoBeigeTests`). Sıcak ton ancak canlıysa girer
+(sarı, turuncu, kırmızı).
+
 ```csharp
 public static readonly SitePalette Ege = new("ege", "Ege",
     new SchemeColors(Bg, Surface, Ink, Primary, Accent) { Extras = Scene(…) },    // açık
@@ -188,7 +192,7 @@ public static readonly SitePalette Ege = new("ege", "Ege",
 - Anahtar kalıcıdır (veritabanı + adres), tema içinde tekildir; **ilk set varsayılandır**. Renkler küçük harf `#rrggbb`.
 - `Accent` null → vurgu ana rengi izler. İkincil tonlar türetilir; istenirse `BgAlt SurfaceRaised InkMuted InkSubtle Line
   LineStrong AccentInk` elle verilir (yine güvenceden geçer).
-- `DarkInLightMode = true`: açık şeması da koyu olan set (Salon). O sette `--day-*` "açık levha" anlamı taşımaz; şemaya göre
+- `DarkInLightMode = true`: açık şeması da koyu olan set (bugün hiçbir temada yok). O sette `--day-*` "açık levha" anlamı taşımaz; şemaya göre
   değişen tema token'ları `light-dark(a, b)` ile yazılır.
 - Firma kendi ana rengini seçebilir; `Primary`'yi iki şemada da ezer. Tasarım yabancı bir ana renkle de ayakta kalmalı.
 - **Sahne renkleri** (`Extras`: ad → `#rrggbb`) `--scene-<ad>` olarak iki şemada da basılır; geçersiz ad ya da değer
@@ -209,7 +213,7 @@ karede görünen dosyalar `FontPreloads`'a girer. Hiçbir temanın kullanmadığ
 - `?tema=<anahtar>&palet=<set>&renk=%23rrggbb`: yalnız o istekte geçerli, `noindex`, kanonik adres değişmez, 404 sayfası da
   taşır. Geçersiz değer yok sayılır; başka temanın seti varsayılana düşer.
 - Eski anahtarlar kalıcı eş anlamlıdır (`SiteThemeKeys.LegacyAliases`): `anahtar`, `pazar`, `tarife` → `ufuk`; `kiyas`,
-  `rota`, `kontuar` → `tabela`; `paket`, `vitrin` → `salon`. Kayıtlı değerleri `MoveSitesToTheFourNewThemes` taşıdı.
+  `rota`, `kontuar` → `tabela`; `paket`, `vitrin` → `kadran`. Kayıtlı değerleri `MoveSitesToTheFourNewThemes` taşıdı.
 - Yeni tema eklemek: klasör + css + `SiteThemeKeys.All` + `SiteThemes.All` + `SitePaletteKeys.ByTheme`; SPA'da `SITE_THEMES`
   (`features/system/site-design/site-design-model.ts`) ve i18n `sistem.siteDesign.theme.<anahtar>.{name,description}`.
 

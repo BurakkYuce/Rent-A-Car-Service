@@ -25,60 +25,60 @@ public static class UfukPalettes
         };
 
     public static readonly SitePalette Ege = new("ege", "Ege",
-        new SchemeColors("#f4fafc", "#ffffff", "#10303c", "#14718f", "#f3ab24")
+        new SchemeColors("#ffffff", "#ffffff", "#0b1b3a", "#0052e0", "#ffd400")
         {
-            Extras = Scene(ink: "#10303c", onDeep: "#ffffff", sunInk: "#10303c", sky: "#cfe8f0", skyLow: "#e6f2ee", sun: "#f3ab24",
-                sea: "#14718f", hillFar: "#8fb9c0", hill: "#6f9a63", land: "#4a7a42", sand: "#f1dcae", road: "#3b4a50",
-                line: "#fbf6e6", wall: "#fffaf0", car: "#e4572e"),
+            Extras = Scene(ink: "#0b1b3a", onDeep: "#ffffff", sunInk: "#0b1b3a", sky: "#7fd8ff", skyLow: "#c9f0ff", sun: "#ffd400",
+                sea: "#0052e0", hillFar: "#3fc3b0", hill: "#12b36b", land: "#007a4d", sand: "#ffe04d", road: "#1b2440",
+                line: "#ffffff", wall: "#ffffff", car: "#ff4326"),
         },
-        new SchemeColors("#0c1c26", "#132935", "#e4f0f4", "#6cc0d8", "#f3ab24")
+        new SchemeColors("#071029", "#0f1b3d", "#eaf2ff", "#6fb3ff", "#ffd400")
         {
-            Extras = Scene(ink: "#e4f0f4", onDeep: "#e4f0f4", sunInk: "#10303c", sky: "#0f2532", skyLow: "#1a3947", sun: "#f4ecd2",
-                sea: "#0b3a4d", hillFar: "#1d4150", hill: "#1c4038", land: "#13302a", sand: "#2c3f41", road: "#0a151b",
-                line: "#8fa3a8", wall: "#33505a", car: "#c9472a"),
+            Extras = Scene(ink: "#eaf2ff", onDeep: "#eaf2ff", sunInk: "#0b1b3a", sky: "#0a1a4d", skyLow: "#14307a", sun: "#ffffff",
+                sea: "#06309a", hillFar: "#0f5a6e", hill: "#0b5a46", land: "#06382e", sand: "#1a2f73", road: "#050a1a",
+                line: "#b8c6ea", wall: "#3a59b0", car: "#ff4326"),
         });
 
     public static readonly SitePalette GunBatimi = new("gunbatimi", "Gün batımı",
-        new SchemeColors("#fdf6f0", "#ffffff", "#33182b", "#7a2e56", "#f08a4b")
+        new SchemeColors("#ffffff", "#ffffff", "#2b0a3d", "#b3126b", "#ffc400")
         {
-            Extras = Scene(ink: "#33182b", onDeep: "#ffffff", sunInk: "#33182b", sky: "#fbd3b6", skyLow: "#fde6cf", sun: "#f0703a",
-                sea: "#8e4166", hillFar: "#cf9fb0", hill: "#8a4f74", land: "#5f3152", sand: "#f6c79a", road: "#43323c",
-                line: "#fdf0e0", wall: "#fff3e6", car: "#f3b23c"),
+            Extras = Scene(ink: "#2b0a3d", onDeep: "#ffffff", sunInk: "#2b0a3d", sky: "#ff9cc8", skyLow: "#ffc9e0", sun: "#ffc400",
+                sea: "#6a1bb8", hillFar: "#e8589f", hill: "#c2187a", land: "#7a0f6e", sand: "#ff8fbb", road: "#2a1040",
+                line: "#ffffff", wall: "#ffffff", car: "#ffc400"),
         },
-        new SchemeColors("#1c1018", "#281823", "#f6e8ee", "#e79bbd", "#f08a4b")
+        new SchemeColors("#17051f", "#260b33", "#fbeaff", "#ff8ac4", "#ffc400")
         {
-            Extras = Scene(ink: "#f6e8ee", onDeep: "#f6e8ee", sunInk: "#33182b", sky: "#2a1522", skyLow: "#42203a", sun: "#f4ecd2",
-                sea: "#5a2443", hillFar: "#5c3550", hill: "#4a243e", land: "#301629", sand: "#432936", road: "#12090f",
-                line: "#b095a3", wall: "#5d3d50", car: "#d8962c"),
+            Extras = Scene(ink: "#fbeaff", onDeep: "#fbeaff", sunInk: "#2b0a3d", sky: "#3a0a55", skyLow: "#6b1273", sun: "#ffffff",
+                sea: "#3a0f7a", hillFar: "#7a1f70", hill: "#5f0f5c", land: "#3f0a45", sand: "#6b1260", road: "#0d0214",
+                line: "#d9b3e6", wall: "#8a3aa0", car: "#ffc400"),
         });
 
     public static readonly SitePalette Karadeniz = new("karadeniz", "Karadeniz",
-        new SchemeColors("#f3f7f4", "#ffffff", "#14291f", "#1f6b47", "#d9a441")
+        new SchemeColors("#ffffff", "#ffffff", "#04261f", "#007a5a", "#d4ff3a")
         {
-            Extras = Scene(ink: "#14291f", onDeep: "#ffffff", sunInk: "#14291f", sky: "#d5e3dc", skyLow: "#eaf1ec", sun: "#e9c46a",
-                sea: "#3a7680", hillFar: "#9dbcae", hill: "#4f8a68", land: "#245a3d", sand: "#dddfbd", road: "#3c4742",
-                line: "#f6f5e8", wall: "#f7f3e6", car: "#c8402f"),
+            Extras = Scene(ink: "#04261f", onDeep: "#ffffff", sunInk: "#04261f", sky: "#8df0e0", skyLow: "#cbfaf1", sun: "#ffe600",
+                sea: "#006d8f", hillFar: "#36cfa0", hill: "#00a86b", land: "#00694a", sand: "#c4f25a", road: "#0c2b2b",
+                line: "#ffffff", wall: "#ffffff", car: "#ff2f5b"),
         },
-        new SchemeColors("#0c1712", "#14221b", "#e3efe8", "#74c79b", "#d9a441")
+        new SchemeColors("#021713", "#07261f", "#e2fff6", "#4fe0b0", "#d4ff3a")
         {
-            Extras = Scene(ink: "#e3efe8", onDeep: "#e3efe8", sunInk: "#14291f", sky: "#12211a", skyLow: "#1c342a", sun: "#efe9d2",
-                sea: "#154850", hillFar: "#2a5040", hill: "#1f4735", land: "#143022", sand: "#2c3b32", road: "#070d0a",
-                line: "#8ea69a", wall: "#3a5548", car: "#ad3a2c"),
+            Extras = Scene(ink: "#e2fff6", onDeep: "#e2fff6", sunInk: "#04261f", sky: "#04332e", skyLow: "#075a4c", sun: "#ffffff",
+                sea: "#00465e", hillFar: "#0b6b55", hill: "#065440", land: "#033a2c", sand: "#0e5540", road: "#010d0b",
+                line: "#a5d9c9", wall: "#1f7d66", car: "#ff2f5b"),
         });
 
-    /// <summary>No sea here: UfukHero draws a valley for this key, and "sea" is the plum of its shaded rocks.</summary>
+    /// <summary>No sea here: UfukHero draws a valley for this key, and "sea" is the violet of its shaded rocks.</summary>
     public static readonly SitePalette Kapadokya = new("kapadokya", "Kapadokya",
-        new SchemeColors("#fbf4f2", "#ffffff", "#2a2342", "#3f3a8c", "#e58a5b")
+        new SchemeColors("#ffffff", "#ffffff", "#1c0f4d", "#5b2ee5", "#ff5a4a")
         {
-            Extras = Scene(ink: "#2a2342", onDeep: "#ffffff", sunInk: "#2a2342", sky: "#f6d3cf", skyLow: "#fbe6dc", sun: "#f2a65a",
-                sea: "#7d4a63", hillFar: "#dcb3b0", hill: "#cf8f6e", land: "#9a5a43", sand: "#f3d6b3", road: "#463f4d",
-                line: "#fdf3e8", wall: "#fff2e4", car: "#2f9c95"),
+            Extras = Scene(ink: "#1c0f4d", onDeep: "#ffffff", sunInk: "#1c0f4d", sky: "#c4b5ff", skyLow: "#e5deff", sun: "#ff8a7a",
+                sea: "#4a1fc0", hillFar: "#a58cff", hill: "#8a5cff", land: "#5b2ee5", sand: "#ffb3d9", road: "#1f1350",
+                line: "#ffffff", wall: "#ffffff", car: "#00c2b2"),
         },
-        new SchemeColors("#14111f", "#1e1a2d", "#ece9f6", "#aaa4ec", "#e58a5b")
+        new SchemeColors("#0d0726", "#19103f", "#f0ecff", "#b3a0ff", "#ff7a6b")
         {
-            Extras = Scene(ink: "#ece9f6", onDeep: "#ece9f6", sunInk: "#2a2342", sky: "#1b1730", skyLow: "#2c2447", sun: "#f4ecd2",
-                sea: "#382036", hillFar: "#553f5e", hill: "#4e3545", land: "#35232f", sand: "#4a394b", road: "#0b0910",
-                line: "#a79fb8", wall: "#5a4a5c", car: "#23807a"),
+            Extras = Scene(ink: "#f0ecff", onDeep: "#f0ecff", sunInk: "#1c0f4d", sky: "#1b0f5c", skyLow: "#35209c", sun: "#ffffff",
+                sea: "#2b1480", hillFar: "#4630a8", hill: "#3a1f9c", land: "#24106b", sand: "#4a1f73", road: "#070314",
+                line: "#c3b8f0", wall: "#5a45b8", car: "#00c2b2"),
         });
 
     public static readonly IReadOnlyList<SitePalette> All = [Ege, GunBatimi, Karadeniz, Kapadokya];

@@ -43,8 +43,8 @@ test('site design: palette follows the theme; previews carry theme, palette and 
   await expect(sets.getByRole('radio', { name: /^Ege/ })).toBeChecked();
   await expect(page.getByRole('textbox', { name: 'Kendi ana rengim' })).toHaveValue('#0b5d6b');
 
-  const perTheme = page.getByRole('link', { name: 'Salon temasını önizle' });
-  await expect(perTheme).toHaveAttribute('href', '//ornek.site.test/?tema=salon&renk=%230b5d6b');
+  const perTheme = page.getByRole('link', { name: 'Kadran temasını önizle' });
+  await expect(perTheme).toHaveAttribute('href', '//ornek.site.test/?tema=kadran&renk=%230b5d6b');
   await expect(perTheme).toHaveAttribute('target', '_blank');
   await expect(perTheme).toHaveAttribute('rel', 'noopener noreferrer');
 
@@ -54,20 +54,20 @@ test('site design: palette follows the theme; previews carry theme, palette and 
   const current = page.getByRole('link', { name: 'Seçili görünümü önizle' });
   await expect(current).toHaveAttribute(
     'href',
-    '//ornek.site.test/?tema=tabela&palet=turistik&renk=%230b5d6b',
+    '//ornek.site.test/?tema=tabela&palet=havalimani&renk=%230b5d6b',
   );
 
-  await themes.getByRole('radio', { name: /^Salon:/ }).check();
+  await themes.getByRole('radio', { name: /^Kadran:/ }).check();
   await expect(sets.getByRole('radio', { name: /^Bordo/ })).toBeChecked();
   await sets.getByRole('radio', { name: /^Petrol/ }).check();
   await page.getByRole('button', { name: 'Temizle' }).click();
-  await expect(current).toHaveAttribute('href', '//ornek.site.test/?tema=salon&palet=petrol');
+  await expect(current).toHaveAttribute('href', '//ornek.site.test/?tema=kadran&palet=kobalt');
 
   await save(page);
   await expect.poll(() => writes.length).toBe(1);
   expect(body(writes[0])).toMatchObject({
-    siteTemasi: 'salon',
-    sitePaleti: 'petrol',
+    siteTemasi: 'kadran',
+    sitePaleti: 'kobalt',
     siteVurguRengi: null,
     surum: 'd1',
   });
