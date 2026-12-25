@@ -93,7 +93,7 @@ Kural yarış yolunda da geçerli:
 
 ## Harici `RentACar.Api` (`/api/v1/finance`)
 
-Para yazan uçların tamamı (başka para yazan dış uç yok). Başlık adı, biçimi ve türetmesi web ile aynıdır (`Idempotency-Key`, 16–128 görünür ASCII, kiracı + kullanıcı + başlık); `Api/Common/IdempotencyHeader.RequiredKey`. Yoksa ya da biçimsizse **400** `validation`, `field = "Idempotency-Key"`.
+Para yazan uçların tamamı (başka para yazan dış uç yok). Başlık adı, biçimi ve türetmesi web ile aynıdır (`Idempotency-Key`, 16–128 görünür ASCII, kiracı + kullanıcı + başlık); kural ortak: `OperationKeyDeriver.DeriveFromHeader`. Yoksa ya da biçimsizse **400** `validation`, `field = "Idempotency-Key"`.
 
 | Uç | Satır | Koruma | Tekrar |
 |---|---|---|---|
@@ -118,7 +118,7 @@ input.IslemAnahtari = IdempotencyBasligi.Anahtar(ctx);
 
 `ZorunluAnahtar` kullanılmalı: anahtarsız çağrı her seferinde yeni işlemdir (E01, E21). Başlıksız bir SPA isteği çift yazıma açık kalır.
 
-- `Web/Common/IdempotencyHeader.cs`: `Idempotency-Key` başlığını okur, kiracı ve kullanıcıyı **oturum claim'lerinden** alır.
+- `Web/Common/IdempotencyHeader.cs`: `Idempotency-Key` başlığını okur, kiracı ve kullanıcıyı **oturum claim'lerinden** alır; doğrulama ve türetme `OperationKeyDeriver`'da (dış API ile ortak).
 - `Application/Common/OperationKeyDeriver.cs`: `UUIDv5(2adf1c10-4f5c-4c27-bad3-3294d841ee0c, "{tenantId}|{userId}|{başlık}")`. Ad alanı sabittir, asla değişmez.
 - Öncelik (`Sec`): deterministik anahtar ▸ başlıktan türetilen ▸ `null`. Başlık deterministik anahtarı ezemez.
 - Başlık 16–128 karakter, yalnız görünür ASCII. Biçimsiz ya da çok değerli başlık 400 (`errors["Idempotency-Key"]`), deterministik anahtar olsa bile.

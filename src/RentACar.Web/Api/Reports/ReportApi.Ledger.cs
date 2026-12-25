@@ -84,7 +84,7 @@ public static partial class ReportApi
             currency: F(f.Doviz), transactionType: F(f.Tur), branch: F(f.Sube), carryForward: f.Devir == true);
         var all = await reports.GetAccountLedgerAsync(type, p.FromUtc, p.ToUtc, ct: ct);
         var names = (await accounts.ListAsync(ct)).ToDictionary(h => h.Id, h => h.Ad);
-        var mask = await CustomerMask.LoadAsync(dbf, null, ct);
+        var mask = await dbf.LoadCustomerMaskAsync(null, ct);
 
         var visible = rows.Select(l => l with { CariAd = l.CariAd is null ? null : mask.Name(l.CariAd) }).ToList();
         var option = new CashBankReportOptions(

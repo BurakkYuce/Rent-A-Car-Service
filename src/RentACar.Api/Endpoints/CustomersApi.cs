@@ -8,10 +8,12 @@ using RentACar.Domain.Enums;
 
 namespace RentACar.Api.Endpoints;
 
-/// <summary>Cari JSON CRUD. Okuma: kimlik doğrulanmış; yazma: OperationsWrite; silme: OperationsDelete. Tenant izolasyonu
+/// <summary>Cari JSON CRUD. Okuma: OperationsWrite, FinanceWrite ya da ViewReports (web ile aynı); yazma: OperationsWrite; silme: OperationsDelete. Tenant izolasyonu
 /// JWT → ApiIdentity → RLS. Benzersizlik ihlali (TC/Vergi No) → 409 (hata zarfı). KVKK view: <see cref="CustomerResponse"/>.</summary>
 public static class CustomersApi
 {
+    private static readonly Permission[] ReadPermissions = [Permission.OperationsWrite, Permission.FinanceWrite, Permission.ViewReports];
+
     public static IEndpointRouteBuilder MapCustomersApi(this IEndpointRouteBuilder app)
     {
         var grp = app.MapGroup("/api/v1/customers").WithTags("Customers").RequireAuthorization();
@@ -22,12 +24,13 @@ public static class CustomersApi
         {
             var filter = new CustomerFilter { Query = q, Page = page, PageSize = pageSize };
             return Results.Ok(PagedResponse.From(await svc.SearchAsync(filter, ct), CustomerResponse.From));
-        });
+        }).RequireAnyPermission(ReadPermissions);
 
         grp.MapGet("/{id:guid}", async (Guid id, CustomerService svc, CancellationToken ct) =>
             await svc.GetAsync(id, ct) is { } c
                 ? Results.Ok(CustomerResponse.From(c))
-                : NotFound());
+                : NotFound())
+            .RequireAnyPermission(ReadPermissions);
 
         grp.MapPost("/", async (CustomerRequest req, CustomerService svc, CancellationToken ct) =>
         {

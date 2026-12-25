@@ -10,7 +10,7 @@ namespace RentACar.IntegrationTests;
 
 /// <summary>External API: conflict/duplicate/concurrent change → 409, endpoint gate = service permission, OpenAPI only in Development.</summary>
 [Collection("postgres")]
-public sealed class ApiErrorAndGateTests(PostgresFixture fx)
+public sealed partial class ApiErrorAndGateTests(PostgresFixture fx)
 {
     private const string OpenApi = "/openapi/v1.json";
 
@@ -22,16 +22,17 @@ public sealed class ApiErrorAndGateTests(PostgresFixture fx)
         return new Tenant(await ApiSeed.TenantUserAsync(fx.OwnerConnectionString, code, "umit", password), code, password);
     }
 
-    /// <summary>User with an exception: role + one granted or denied permission.</summary>
-    private async Task<HttpClient> UserAsync(ApiFactory api, Tenant t, UserRole role, string? permission = null, bool give = true)
+    /// <summary>User with exceptions: role + granted or denied permissions, optionally tied to a branch.</summary>
+    private async Task<HttpClient> UserAsync(ApiFactory api, Tenant t, UserRole role,
+        string[]? permissions = null, bool give = true, string? branch = null)
     {
         var name = $"u{Guid.NewGuid():N}"[..12];
         using (var host = new TestHost(fx.AppConnectionString))
         using (var scope = host.ScopeFor(t.Id))
         {
             var id = await scope.ServiceProvider.GetRequiredService<UserService>().CreateAsync(new UserInput
-            { UserName = name, DisplayName = name, Rol = role, Password = t.Password });
-            if (permission is not null)
+            { UserName = name, DisplayName = name, Rol = role, Password = t.Password, AtanmisSube = branch });
+            foreach (var permission in permissions ?? [])
                 await scope.ServiceProvider.GetRequiredService<UserPermissionService>().SetAsync(id, permission, give);
         }
         return await api.LoginClientAsync(t.Code, name, t.Password);
@@ -116,7 +117,7 @@ public sealed class ApiErrorAndGateTests(PostgresFixture fx)
         using var api = new ApiFactory(fx.AppConnectionString);
         var t = await TenantAsync();
         var admin = await api.LoginClientAsync(t.Code, "umit", t.Password);
-        var c = await UserAsync(api, t, UserRole.Muhasebe, "OperationsDelete"); // has no OperationsWrite
+        var c = await UserAsync(api, t, UserRole.Muhasebe, ["OperationsDelete"]); // has no OperationsWrite
 
         var customer = await CreateAsync(admin, "/api/v1/customers", new { tip = "Bireysel", ad = "To delete" });
         var vehicle = await CreateAsync(admin, "/api/v1/vehicles", Vehicle());
@@ -156,7 +157,7 @@ public sealed class ApiErrorAndGateTests(PostgresFixture fx)
         using var api = new ApiFactory(fx.AppConnectionString);
         var t = await TenantAsync();
         var admin = await api.LoginClientAsync(t.Code, "umit", t.Password);
-        var c = await UserAsync(api, t, UserRole.Muhasebe, "FinanceReverse", give: false);
+        var c = await UserAsync(api, t, UserRole.Muhasebe, ["FinanceReverse"], give: false);
         var customer = await CreateAsync(admin, "/api/v1/customers", new { tip = "Bireysel", ad = "Reversal" });
         var cash = (await JsonAsync(await c.PostMoneyAsync("/api/v1/finance/cash/collect",
             new { cariId = customer, tutar = 100m, hesap = "Kasa" }), HttpStatusCode.Created)).GetProperty("id").GetGuid();
@@ -164,6 +165,42 @@ public sealed class ApiErrorAndGateTests(PostgresFixture fx)
         Assert.Equal(HttpStatusCode.Forbidden, (await c.PostAsync($"/api/v1/finance/cash/{cash}/reverse", null)).StatusCode);
         Assert.Equal(-100m, (await c.GetFromJsonAsync<JsonElement>($"/api/v1/finance/customers/{customer}/balance"))
             .GetProperty("bakiye").GetDecimal());
+    }
+
+    /// <summary>Same as the web: reading customers takes one of the operations, finance or report permissions.</summary>
+    [Fact]
+    public async Task Customer_reads_need_operations_finance_or_report_permission()
+    {
+        using var api = new ApiFactory(fx.AppConnectionString);
+        var t = await TenantAsync();
+        var admin = await api.LoginClientAsync(t.Code, "umit", t.Password);
+        var customer = await CreateAsync(admin, "/api/v1/customers", new { tip = "Bireysel", ad = "Read" });
+
+        var none = await UserAsync(api, t, UserRole.Operator, ["OperationsWrite"], give: false);
+        var accountant = await UserAsync(api, t, UserRole.Muhasebe);
+        foreach (var url in new[] { "/api/v1/customers", $"/api/v1/customers/{customer}" })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, (await none.GetAsync(url)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await accountant.GetAsync(url)).StatusCode);
+        }
+    }
+
+    /// <summary>Every report of the external API is firm-wide on the web too: closed to a user tied to a branch.</summary>
+    [Fact]
+    public async Task Firm_wide_reports_are_closed_to_a_branch_user()
+    {
+        using var api = new ApiFactory(fx.AppConnectionString);
+        var t = await TenantAsync();
+        var scoped = await UserAsync(api, t, UserRole.Operator, ["ViewReports"], branch: "Merkez");
+        var unscoped = await UserAsync(api, t, UserRole.Operator, ["ViewReports"]);
+
+        foreach (var report in new[]
+                 { "kasa-banka", "account-ledger", "kasa-banka/hesaplar", "gelir-gider", "cari-bakiye", "aging", "filo", "servis-maliyet", "karlilik" })
+        {
+            var err = await JsonAsync(await scoped.GetAsync($"/api/v1/reports/{report}"), HttpStatusCode.Forbidden);
+            Assert.Equal("forbidden", err.GetProperty("error").GetString());
+            Assert.Equal(HttpStatusCode.OK, (await unscoped.GetAsync($"/api/v1/reports/{report}")).StatusCode);
+        }
     }
 
     // ------------------------------------------------------------------ OpenAPI

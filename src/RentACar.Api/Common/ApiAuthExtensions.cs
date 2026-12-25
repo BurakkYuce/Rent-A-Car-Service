@@ -26,6 +26,10 @@ public static class ApiAuthExtensions
     public static RouteHandlerBuilder RequirePermission(this RouteHandlerBuilder builder, Permission permission)
         => builder.RequireAuthorization(policy => policy.RequireAssertion(ctx => HasPermission(ctx.User, permission)));
 
+    /// <summary>Any one of the permissions is enough (readers of several modules); same as the web's helper of this name.</summary>
+    public static RouteHandlerBuilder RequireAnyPermission(this RouteHandlerBuilder builder, params Permission[] permissions)
+        => builder.RequireAuthorization(policy => policy.RequireAssertion(ctx => permissions.Any(p => HasPermission(ctx.User, p))));
+
     public static RouteGroupBuilder RequirePermission(this RouteGroupBuilder builder, Permission permission)
     {
         builder.RequireAuthorization(policy => policy.RequireAssertion(ctx => HasPermission(ctx.User, permission)));

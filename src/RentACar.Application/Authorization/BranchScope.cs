@@ -39,6 +39,13 @@ public static class BranchScope
             throw new NoPermissionException("Bu kayıt şube kapsamınız dışında.");
     }
 
+    /// <summary>Firm-wide reports are closed to a branch-restricted user: their rows carry no branch to narrow by.</summary>
+    public static void RequireFirmWide(ICurrentUser user)
+    {
+        if (!EffectiveFilter(user).Unrestricted)
+            throw new NoPermissionException("Bu rapor firma genelidir; şube kapsamlı kullanıcıya kapalıdır.");
+    }
+
     /// <summary>TEK kural (C3): guard, bellek-içi liste filtresi ve SQL şablonu hep bundan türetilir.
     /// C5: iki FK de dolu → FK eşitliği tek başına; aksi halde metin-eşit (Ordinal). Unrestricted → true.
     /// Ön koşul ampirik doğrulandı (2026-07-15, dev DB): FK-uyuşmaz∧metin-eşleşir sayacı 0

@@ -37,7 +37,7 @@ public static partial class ReportApi
             CariId = cariId, Plaka = F(plaka), Ofis = F(ofis), Bas = p.FromUtc, Bit = p.ToUtc,
             YalnizGecikmis = gecikmis == true,
         }, now, ct);
-        var mask = await CustomerMask.LoadAsync(dbf, rowList.Select(s => s.CariId), ct);
+        var mask = await dbf.LoadCustomerMaskAsync(rowList.Select(s => s.CariId), ct);
         var rows = rowList.Select(s => s with { CariAd = mask.Name(s.CariId, s.CariAd) }).ToList();
         var summary = new StatementReportSummary(rows.Sum(r => r.IsaretliTutarTl), rows.Count(r => r.RemainingDays(now) < 0));
         return TypedResults.Ok(new ReportResult<StatementReportSummary, ExtreOzetiRowDto>(p.ToDto(), summary,
@@ -85,7 +85,7 @@ public static partial class ReportApi
             Ara = F(ara), Durum = F5Shared.EnumAdi<RentalStatus>(durum, "durum"), BakiyeDurumu = bd,
             YalnizTutarsiz = tutarsiz == true, Bas = p.FromUtc, Bit = p.ToUtc,
         }, ct);
-        var mask = await CustomerMask.LoadAsync(dbf, rowList.Select(s => s.MusteriId), ct);
+        var mask = await dbf.LoadCustomerMaskAsync(rowList.Select(s => s.MusteriId), ct);
         var rows = rowList.Select(s => new ReconciliationReportRow(s.RentalId, s.SozlesmeNo, s.Plaka, s.MusteriId,
             mask.Name(s.MusteriId, s.MusteriAd), s.BasTar, s.Durum.ToString(), s.Doviz, s.Matrah, s.DamgaVergisi,
             s.GenelToplam, s.Tahsilat, s.DefterTahsilat, s.Faturalanan, s.MusteriBakiye, s.Bakiye, s.FaturaFarki,
@@ -113,7 +113,7 @@ public static partial class ReportApi
         ReportScope.RequireFirmWide(user);
         var p = q.Validate();
         var rowList = await reports.GetInvoicePeriodAsync(p.FromUtc, p.ToUtc, ct);
-        var mask = await CustomerMask.LoadAsync(dbf, null, ct);
+        var mask = await dbf.LoadCustomerMaskAsync(null, ct);
         var rows = rowList.Select(r => r with { Cari = mask.Name(r.Cari) }).ToList();
         var summary = new InvoicePeriodSummary(rows.Count, rows.Sum(r => (r.IadeMi ? -r.GenelToplam : r.GenelToplam) * r.Kur));
         return TypedResults.Ok(new ReportResult<InvoicePeriodSummary, FaturaDonemRow>(p.ToDto(), summary,
@@ -141,7 +141,7 @@ public static partial class ReportApi
         };
         var rowList = await reports.GetRentalInvoiceStatusAsync(p.FromUtc, p.ToUtc,
             new KiraFaturaDurumFilter { Q = F(ara), Faturalanan = invoiced, SubeId = subeId }, ct);
-        var mask = await CustomerMask.LoadAsync(dbf, null, ct);
+        var mask = await dbf.LoadCustomerMaskAsync(null, ct);
         var rows = rowList.Select(r => r with { Cari = mask.Name(r.Cari) }).ToList();
         var summary = new RentalInvoiceSummary(rows.Count, rows.Count(r => !r.Faturalanan), rows.Sum(r => r.FaturalananTutar));
         return TypedResults.Ok(new ReportResult<RentalInvoiceSummary, KiraFaturaDurumRow>(p.ToDto(), summary,

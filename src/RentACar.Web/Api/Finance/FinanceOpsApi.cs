@@ -300,42 +300,20 @@ public static class FinanceOpsApi
         Guid customerId, Guid? rentalId, decimal amount, string? account, string? currency, decimal? exchangeRate, Guid? accountId,
         string? channel, string? description, DateTimeOffset? date, bool collection, RentalService rentals, CancellationToken ct)
     {
-        Account(customerId);
-        Amount(amount);
-        var accountType = Account(account, "hesap");
-        var currencyCode = NormalizeCurrency(currency);
-        Setup(exchangeRate);
-        BaseLimit(amount, exchangeRate);
-        Text(description, 512, "aciklama");
-        if (CashKanal.TryNormalize(channel) is null)
-            throw new ValidationException($"Geçersiz kanal: '{channel}'. İzin verilenler: {string.Join(", ", CashKanal.Hepsi)}.", "kanal");
-        WithFields("tarih", () => DatePolicy.MoneyDate(date, "İşlem"));
-
-        RentalContract? rental = null;
-        if (rentalId is { } kid)
-        {
-            rental = await IsRentalInScopeAsync(rentals, kid, ct);
-            if (rental.MusteriId != customerId)
-                throw new ValidationException("Kira işlemi yalnız kiranın müşterisi (cari) adına yapılabilir.", "cariId");
-            if (collection && rental.Durum == RentalStatus.Iptal)
-                throw new ValidationException("İptal edilmiş kirada tahsilat yapılmaz.", "kiraId");
-        }
-
-        return (new CashInput
+        var input = new CashInput
         {
             CariId = customerId,
             RentalId = rentalId,
             Tutar = amount,
-            Doviz = currencyCode,
+            Doviz = currency ?? "",
             Kur = exchangeRate,               // boş → servisteki KurCozucu (TRY=1; döviz sabit kur/TCMB; yoksa red)
             Aciklama = description,
-            Hesap = accountType,
+            Hesap = Account(account, "hesap"),
             HesapId = accountId,
             Kanal = channel,           // boş → servis "Masaüstü"
-            // boş → servis "şimdi". Low-B: DB'ye giden DateTimeOffset UTC olmalı (DEVIR §5) — "+03:00" ofsetli tarih
-            // Npgsql timestamptz yazımında 500 veriyordu (ofset≠0 reddi). Anı değiştirmez, yalnız ofseti 0 yapar.
-            Tarih = date?.ToUniversalTime(),
-        }, rental);
+            Tarih = date,              // boş → servis "şimdi"
+        };
+        return (input, await CashEntryRules.PrepareAsync(input, collection, rentals, ct));
     }
 
     /// <summary>
@@ -439,69 +417,27 @@ public static class FinanceOpsApi
     }
 
     /// <summary>Kira var mı ve çağıranın şube kapsamında mı (<see cref="RentalService.GetAsync"/> → 403).</summary>
-    internal static async Task<RentalContract> IsRentalInScopeAsync(RentalService rentals, Guid rentalId, CancellationToken ct)
-    {
-        if (rentalId == Guid.Empty) throw new ValidationException("Kira seçilmelidir.", "kiraId");
-        return await rentals.GetAsync(rentalId, ct)
-               ?? throw new ValidationException("Kira sözleşmesi bulunamadı.", "kiraId");
-    }
+    internal static Task<RentalContract> IsRentalInScopeAsync(RentalService rentals, Guid rentalId, CancellationToken ct)
+        => CashEntryRules.RentalInScopeAsync(rentals, rentalId, ct);
 
     internal static void Account(Guid customerId)
     {
         if (customerId == Guid.Empty) throw new ValidationException("Cari seçilmelidir.", "cariId");
     }
 
-    /// <summary><c>numeric(19,4)</c>: 15 tam basamak — tutar ve baz (tutar × kur) bunun altında kalmalı.</summary>
-    internal const decimal AmountUpperLimit = 1_000_000_000_000_000m;
-    /// <summary><c>numeric(19,6)</c>: 13 tam basamak — kur kolonları.</summary>
-    internal const decimal RateUpperLimit = 10_000_000_000_000m;
-
-    /// <summary>Pozitif, kolonlara sığan (F4.4a adversarial MEDIUM-1: taşma 500 üretiyordu) ve 4 ondalığa
-    /// yuvarlanınca sıfır kalmayan tutar (L2: 0,00004 kabul edilip 0 tutarlı belge yazılıyor, belge no tüketiyordu).</summary>
-    internal static void Amount(decimal amount, string alan = "tutar")
-    {
-        if (amount <= 0m) throw new ValidationException("Tutar pozitif olmalıdır.", alan);
-        if (amount >= AmountUpperLimit) throw new ValidationException("Tutar çok büyük.", alan);
-        if (Math.Round(amount, 4, MidpointRounding.AwayFromZero) == 0m)
-            throw new ValidationException("Tutar en az 0,0001 olmalıdır.", alan);
-    }
+    // Limits live in MoneyInputRules (shared with the external API); the short names keep the callers readable.
+    internal const decimal AmountUpperLimit = MoneyInputRules.AmountUpperLimit;
+    internal static void Amount(decimal amount, string alan = "tutar") => MoneyInputRules.Amount(amount, alan);
+    internal static void Setup(decimal? exchangeRate) => MoneyInputRules.Rate(exchangeRate);
+    internal static void BaseLimit(decimal amount, decimal? exchangeRate, string alan = "tutar") => MoneyInputRules.BaseLimit(amount, exchangeRate, alan);
+    internal static void Text(string? value, int maximum, string alan) => MoneyInputRules.Text(value, maximum, alan);
+    internal static string NormalizeCurrency(string? currency) => MoneyInputRules.Currency(currency);
+    internal static void WithFields(string alan, Action validate) => MoneyInputRules.WithField(alan, validate);
 
     /// <summary>İsteğe bağlı vergi/belge tutarı: kolon (<c>numeric(19,4)</c>) sınırı; negatiflik servis kuralı.</summary>
     private static void AmountLimit(decimal? amount, string alan)
     {
         if (amount is { } t && Math.Abs(t) >= AmountUpperLimit) throw new ValidationException("Tutar çok büyük.", alan);
-    }
-
-    /// <summary>Açık kur yalnız pozitif olabilir ve kolona sığmalı; TRY'de kur ≠ 1 reddi ve "elle kur kilidi"
-    /// servisteki KurCozucu'da (Blazor yolu da kapansın diye).</summary>
-    internal static void Setup(decimal? exchangeRate)
-    {
-        if (exchangeRate is <= 0m) throw new ValidationException("Kur pozitif olmalıdır (boş = otomatik).", "kur");
-        if (exchangeRate >= RateUpperLimit) throw new ValidationException("Kur çok büyük.", "kur");
-    }
-
-    /// <summary>Açık kurla baz tutar (tutar × kur) kira Tahsilat/Bakiye kolonuna (<c>numeric(19,4)</c>) sığmalı.
-    /// Tutar ve kur ayrı ayrı sınırlı olduğundan çarpım decimal'da taşmaz. Otomatik kurda kalan uç durumları
-    /// /api/ui hata eşlemesindeki 22003 → 400 ağı karşılar.</summary>
-    internal static void BaseLimit(decimal amount, decimal? exchangeRate, string alan = "tutar")
-    {
-        if (exchangeRate is { } k && amount * k >= AmountUpperLimit) throw new ValidationException("Tutar × kur çok büyük.", alan);
-    }
-
-    /// <summary>Metin kolonun uzunluğunu aşmasın (EF yapılandırmasındaki <c>HasMaxLength</c>).</summary>
-    internal static void Text(string? value, int maximum, string alan)
-    {
-        if (value is { Length: var n } && n > maximum)
-            throw new ValidationException($"En çok {maximum} karakter olabilir.", alan);
-    }
-
-    /// <summary>Boş → TRY (Blazor formlarının varsayılanı); aksi halde ISO koda indirgenir, biçimsizse alan hatası.</summary>
-    internal static string NormalizeCurrency(string? currency)
-    {
-        if (string.IsNullOrWhiteSpace(currency)) return "TRY";
-        string code = "";
-        WithFields("doviz", () => code = ExchangeRateService.NormalizeCodeStrict(currency));
-        return code;
     }
 
     /// <summary>"Kasa" | "Banka" — başka her değer (boş dahil) alan hatası; sessizce Kasa'ya DÜŞMEZ.</summary>
@@ -512,14 +448,6 @@ public static class FinanceOpsApi
             { } h when string.Equals(h, "Banka", StringComparison.OrdinalIgnoreCase) => LedgerAccountType.Banka,
             _ => throw new ValidationException("Hesap Kasa ya da Banka olmalıdır.", alan),
         };
-
-    /// <summary>Alan'sız doğrulama hatasını alan'lı yeniden fırlatır (alt tipler — yetki, mükerrer — korunur).</summary>
-    internal static void WithFields(string alan, Action validate)
-    {
-        try { validate(); }
-        catch (ValidationException ex) when (ex.GetType() == typeof(ValidationException) && ex.Alan is null)
-        { throw new ValidationException(ex.Message, alan); }
-    }
 
     /// <summary>"Kasa · Merkez Kasa (MRK · TRY)" — Blazor <c>HesapSecici</c> ile aynı biçim.</summary>
     private static string AccountLabel(FinancialAccount h, LedgerAccountType? type)

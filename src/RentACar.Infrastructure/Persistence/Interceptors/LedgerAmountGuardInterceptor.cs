@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using RentACar.Application.Common;
+using RentACar.Application.Finance;
 using RentACar.Domain.Entities;
 
 namespace RentACar.Infrastructure.Persistence.Interceptors;
@@ -16,7 +17,7 @@ namespace RentACar.Infrastructure.Persistence.Interceptors;
 public sealed class LedgerAmountGuardInterceptor : SaveChangesInterceptor
 {
     /// <summary>Baz tutar üst sınırı (<c>numeric(19,4)</c>: 15 tam basamak).</summary>
-    public const decimal BaseLimit = 1_000_000_000_000_000m;
+    public const decimal BaseLimit = MoneyInputRules.AmountUpperLimit;
 
     public const string Message = "Tutar × kur çok büyük (baz tutar sınırı aşıldı); işlem yazılmadı.";
 
@@ -45,14 +46,5 @@ public sealed class LedgerAmountGuardInterceptor : SaveChangesInterceptor
     }
 
     /// <summary>Çarpım decimal'da taşsa bile (≈7,9·10^28) güvenli karşılaştırma.</summary>
-    public static bool IsWithinLimit(decimal amount, decimal rate)
-    {
-        var a = Math.Abs(amount);
-        var r = Math.Abs(rate);
-        if (a == 0m || r == 0m) return true;
-        // R2-L1: r < 1'de a × r ≤ a taşmaz; BaseLimit / r ise çok küçük r'de (< 1e-13) taşardı. r ≥ 1'de bölüm güvenli.
-        try { return r < 1m ? a * r < BaseLimit : a < BaseLimit / r && a * r < BaseLimit; }
-        catch (OverflowException) { return false; } // taşma = sınır aşımı
-
-    }
+    public static bool IsWithinLimit(decimal amount, decimal rate) => MoneyInputRules.IsWithinBaseLimit(amount, rate);
 }

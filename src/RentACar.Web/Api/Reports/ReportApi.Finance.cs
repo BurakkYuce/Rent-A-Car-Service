@@ -112,7 +112,7 @@ public static partial class ReportApi
         ReportScope.RequireFirmWide(user);
         var p = q.Validate();
         var d = await reports.GetVatExtendedAsync(p.FromUtc, p.ToUtc, alis == true, ct);
-        var mask = await CustomerMask.LoadAsync(dbf, null, ct);
+        var mask = await dbf.LoadCustomerMaskAsync(null, ct);
         var rows = d.Satirlar.Select(r => r with { Cari = mask.Name(r.Cari) }).ToList();
         var summary = new VatWideSummary(d.SatisNet, d.SatisKdv, d.AlisNet, d.AlisKdv, d.NetKdv,
             d.SatisBelgeAdet, d.AlisBelgeAdet, d.AtlananDovizliAlis);

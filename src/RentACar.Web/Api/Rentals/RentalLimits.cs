@@ -18,13 +18,9 @@ namespace RentACar.Web.Api.Rentals;
 /// </summary>
 public static class RentalLimits
 {
-    public const decimal MaxAmount = 100_000_000m;
+    public const decimal MaxAmount = AmountLimit.Max;
 
-    public static void Amount(decimal? value, string alan, string label)
-    {
-        if (value is { } d && (d > MaxAmount || d < -MaxAmount))
-            throw new ValidationException($"{label} en fazla {MaxAmount:N0} olabilir.", alan);
-    }
+    public static void Amount(decimal? value, string alan, string label) => AmountLimit.Check(value, alan, label);
 
     public static void Rate(decimal? value, string alan, string label)
     {
