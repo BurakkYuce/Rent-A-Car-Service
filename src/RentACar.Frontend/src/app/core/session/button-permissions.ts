@@ -33,7 +33,7 @@ export const DUGME_IZINLERI = {
     izinler: ['OperationsWrite', 'OperationsDelete'],
     uc: 'POST /api/ui/v1/kiralar/{id:guid}/iptal',
   },
-  /** Liste dışa aktarma — uç tek olduğu için kira dışındaki listeler de bunu kullanır (`export-permissions.spec.ts`). */
+  /** List export: one endpoint group serves every list, so non-rental lists use this too (`export-permissions.spec.ts`). */
   kiraDisaAktar: { izinler: ['ViewReports'], uc: 'GET /listeler/export/{liste}' },
   /** Kira listesi süzgeçleri: ofis, kaynak, personel seçimleri. */
   kiraSecimLokasyon: { izinler: ['OperationsWrite'], uc: 'GET /api/ui/v1/secim/lokasyon' },

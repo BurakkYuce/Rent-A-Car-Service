@@ -452,8 +452,8 @@ describe('oturumInterceptor (kod bazlı)', () => {
     }
 
     /**
-     * Kimlik aynı sayfada B'ye geçer. Canlıda bu yol kapalıdır (`SessionService.adopt` sayfayı yeniler); anahtar bağı
-     * onun arkasındaki ikinci savunmadır, bu yüzden sinyal doğrudan değiştirilir.
+     * Switches the identity to B on the same page. In production `SessionService.adopt` reloads instead; the key
+     * binding is the second line of defence behind it, so the signal is set directly.
      */
     function forceIdentity(ben: Ben): void {
       TestBed.inject(SessionService)['deger'].set(ben);
@@ -468,7 +468,7 @@ describe('oturumInterceptor (kod bazlı)', () => {
       await expect(first).rejects.toMatchObject({ kod: 'ag' });
       toast.clear();
 
-      forceIdentity(BEN_B); // öteki sekmede B girdi; bu sekme ben'i tazeledi
+      forceIdentity(BEN_B); // B signed in from the other tab
 
       const retry = firstValueFrom(api.post(RECORD, { tutar: '500.00' }, { islemAnahtari: KEY }));
       const repeated = http.expectOne(RECORD);

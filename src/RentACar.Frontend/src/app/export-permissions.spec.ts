@@ -29,9 +29,9 @@ import { OrderList } from '@features/vehicle-finance/orders/order-list';
 import { VehicleList } from '@features/vehicles/vehicle-list/vehicle-list';
 
 /**
- * Dışa aktarma çiti: `GET /listeler/export/{liste}` ViewReports ister (`ListExportEndpoints`), ama bu ekranların hepsi
- * ViewReports OLMADAN da açılır (rota izinleri `*-route-permissions.spec.ts`). İzinsiz kullanıcıya bağlantı çizilirse
- * basınca 403 alır. Yalnız ViewReports'la açılan ekranlar (fatura detay listesi, detaylı araç listesi, raporlar) burada yok.
+ * Export guard: `GET /listeler/export/{liste}` requires ViewReports (`ListExportEndpoints`), but all these screens also
+ * open WITHOUT it (route permissions: `*-route-permissions.spec.ts`), so a visible link would end in a 403. Screens that
+ * already require ViewReports (invoice lines, detailed vehicle list, reports) are not listed.
  */
 const SCREENS: readonly (readonly [string, Type<unknown>])[] = [
   ['cariler', CustomerList],
@@ -52,7 +52,7 @@ const SCREENS: readonly (readonly [string, Type<unknown>])[] = [
   ['araclar', VehicleList],
 ];
 
-describe('Liste dışa aktarma düğmesi yalnız ViewReports ile görünür', () => {
+describe('List export links are visible only with ViewReports', () => {
   async function exportLinks(screen: Type<unknown>, permissions: Permission[]): Promise<string[]> {
     TestBed.configureTestingModule({
       providers: [
@@ -91,7 +91,7 @@ describe('Liste dışa aktarma düğmesi yalnız ViewReports ile görünür', ()
 
     const fixture = TestBed.createComponent(screen);
     fixture.detectChanges();
-    // Ekstre başlığı (ve bağlantıları) ancak veri gelince çizilir; diğer ekranlarda bağlantı veriden bağımsız.
+    // The statement header (and its links) renders only once data arrives; other screens do not depend on data.
     for (const r of http.match((q) => q.url === '/api/ui/v1/finans/cariler/c-1/ekstre'))
       r.flush({ cariAd: 'Ayşe Yılmaz', bakiye: 0, dovizler: [], kaynaklar: [], satirlar: [] });
     fixture.detectChanges();
@@ -101,13 +101,17 @@ describe('Liste dışa aktarma düğmesi yalnız ViewReports ile görünür', ()
     );
   }
 
-  it.each(SCREENS)('%s: ViewReports yok → bağlantı yok', async (_, screen) => {
+  it.each(SCREENS)('%s: without ViewReports there is no link', async (_, screen) => {
     expect(await exportLinks(screen, ['OperationsWrite', 'FinanceWrite'])).toEqual([]);
   });
 
-  it.each(SCREENS)('%s: ViewReports var → Excel, CSV, PDF', async (list, screen) => {
-    const links = await exportLinks(screen, ['OperationsWrite', 'FinanceWrite', 'ViewReports']);
-    expect(links).toHaveLength(3);
-    for (const href of links) expect(href).toMatch(new RegExp(`^/listeler/export/${list}(\\?|$)`));
-  });
+  it.each(SCREENS)(
+    '%s: with ViewReports there are Excel, CSV and PDF links',
+    async (list, screen) => {
+      const links = await exportLinks(screen, ['OperationsWrite', 'FinanceWrite', 'ViewReports']);
+      expect(links).toHaveLength(3);
+      for (const href of links)
+        expect(href).toMatch(new RegExp(`^/listeler/export/${list}(\\?|$)`));
+    },
+  );
 });

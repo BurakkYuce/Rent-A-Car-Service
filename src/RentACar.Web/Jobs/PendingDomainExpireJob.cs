@@ -4,9 +4,9 @@ using RentACar.Application.TenantSettings;
 namespace RentACar.Web.Jobs;
 
 /// <summary>
-/// DNS TXT doğrulaması tamamlanmayan özel alan adı süresiz `PendingVerification` kalmasın: bekleme süresini
-/// (<see cref="DomainVerification.PendingLifetime"/>, 7 gün) aşan satırlar `Failed`'e çekilir. `TenantDomain` platform
-/// tablosu (RLS yok) olduğu için `DueNotificationJob`'un aksine tenant-loop/GUC GEREKMEZ — tek SQL UPDATE.
+/// Keeps custom domains whose DNS TXT check never completes from staying `PendingVerification` forever: rows older than
+/// <see cref="DomainVerification.PendingLifetime"/> (7 days) become `Failed`. `TenantDomain` is a platform table (no RLS),
+/// so unlike `DueNotificationJob` this needs no tenant loop/GUC, just one SQL UPDATE.
 /// </summary>
 public sealed class PendingDomainExpireJob(IServiceScopeFactory scopeFactory, ILogger<PendingDomainExpireJob> log) : BackgroundService
 {

@@ -299,15 +299,15 @@ test('onay diyaloğu: odak kilidi, Esc = vazgeç; onay = true', async ({ page })
   await expect(page.getByText('Onaylandı.')).toBeVisible();
 });
 
-// ---------------------------------------------------------------- başka pencerede başka kullanıcı
+// ---------------------------------------------------------------- another user in another window
 
-/** Aynı tarayıcının iki penceresi: `ben` yanıtı ortak çerezin sahibidir. Para ekranı AÇILMAZ (kanal yine dinlenmeli). */
+/** Two windows of one browser: `ben` returns the shared cookie's owner. No money screen is opened (the channel must still listen). */
 async function twoWindows(context: BrowserContext, next: object) {
   let owner: object | null = BEN;
   const open = async (): Promise<Page> => {
     const page = await context.newPage();
     await fakeMenu(page);
-    await writeXsrf(page, 'belirtec');
+    await writeXsrf(page, 'token');
     await page.route('**/api/ui/v1/oturum/ben', (route) =>
       owner
         ? route.fulfill({ json: owner })
@@ -326,8 +326,8 @@ async function twoWindows(context: BrowserContext, next: object) {
   };
   const first = await open();
   await first.goto('/app/vitrin/form');
-  await first.getByRole('link', { name: 'Geri bildirim', exact: true }).click(); // ikinci sekme; ilki arkada yaşar
-  await first.getByLabel('Plaka').fill('34 ESKI 001');
+  await first.getByRole('link', { name: 'Geri bildirim', exact: true }).click(); // second tab; the first stays alive
+  await first.locator('#vitrin-plaka').fill('34 ESKI 001'); // by id: the first tab has a "Plaka" field too
   await expect(first.locator('rc-sekme-cubugu')).toContainText('Form vitrini');
 
   const second = await open();
@@ -341,12 +341,12 @@ async function twoWindows(context: BrowserContext, next: object) {
   return first;
 }
 
-test('başka pencerede BAŞKA kullanıcı girince: ilk pencere Panel’e yenilenir; eski sekme, form ve ad kalmaz', async ({
+test('another user signs in from another window: the first window reloads to Panel; no old tab, form or name remains', async ({
   context,
 }) => {
   const first = await twoWindows(context, {
     ...BEN,
-    kullanici: { ...BEN.kullanici, id: 'baska-kullanici', adSoyad: 'Mehmet Kaya' },
+    kullanici: { ...BEN.kullanici, id: 'other-user', adSoyad: 'Mehmet Kaya' },
   });
   await expect(first.locator('rc-uyari-bandi')).toContainText(
     'Oturum başka bir kullanıcıya geçti; önceki kullanıcının açık sekmeleri',
@@ -359,11 +359,11 @@ test('başka pencerede BAŞKA kullanıcı girince: ilk pencere Panel’e yenilen
   await expect(first.getByLabel('Plaka')).not.toHaveValue('34 ESKI 001');
 });
 
-test('başka pencerede çıkıp AYNI kullanıcı girince: ilk pencerede sekmeler ve kaydedilmemiş form durur', async ({
+test('the same user signs out and back in from another window: tabs and the unsaved form stay in the first window', async ({
   context,
 }) => {
   const first = await twoWindows(context, BEN);
-  await first.waitForTimeout(500); // olmaması gereken yenileme için süre
+  await first.waitForTimeout(500); // time for a reload that must not happen
   await expect(first).toHaveURL(/\/app\/vitrin\/geri-bildirim$/);
   await expect(first.getByLabel('Plaka')).toHaveValue('34 ESKI 001');
   await expect(first.locator('rc-sekme-cubugu')).toContainText('Form vitrini');

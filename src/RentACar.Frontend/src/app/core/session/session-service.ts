@@ -31,7 +31,7 @@ function sessionRequest() {
  */
 export const STORE_PREFIX = 'rc.';
 
-/** Kimlik değişince sayfanın yeniden açıldığı adres; `?hata=` kodunu `QueryMessages` banda çevirir. */
+/** Where the page reopens after an identity change; `QueryMessages` turns the `?hata=` code into the banner. */
 const IDENTITY_CHANGED_ADDRESS = '/app/panel?hata=oturum_degisti';
 
 /**
@@ -41,7 +41,7 @@ const IDENTITY_CHANGED_ADDRESS = '/app/panel?hata=oturum_degisti';
  * - `ben`: `GET oturum/ben` — kullanıcı, firma, rol, etkin izinler, şube kapsamı, modüller, renkler, pilot.
  * - `baglam`: F3.4 `OTURUM_BAGLAMI`'nın değeri (kiracı|kullanıcı|şube). Değişince sayfalar yeniden
  *   yüklenir, `null` olunca store'lar sıfırlanır.
- * - Kimlik bu sayfa açıkken değişirse (öteki pencerede başka kullanıcı/firma girişi) sayfa tam yenilenir (`adopt`).
+ * - If the identity changes while this page is open (another user/tenant signs in elsewhere), the page fully reloads (`adopt`).
  * - Çıkışta tam temizlik: kayıtlı temizleyiciler (sekmeler, sorgu önbellekleri, açık diyaloglar),
  *   `rc.*` depo anahtarları (tema hariç), toast/bant, firma renkleri.
  */
@@ -59,7 +59,7 @@ export class SessionService {
   private readonly deger = signal<Ben | null>(null);
   private readonly cleaners = new Set<() => void>();
   private initialLoadPromise: Promise<Ben | null> | null = null;
-  /** Bu sayfadaki verinin sahibi (`kiraciId|kullaniciId`). 401 ile `ben` boşalsa da kalır, yalnız `clear` siler. */
+  /** Owner of the data on this page (`tenantId|userId`). Survives a 401 that empties `ben`; only `clear` resets it. */
   private pageIdentity: string | null = null;
   /**
    * `Idempotency-Key` → anahtarın İLK gönderildiği andaki kimlik + kesin reddi görülmemiş deneme sayısı
@@ -222,12 +222,12 @@ export class SessionService {
   }
 
   /**
-   * Taze `ben`'i uygular. Sayfa BAŞKA bir kimliğin (kiracı|kullanıcı) verisini taşıyorsa uygulamaz, Panel'e TAM sayfa
-   * yeniler: sekmeler, store'lar, önbellekler ve form taslakları bellekle birlikte gider (tek tek ayıklanan unutulurdu).
-   * - `clear()` bilinçli çağrılmaz: temizleyicileri öteki pencerelere de "temizle" yayınlar (`CollectionAttemptRecord`),
-   *   yeni kullanıcının orada açık para denemesi silinirdi. İşlem anahtarı bağları da sayfa kapanana dek durur.
-   * - Dönen söz hiç çözülmez: bekleyen akış (giriş sonrası gezinme, tekrar) kapanan sayfada sürmesin.
-   * Aynı kimlikte (izin ya da şube değişse de) hiçbir şey sıfırlanmaz.
+   * Applies a fresh `ben`. If this page holds ANOTHER identity's (tenant|user) data, reloads to Panel instead: tabs,
+   * stores, caches and form drafts all go with the memory, so none can be forgotten.
+   * - `clear()` is not called on purpose: its cleaners broadcast "clear" to other windows (`CollectionAttemptRecord`)
+   *   and would drop the new user's open money attempt there. Operation key bindings also stay until the page closes.
+   * - The returned promise never settles, so pending flows (post-login navigation, retry) stop on the closing page.
+   * With the same identity (even if permissions or branch changed) nothing is reset.
    */
   private adopt(ben: Ben): Promise<Ben> {
     const identity = identityOfSession(ben);
@@ -235,7 +235,7 @@ export class SessionService {
       this.deger.set(null);
       this.clearStores();
       const leavePage = () => this.leave.goToFullPage(IDENTITY_CHANGED_ADDRESS);
-      // "Geri" tuşu bu belgeyi tarayıcı önbelleğinden (bfcache) eski kullanıcının ekranıyla diriltebilir.
+      // "Back" can revive this document from the bfcache with the old user's screen.
       this.window?.addEventListener('pageshow', leavePage, { once: true });
       leavePage();
       return new Promise<Ben>(() => undefined);

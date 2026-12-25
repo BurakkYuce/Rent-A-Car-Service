@@ -41,7 +41,7 @@ const MENU_REFRESH_MS = 5 * 60_000;
 const MOBILE_QUERY = '(max-width: 900px)';
 /** Daraltılmış kenar çubuğu (56 px ikon şeridi) kalıcı anahtarı. */
 export const SHELL_NARROW_KEY = 'rc.kabuk.dar';
-/** Okunmamış bildirim rozeti (sunucu `MenuRegistry.BadgeUnreadNotification`): üst çubuk zili bu öğeyi açar. */
+/** Unread notification badge (server `MenuRegistry.BadgeUnreadNotification`): the top bar bell opens this item. */
 const NOTIFICATION_BADGE = 'okunmamis-bildirim';
 const ROLE_LABELS: Readonly<Record<string, CeviriAnahtari>> = {
   Admin: 'kabuk.rol.Admin',
@@ -146,7 +146,7 @@ export class Kabuk {
   private isPaletteOpen = false;
 
   constructor() {
-    // Pencereler arası oturum kanalı bu serviste: para ekranı hiç açılmasa da öteki penceredeki giriş duyulsun.
+    // This service owns the cross-window session channel: hear sign-ins elsewhere even if no money screen was opened.
     inject(PendingMoneyAttempts);
 
     this.policy.connect({

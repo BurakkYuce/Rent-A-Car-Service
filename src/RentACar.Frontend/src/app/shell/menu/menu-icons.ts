@@ -4,8 +4,8 @@ import type { IkonAdi } from '@shared/icon/icon-registry';
 import type { MenuTarget, MenuKaydi } from './menu-model';
 
 /**
- * Menü grubu → ikon (Yol v2 §5.1). Grup adları sunucu kaydından (`MenuRegistry.cs`) gelir; eşleşme Türkçe-gevşek
- * anahtarla (büyük/küçük harf, İ/ı farkı yok). Bilinmeyen grup genel ikonla çizilir — menü bozulmaz.
+ * Menu group → icon (Yol v2 §5.1). Group names come from the server registry (`MenuRegistry.cs`); matching uses the
+ * Turkish-insensitive key (case and İ/ı ignored). An unknown group gets the generic icon, so the menu never breaks.
  */
 const GROUP_ICONS: ReadonlyMap<string, IkonAdi> = new Map<string, IkonAdi>(
   (
