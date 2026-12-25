@@ -2,9 +2,10 @@
 /**
  * Halka açık site — YATAY TAŞMA ölçümü, açılış animasyonu SIRASINDA ve SONRASINDA.
  *
- *   node scripts/site-tasma.mjs http://pazar.localhost:5230 http://rota.localhost:5230 http://vitrin.localhost:5230
- *   node scripts/site-tasma.mjs --genislik 320,390,768 http://pazar.localhost:5230
+ *   node scripts/site-tasma.mjs http://kordon.localhost:5321
+ *   node scripts/site-tasma.mjs --genislik 320,390,768 'http://kordon.localhost:5321/?tema=salon&palet=petrol'
  *
+ * Adresteki sorgu (tema önizlemesi) her sayfaya taşınır; satırdaki `tema=` sayfanın GERÇEKTEN bastığı temadır.
  * Her kök için sayfalar: ana sayfa, /musaitlik (tarihsiz ve yarın + 3 gün), ilk ilan detayı, talep formu, iletişim,
  * SSS, blog listesi + ilk yazı, eşleşmeyen adres (404). Ölçüm (varsayılan 320 ve 390 px):
  *   1. Animasyon sırasında: belgedeki TÜM animasyonlar duraklatılır, zaman 0'dan bitişe 25 ms adımla ilerletilir;
@@ -28,7 +29,13 @@ const { chromium } = require('playwright');
 const args = process.argv.slice(2);
 const wIdx = args.indexOf('--genislik');
 const widths = (wIdx >= 0 ? args.splice(wIdx, 2)[1] : '320,390').split(',').map(Number);
-const roots = args.map((r) => r.replace(/\/$/, ''));
+const roots = args.map((r) => new URL(r));
+/** Page address under the root that keeps the query of the root (theme preview). */
+const at = (root, path) => {
+  const url = new URL(path, root);
+  root.searchParams.forEach((value, key) => url.searchParams.set(key, value));
+  return url.href;
+};
 if (!roots.length) {
   console.error('Kullanım: node scripts/site-tasma.mjs [--genislik 320,390] <kök-url>...');
   process.exit(2);
@@ -72,7 +79,9 @@ async function measure() {
 
   const anims = document.getAnimations();
   anims.forEach((a) => a.pause());
-  const end = Math.max(0, ...anims.map((a) => a.effect?.getComputedTiming().endTime ?? 0));
+  // An endless animation has no end: one full turn (there and back for "alternate") shows every position.
+  const endOf = (t) => (Number.isFinite(t.endTime) ? t.endTime : t.delay + 2 * t.duration);
+  const end = Math.max(0, ...anims.map((a) => (a.effect ? endOf(a.effect.getComputedTiming()) : 0)));
   let during = { px: 0, t: 0, who: [] };
   for (let t = 0; t <= end + 25; t += 25) {
     anims.forEach((a) => { a.currentTime = t; });
@@ -80,19 +89,19 @@ async function measure() {
     if (o > during.px) during = { px: o, t, who: offenders() };
   }
   anims.forEach((a) => { try { a.finish(); } catch { a.cancel(); } });
-  return { animations: anims.length, during, after: { px: overflow(), who: offenders() } };
+  return { theme: document.querySelector('[data-tema]')?.dataset.tema, animations: anims.length, during, after: { px: overflow(), who: offenders() } };
 }
 
 const browser = await chromium.launch();
 let failures = 0;
 for (const root of roots) {
   const probe = await browser.newPage();
-  await probe.goto(root + '/', { waitUntil: 'domcontentloaded' });
+  await probe.goto(at(root, '/'), { waitUntil: 'domcontentloaded' });
   const first = async (sel) => probe.evaluate((s) => document.querySelector(s)?.getAttribute('href') ?? null, sel);
   const listing = await first('a[href^="/araclar/"]');
-  await probe.goto(`${root}/musaitlik?bas=${day(1)}&bit=${day(4)}`, { waitUntil: 'domcontentloaded' });
+  await probe.goto(at(root, `/musaitlik?bas=${day(1)}&bit=${day(4)}`), { waitUntil: 'domcontentloaded' });
   const request = await first('a[href^="/rezervasyon-talebi"]');
-  await probe.goto(root + '/blog', { waitUntil: 'domcontentloaded' });
+  await probe.goto(at(root, '/blog'), { waitUntil: 'domcontentloaded' });
   const post = await first('a[href^="/blog/"]');
   await probe.close();
 
@@ -104,11 +113,11 @@ for (const root of roots) {
     await ctx.addInitScript(() => { try { localStorage.setItem('rc-cerez-bildirim-v1', 'tamam'); } catch { /* yok */ } });
     for (const path of paths) {
       const page = await ctx.newPage();
-      await page.goto(root + path, { waitUntil: 'domcontentloaded' });
+      await page.goto(at(root, path), { waitUntil: 'domcontentloaded' });
       const r = await page.evaluate(measure);
       const bad = r.during.px > 0 || r.after.px > 0 || r.after.who.length > 0;
       if (bad) failures++;
-      console.log(`${bad ? 'TAŞMA' : 'tamam'} ${width} ${root}${path} animasyon=${r.animations} sırasında=${r.during.px}px` +
+      console.log(`${bad ? 'TAŞMA' : 'tamam'} ${width} tema=${r.theme} ${at(root, path)} animasyon=${r.animations} sırasında=${r.during.px}px` +
         `${r.during.px ? `@${r.during.t}ms` : ''} sonrasında=${r.after.px}px kırpılan=${r.after.who.length}`);
       for (const w of r.during.px ? r.during.who : []) console.log(`    sırasında: ${w}`);
       for (const w of r.after.who) console.log(`    sonrasında: ${w}`);
