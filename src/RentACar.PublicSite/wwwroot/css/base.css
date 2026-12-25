@@ -293,6 +293,7 @@ main:focus { outline: none; }
 .ozet-kart img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .ozet-kart-ic { padding: var(--space-3); display: grid; gap: .5rem; }
 .ozet-kart h2 { font-size: 1.5rem; margin: 0; }
+.sayfa-ust > .ozet-kart + h2 { margin-top: var(--space-4); }
 /* Narrow screens: the chosen car stands above the form, small, so the first field stays in reach. */
 @media (max-width: 959px) {
   .ozet-kart { order: -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0 1rem; align-items: start; }
