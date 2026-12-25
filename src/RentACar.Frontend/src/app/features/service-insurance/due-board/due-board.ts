@@ -15,6 +15,8 @@ import { FetchPolicy } from '@core/data/fetch-policy';
 import { listQueryUrlSync } from '@core/data/list-query-url';
 import type { StoreState } from '@core/data/base-store';
 import type { Sayfa } from '@core/api/page';
+import { DUGME_IZINLERI } from '@core/session/button-permissions';
+import { SessionService } from '@core/session/session-service';
 import { textValue } from '@features/planning-shared/form-helpers';
 import { Alan } from '@shared/form/field/field';
 import { TextInput } from '@shared/form/controls/text-input';
@@ -58,6 +60,7 @@ import { PlateChipComponent } from '@shared/plate/plate';
 })
 export class DueBoardPage {
   protected readonly store = inject(DueBoardStore);
+  private readonly session = inject(SessionService);
   private readonly t = translationFunction();
 
   protected readonly query = listQueryUrlSync(DUE_LIST);
@@ -88,6 +91,9 @@ export class DueBoardPage {
     { label: 'CSV', href: '/listeler/export/vade?format=csv' },
     { label: 'PDF', href: '/listeler/export/vade?format=pdf' },
   ] as const;
+  protected readonly canExport = computed(() =>
+    this.session.hasPermissions(DUGME_IZINLERI.kiraDisaAktar.izinler),
+  );
 
   protected readonly filterForm = new FormGroup({
     plaka: new FormControl<string | null>(null),

@@ -1,7 +1,9 @@
 <rc-sayfa-bandi [baslik]="'servisSigorta.vade.baslik' | transloco" ikon="alert-triangle">
   <ng-container eylemler>
-    @for (l of exportLinks; track l.href) {
-      <a class="rc-dugme" [href]="l.href">{{ l.label }}</a>
+    @if (canExport()) {
+      @for (l of exportLinks; track l.href) {
+        <a class="rc-dugme" [href]="l.href">{{ l.label }}</a>
+      }
     }
   </ng-container>
 </rc-sayfa-bandi>

@@ -1,9 +1,11 @@
 @if (statement.veri(); as s) {
   <rc-sayfa-bandi [baslik]="'finans.ekstre.baslik' | transloco: { ad: s.cariAd }" ikon="file-text">
     <ng-container eylemler>
-      <a class="rc-dugme" [href]="exportUrl('excel')">Excel</a>
-      <a class="rc-dugme" [href]="exportUrl('csv')">CSV</a>
-      <a class="rc-dugme" [href]="exportUrl('pdf')">PDF</a>
+      @if (canExport()) {
+        <a class="rc-dugme" [href]="exportUrl('excel')">Excel</a>
+        <a class="rc-dugme" [href]="exportUrl('csv')">CSV</a>
+        <a class="rc-dugme" [href]="exportUrl('pdf')">PDF</a>
+      }
     </ng-container>
   </rc-sayfa-bandi>
 }

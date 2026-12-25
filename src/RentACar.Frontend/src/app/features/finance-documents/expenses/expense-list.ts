@@ -13,6 +13,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { type UnsavedChangesOwner, pageLeaveGuard } from '@core/form/unsaved-changes';
 import { PAGE_MONEY_ATTEMPTS, PendingMoneyAttempts } from '@core/form/money-attempts';
 import { translationFunction } from '@core/i18n/translation';
+import { DUGME_IZINLERI } from '@core/session/button-permissions';
 import { SessionService } from '@core/session/session-service';
 import { FetchPolicy } from '@core/data/fetch-policy';
 import { listQueryUrlSync } from '@core/data/list-query-url';
@@ -117,11 +118,15 @@ export class ExpenseList implements UnsavedChangesOwner {
     bit: new FormControl<string | null>(null),
   });
 
-  protected readonly export = computed<DisaAktarma>(() => ({
-    yol: '/listeler/export/giderler',
-    parametreler: exportParameters(this.query.sorgu().filtreler, EXPENSE_EXPORT_NAMES),
-    bicimler: ['excel', 'csv', 'pdf'],
-  }));
+  protected readonly export = computed<DisaAktarma | null>(() =>
+    this.session.hasPermissions(DUGME_IZINLERI.kiraDisaAktar.izinler)
+      ? {
+          yol: '/listeler/export/giderler',
+          parametreler: exportParameters(this.query.sorgu().filtreler, EXPENSE_EXPORT_NAMES),
+          bicimler: ['excel', 'csv', 'pdf'],
+        }
+      : null,
+  );
 
   private readonly dirtyForms = new Set<string>();
 
