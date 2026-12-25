@@ -1,7 +1,11 @@
+.blocks,
 .sections {
   display: flex;
   flex-direction: column;
-  gap: var(--rc-bosluk-3);
+  gap: var(--rc-bosluk-4);
+}
+
+.sections {
   margin: 0;
   padding: 0;
   list-style: none;
