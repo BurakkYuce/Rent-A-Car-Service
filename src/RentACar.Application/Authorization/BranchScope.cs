@@ -22,15 +22,12 @@ public static class BranchScope
 
     /// <summary>FK-farkındalı etkin filtre. Operatör dışı ve şubesiz (metin+FK ikisi de boş) → Unrestricted.</summary>
     public static BranchFilter EffectiveFilter(ICurrentUser user)
-    {
-        if (user.Role != UserRole.Operator) return default;
-        var name = string.IsNullOrWhiteSpace(user.AssignedBranch) ? null : user.AssignedBranch!.Trim();
-        var id = user.AssignedBranchId;
-        return name is null && id is null ? default : new BranchFilter(id, name);
-    }
+        => EffectiveFilter(user.Role, user.AssignedBranch, user.AssignedBranchId);
 
-    /// <summary>Eski metin-tabanlı filtre — C3'e dek liste çağrıları bunu kullanır (delege; davranış aynı).</summary>
-    public static string? Effective(ICurrentUser user) => EffectiveFilter(user).SubeAd;
+    /// <summary>Ham User alanlarından aynı kural (ICS feed gibi ICurrentUser'sız yollar için).</summary>
+    public static BranchFilter EffectiveFilter(UserRole? role, string? assignedBranch, Guid? assignedBranchId)
+        => role != UserRole.Operator ? default
+            : new BranchFilter(assignedBranchId, string.IsNullOrWhiteSpace(assignedBranch) ? null : assignedBranch.Trim());
 
     /// <summary>Tekil kayıt şube-kapsamı guard'ı (adversarial M3 + C2 FK-farkındalı + C5 daraltma).
     /// Geçiş kuralı: Unrestricted → serbest; iki FK de doluysa FK eşitliği TEK BAŞINA karar verir
@@ -53,11 +50,6 @@ public static class BranchScope
         return f.SubeAd is not null &&
                string.Equals(f.SubeAd, recordText?.Trim(), StringComparison.Ordinal);
     }
-
-    /// <summary>Ham User alanlarından metin kapsamı (ICS feed gibi ICurrentUser'sız yollar için —
-    /// CalendarFeedService'teki el-klonunu kaldırır; kural TEK yerde).</summary>
-    public static string? EffectiveText(UserRole? rol, string? assignedBranch)
-        => rol == UserRole.Operator && !string.IsNullOrWhiteSpace(assignedBranch) ? assignedBranch!.Trim() : null;
 
     /// <summary>Eski 1-arg overload — mevcut çağrı yerleri C3/C4'te FK'lı overload'a taşınana dek delege.</summary>
     public static void RequireInScope(ICurrentUser user, string? recordBranchOffice)

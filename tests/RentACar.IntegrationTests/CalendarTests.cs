@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using RentACar.Application.Bookings;
+using RentACar.Application.Branches;
 using RentACar.Application.Customers;
+using RentACar.Application.Locations;
 using RentACar.Application.Vehicles;
 using RentACar.Domain.Enums;
 using RentACar.IntegrationTests.Infrastructure;
@@ -54,6 +56,51 @@ public sealed class CalendarTests(PostgresFixture fx)
         var b = Assert.Single(spans, x => x.VehicleId == vehicleB);
         Assert.Equal("Kira", b.Tip);
         Assert.Equal(RentalStatus.Kirada.ToString(), b.Durum);
+    }
+
+    [Fact]
+    public async Task Operator_subesinin_butun_ofislerini_gorur_baska_subeyi_gormez()
+    {
+        using var host = new TestHost(fx.AppConnectionString);
+        var tenant = Guid.NewGuid();
+        Guid branchId, ownDesk, airport, other, otherSameText;
+        using (var scope = host.ScopeFor(tenant))
+        {
+            var sp = scope.ServiceProvider;
+            var branches = sp.GetRequiredService<BranchService>();
+            branchId = await branches.CreateAsync(new BranchInput { Kod = "MRK", Ad = "Merkez" });
+            await branches.CreateAsync(new BranchInput { Kod = "ANK", Ad = "Ankara" });
+            var offices = sp.GetRequiredService<LocationService>();
+            await offices.CreateAsync(new LocationInput { Kod = "L1", Ad = "Merkez Ofis", Sube = "Merkez" });
+            await offices.CreateAsync(new LocationInput { Kod = "L2", Ad = "Havalimanı", Sube = "Merkez" });
+            await offices.CreateAsync(new LocationInput { Kod = "L3", Ad = "Ankara Ofis", Sube = "Ankara" });
+            await offices.CreateAsync(new LocationInput { Kod = "L4", Ad = "Merkez", Sube = "Ankara" }); // adı "Merkez", şubesi Ankara
+
+            var account = await Account(scope);
+            async Task<Guid> Book(string plate, string office, bool rental)
+            {
+                var vehicle = await Vehicle(scope, plate);
+                var input = new BookingInput
+                {
+                    MusteriId = account, VehicleId = vehicle, CikisOfisi = office,
+                    BasTar = JanFrom.AddDays(1), BitTar = JanFrom.AddDays(3), GunlukUcret = 100m
+                };
+                if (rental) await sp.GetRequiredService<RentalService>().CreateDirectAsync(input);
+                else await sp.GetRequiredService<ReservationService>().CreateAsync(input);
+                return vehicle;
+            }
+            ownDesk = await Book("34CALS1", "Merkez Ofis", rental: false);
+            airport = await Book("34CALS2", "Havalimanı", rental: true);
+            other = await Book("34CALS3", "Ankara Ofis", rental: false);
+            otherSameText = await Book("34CALS4", "Merkez", rental: true);
+        }
+
+        using var op = host.ScopeFor(tenant, Guid.NewGuid(), "op", UserRole.Operator, assignedBranch: "Merkez", assignedBranchId: branchId);
+        var seen = (await op.ServiceProvider.GetRequiredService<CalendarService>().GetOccupancyAsync(JanFrom, JanTo))
+            .Select(x => x.VehicleId).ToHashSet();
+        Assert.Equal(new HashSet<Guid> { ownDesk, airport }, seen);
+        Assert.DoesNotContain(other, seen);
+        Assert.DoesNotContain(otherSameText, seen);
     }
 
     [Fact]

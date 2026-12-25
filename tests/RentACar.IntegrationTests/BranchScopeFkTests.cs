@@ -77,11 +77,11 @@ public sealed class BranchScopeFkTests
     [Fact]
     public void Eski_yuzeyler_birebir_ayni_davranir()
     {
-        // Effective() delegasyonu (liste filtreleri C3'e dek bunu kullanır) + 1-arg RequireInScope overload'ı.
+        // Etkin filtre metni kırpar + 1-arg RequireInScope overload'ı.
         var op = new Kimlik { AssignedBranch = " Merkez ", AssignedBranchId = B1 };
-        Assert.Equal("Merkez", BranchScope.Effective(op));
+        Assert.Equal(new BranchScope.BranchFilter(B1, "Merkez"), BranchScope.EffectiveFilter(op));
         BranchScope.RequireInScope(op, "Merkez");
         Assert.Throws<NoPermissionException>(() => BranchScope.RequireInScope(op, "Ankara"));
-        Assert.Null(BranchScope.Effective(new Kimlik { Role = UserRole.Muhasebe, AssignedBranch = "Merkez" }));
+        Assert.True(BranchScope.EffectiveFilter(new Kimlik { Role = UserRole.Muhasebe, AssignedBranch = "Merkez" }).Unrestricted);
     }
 }

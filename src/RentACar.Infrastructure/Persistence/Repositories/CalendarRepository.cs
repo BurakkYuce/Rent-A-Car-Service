@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using RentACar.Application.Authorization;
 using RentACar.Application.Bookings;
 using RentACar.Domain.Enums;
 
@@ -14,14 +15,18 @@ public sealed class CalendarRepository(IDbContextFactory<AppDbContext> factory) 
     private readonly IDbContextFactory<AppDbContext> _factory = factory;
 
     public async Task<IReadOnlyList<OccupancySpanDto>> GetOccupancyAsync(
-        DateTimeOffset from, DateTimeOffset to, string? branch = null, CancellationToken ct = default)
+        DateTimeOffset from, DateTimeOffset to, BranchScope.BranchFilter scope = default, CancellationToken ct = default)
     {
         await using var db = await _factory.CreateDbContextAsync(ct);
+        // C4/C5 ŞABLON (BranchScope.InScope ile birebir; BookingRepository listeleriyle aynı).
+        var (kid, kad) = (scope.SubeId, scope.SubeAd);
 
         var res = db.Reservations.AsNoTracking()
             .Where(r => r.Durum == ReservationStatus.Rezerv || r.Durum == ReservationStatus.Onayli)
             .Where(r => r.BasTar < to && from < r.BitTar);
-        if (!string.IsNullOrWhiteSpace(branch)) res = res.Where(r => r.CikisOfisi == branch);
+        if (!scope.Unrestricted)
+            res = res.Where(r => (kid != null && r.CikisSubeId == kid)
+                || ((kid == null || r.CikisSubeId == null) && kad != null && r.CikisOfisi != null && r.CikisOfisi.Trim() == kad));
         var resSpans = await res
             .Select(r => new OccupancySpanDto(
                 r.VehicleId, r.ReservationNo, "Rezervasyon", r.Durum.ToString(), r.BasTar, r.BitTar))
@@ -30,7 +35,9 @@ public sealed class CalendarRepository(IDbContextFactory<AppDbContext> factory) 
         var rental = db.Rentals.AsNoTracking()
             .Where(r => r.Durum == RentalStatus.Kirada)
             .Where(r => r.BasTar < to && from < r.BitTar);
-        if (!string.IsNullOrWhiteSpace(branch)) rental = rental.Where(r => r.CikisOfisi == branch);
+        if (!scope.Unrestricted)
+            rental = rental.Where(r => (kid != null && r.CikisSubeId == kid)
+                || ((kid == null || r.CikisSubeId == null) && kad != null && r.CikisOfisi != null && r.CikisOfisi.Trim() == kad));
         var rentalSpans = await rental
             .Select(r => new OccupancySpanDto(
                 r.VehicleId, r.SozlesmeNo, "Kira", r.Durum.ToString(), r.BasTar, r.BitTar))
