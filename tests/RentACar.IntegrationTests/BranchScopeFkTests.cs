@@ -77,7 +77,7 @@ public sealed class BranchScopeFkTests
     [Fact]
     public void Eski_yuzeyler_birebir_ayni_davranir()
     {
-        // Etkin filtre metni kırpar + 1-arg RequireInScope overload'ı.
+        // The effective filter trims the text; also covers the 1-arg RequireInScope overload.
         var op = new Kimlik { AssignedBranch = " Merkez ", AssignedBranchId = B1 };
         Assert.Equal(new BranchScope.BranchFilter(B1, "Merkez"), BranchScope.EffectiveFilter(op));
         BranchScope.RequireInScope(op, "Merkez");

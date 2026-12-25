@@ -79,12 +79,12 @@ public sealed class ModelGuardTests(PostgresFixture fx)
     }
 
     /// <summary>
-    /// İkinci savunma katmanı: EF filtresi unutulsa ya da ham SQL çalışsa bile DB başka kiracıyı göstermemeli.
-    /// RLS bloğu migration'a ELLE yazıldığı için (EF üretmez) unutulabilir; beklenen liste modelden, gerçek durum
-    /// pg_catalog'dan okunur.
+    /// Second line of defence: even if the EF filter is missed or raw SQL runs, the DB must not expose another tenant.
+    /// The RLS block is written into migrations BY HAND (EF does not generate it), so it can be forgotten. The expected
+    /// tables come from the model, the actual state from pg_catalog.
     /// </summary>
     [Fact]
-    public async Task Her_kiraci_tablosunda_RLS_FORCE_ve_tenant_isolation_politikasi_var()
+    public async Task Every_tenant_table_has_RLS_FORCE_and_the_tenant_isolation_policy()
     {
         await using var db = CreateContext();
         var owned = db.Model.GetEntityTypes()
@@ -93,23 +93,23 @@ public sealed class ModelGuardTests(PostgresFixture fx)
         var live = await TablesAsync(db);
 
         var broken = owned.Where(t => !live.TryGetValue(t, out var s) || s != new RlsState(true, true, true))
-            .Select(t => $"{t}: {(live.TryGetValue(t, out var s) ? s.ToString() : "tablo yok")}").Order().ToList();
-        Assert.True(broken.Count == 0, "RLS'i eksik kiracı tabloları:\n  " + string.Join("\n  ", broken));
+            .Select(t => $"{t}: {(live.TryGetValue(t, out var s) ? s.ToString() : "table missing")}").Order().ToList();
+        Assert.True(broken.Count == 0, "Tenant tables without full RLS:\n  " + string.Join("\n  ", broken));
 
-        // TenantId taşıdığı hâlde kiracı kuralına uymayan tablolar: her biri gerekçesiyle AÇIKÇA yazılır.
+        // Tables that carry TenantId but do not follow the tenant rule: each one is listed with its reason.
         var exceptions = new Dictionary<string, RlsState>
         {
-            // Login, kiracı henüz bilinmezken okur → SELECT politikası GUC boşken açık, yazma kiracıya kilitli
-            // (users_*, istisna_* komut-bazlı politikaları). FORCE yok: owner/seeder kiracılar arası yazar.
+            // Login reads these before the tenant is known → SELECT is open while the GUC is empty, writes are
+            // tenant-bound (per-command users_*, istisna_* policies). No FORCE: the owner/seeder writes across tenants.
             ["Users"] = new(true, false, false),
             ["KullaniciIzinIstisnalari"] = new(true, false, false),
-            // Host başlığından kiracı bulunur: GUC henüz yok, RLS çözümlemeyi boş döndürürdü.
+            // Resolves the tenant from the Host header: no GUC yet, so RLS would return nothing.
             ["TenantDomains"] = new(false, false, false),
-            // Anonim sözleşme bağlantısı da kiracısız istekte çözülür; belgenin kendisi SozlesmePdf'te ve RLS'li.
+            // Anonymous contract links are also resolved without a tenant; the document itself is in SozlesmePdf, under RLS.
             ["PaylasimLinkler"] = new(false, false, false),
-            // Platform konsolu bütün kiracılara PDF dağıtır; racar_app'in yalnız SELECT yetkisi var.
+            // The platform console distributes PDFs to all tenants; racar_app has SELECT only.
             ["PlatformBelgeHedefler"] = new(false, false, false),
-            // Tek seferlik saat kayması düzeltmesinin defteri: racar_app'e HİÇ yetki verilmedi.
+            // Journal of the one-off time shift correction: racar_app has no privileges on it.
             ["SaatKaymasiDuzeltmeleri"] = new(false, false, false),
         };
         var unlisted = (await TenantColumnTablesAsync(db)).Where(t => !owned.Contains(t)).ToDictionary(t => t, t => live[t]);
@@ -118,8 +118,8 @@ public sealed class ModelGuardTests(PostgresFixture fx)
 
     private sealed record RlsState(bool Enabled, bool Forced, bool TenantIsolation);
 
-    /// <summary>Politika yalnız adıyla değil içeriğiyle sayılır: bütün komutlar, TenantId ↔ app.tenant_id eşitliği,
-    /// hem USING hem (varsa) WITH CHECK, ve onu gevşeten ikinci bir politika yok.</summary>
+    /// <summary>The policy counts by content, not just by name: all commands, TenantId = app.tenant_id in both USING and
+    /// (if present) WITH CHECK, and no second policy that loosens it.</summary>
     private static async Task<Dictionary<string, RlsState>> TablesAsync(AppDbContext db)
     {
         const string sql = """
@@ -141,7 +141,7 @@ public sealed class ModelGuardTests(PostgresFixture fx)
 
     private static async Task<List<string>> TenantColumnTablesAsync(AppDbContext db)
     {
-        // pg_attribute (information_schema DEĞİL): racar_app'in yetkisi olmayan tablo da listelensin.
+        // pg_attribute, not information_schema: tables racar_app has no privileges on must be listed too.
         const string sql = """
             SELECT c.relname FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
             WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND a.attname = 'TenantId' AND NOT a.attisdropped

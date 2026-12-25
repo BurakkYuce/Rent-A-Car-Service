@@ -43,8 +43,8 @@ public sealed class TenantHostResolutionMiddleware(IPublicTenantResolver resolve
             // PR-5: Caddy on_demand_tls ask-endpoint'i — İSTEĞİN KENDİ Host header'ı (Caddy'nin ask isteği,
             // sorulan domain DEĞİL, query string'de) tenant çözümlemesine hiç GİRMEMELİ, platform-seviyesi bir uç.
             || p.StartsWith("/dogrulama", StringComparison.OrdinalIgnoreCase)
-            // Gerçek statik dosya (MapStaticAssets ucu). Uzantıya BAKILMAZ: /robots.txt ve /sitemap.xml tenant'a
-            // bağlıdır, /araclar/x.php de Razor'a düşer; muaf tutulunca "Tenant bağlamı boş" ile 500 veriyorlardı.
+            // A real static file (MapStaticAssets endpoint). The extension is NOT a signal: /robots.txt and /sitemap.xml
+            // depend on the tenant and /araclar/x.php falls through to Razor, which fails with 500 without a tenant.
             || ctx.GetEndpoint()?.Metadata.GetMetadata<StaticAssetDescriptor>() is not null;
     }
 }

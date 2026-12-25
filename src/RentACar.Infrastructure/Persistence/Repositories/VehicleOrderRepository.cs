@@ -45,7 +45,7 @@ public sealed class VehicleOrderRepository(IDbContextFactory<AppDbContext> facto
             // adı/soyadı/unvanı (cari bağı olmayan eski kayıtlar da bulunabilsin). Cari adı sipariş
             // satırına SNAPSHOT'lanmaz — cari yeniden adlandırılırsa arama doğru kalır.
             var a = filter.Ara.Trim();
-            // KVKK: adı anonimleştirilmiş cari gerçek adıyla değil, yalnız görünen etiketiyle bulunur.
+            // KVKK: an anonymized customer is found only by the visible label, never by the real name.
             var label = CustomerAnonymity.NameLabel.Contains(a, StringComparison.OrdinalIgnoreCase);
             q = q.Where(x => EF.Functions.ILike(x.Tedarikci, $"%{a}%")
                 || (x.TedarikciCariId != null && db.Customers.Any(cu => cu.Id == x.TedarikciCariId

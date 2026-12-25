@@ -4,8 +4,8 @@ using RentACar.Domain.Common;
 namespace RentACar.Application.Bookings;
 
 /// <summary>
-/// Rezervasyon takvimi (salt-okunur): bir tarih aralığındaki araç doluluğu. Operatör
-/// yalnız atanmış şubesini görür (şubenin bütün çıkış ofisleri). Yeni tablo/yazım YOK.
+/// Reservation calendar (occupancy) service, read-only. Operators see only their assigned branch, with all of its
+/// pickup offices.
 /// </summary>
 public sealed class CalendarService(ICalendarRepository repository, ICurrentUser currentUser)
 {

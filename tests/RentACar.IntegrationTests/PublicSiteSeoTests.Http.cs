@@ -79,15 +79,15 @@ public sealed partial class PublicSiteSeoTests
         Assert.Contains("<html", await second.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Uzantılı ama dosya olmayan adres (bot taraması, yanlış bağlantı) 500 değil, kabuklu 404 döner.</summary>
+    /// <summary>A path with an extension but no file behind it (bot scan, bad link) returns the styled 404, not 500.</summary>
     [Fact]
-    public async Task Uzantili_olmayan_adres_500_degil_404_doner()
+    public async Task Missing_path_with_extension_returns_404_not_500()
     {
         var (t, _) = await SeedTenantAsync();
         using var factory = new PublicSiteFactory(fx, t);
         var client = factory.Client();
 
-        foreach (var path in new[] { "/araclar/x.php", "/blog/x.php", "/wp-login.php", "/a/b/c.aspx", "/olmayan.css" })
+        foreach (var path in new[] { "/araclar/x.php", "/blog/x.php", "/wp-login.php", "/a/b/c.aspx", "/missing.css" })
         {
             using var r = await client.GetAsync(path);
             Assert.True(r.StatusCode == HttpStatusCode.NotFound, $"{path} → {(int)r.StatusCode}");

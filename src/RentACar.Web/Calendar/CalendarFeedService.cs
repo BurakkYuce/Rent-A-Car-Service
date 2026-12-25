@@ -24,7 +24,7 @@ public sealed class CalendarFeedService(IConfiguration config)
         // 1) token → user (Users platform tablosu, RLS-free; anonim NullTenantContext ile okunur).
         Guid tenantId;
         string currentUser;
-        BranchScope.BranchFilter scope; // denetim O4: Operatör feed'i uygulamadaki gibi ŞUBE-kapsamlı (yan kapı kapandı)
+        BranchScope.BranchFilter scope; // an operator's feed is branch-scoped, exactly like the app
         await using (var db0 = new AppDbContext(options, NullTenantContext.Instance, NullCurrentUser.Instance))
         {
             var user = await db0.Users.AsNoTracking().IgnoreQueryFilters()
@@ -45,7 +45,7 @@ public sealed class CalendarFeedService(IConfiguration config)
 
         var vehicles = await db.Vehicles.AsNoTracking().Select(v => new { v.Id, v.Plaka, v.Sube, v.SubeId }).ToListAsync(ct);
         var plate = vehicles.ToDictionary(v => v.Id, v => v.Plaka);
-        // O4: şube-kapsamlıysa araç-bazlı vade olayları yalnız şubenin araçlarına (araç listesiyle aynı kural).
+        // When branch-scoped, vehicle due events cover only that branch's vehicles (same rule as the vehicle list).
         var branchVehicles = scope.Unrestricted ? null : vehicles.Where(v => BranchScope.InScope(scope, v.SubeId, v.Sube)).Select(v => v.Id).ToHashSet();
         var name = await db.Customers.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.DisplayName ?? "", ct);
         string P(Guid id) => plate.GetValueOrDefault(id, "?");
@@ -68,13 +68,13 @@ public sealed class CalendarFeedService(IConfiguration config)
                  .Append("\r\nDTSTART;VALUE=DATE:").Append(TenantDay.Day(date).ToString("yyyyMMdd", CultureInfo.InvariantCulture))
                  .Append("\r\nSUMMARY:").Append(Esc(summary)).Append("\r\nEND:VEVENT\r\n");
 
-        // C4/C5 ŞABLON (BranchScope.InScope ile birebir; BookingRepository listeleriyle aynı).
-        var (kid, kad) = (scope.SubeId, scope.SubeAd);
+        // Must stay identical to BranchScope.InScope (same filter as the BookingRepository lists).
+        var (branchId, branchName) = (scope.SubeId, scope.SubeAd);
         // Rezervasyon çıkış + dönüş (Rezerv/Onayli). Şube kapsamı: çıkış ofisi (uygulama listeleriyle aynı kural).
         foreach (var r in await db.Reservations.AsNoTracking()
             .Where(r => (r.Durum == ReservationStatus.Rezerv || r.Durum == ReservationStatus.Onayli) && r.BitTar >= lowerBound
-                        && (scope.Unrestricted || (kid != null && r.CikisSubeId == kid)
-                            || ((kid == null || r.CikisSubeId == null) && kad != null && r.CikisOfisi != null && r.CikisOfisi.Trim() == kad)))
+                        && (scope.Unrestricted || (branchId != null && r.CikisSubeId == branchId)
+                            || ((branchId == null || r.CikisSubeId == null) && branchName != null && r.CikisOfisi != null && r.CikisOfisi.Trim() == branchName)))
             .ToListAsync(ct))
         {
             Timed($"rez-{r.Id}-cikis", r.BasTar, $"Çıkış: {P(r.VehicleId)} — {A(r.MusteriId)}");
@@ -83,8 +83,8 @@ public sealed class CalendarFeedService(IConfiguration config)
         // Aktif kira dönüşü (Kirada, henüz dönmemiş). Şube kapsamı: çıkış ofisi.
         foreach (var r in await db.Rentals.AsNoTracking()
             .Where(r => r.Durum == RentalStatus.Kirada && r.GercekDonusTar == null
-                        && (scope.Unrestricted || (kid != null && r.CikisSubeId == kid)
-                            || ((kid == null || r.CikisSubeId == null) && kad != null && r.CikisOfisi != null && r.CikisOfisi.Trim() == kad))).ToListAsync(ct))
+                        && (scope.Unrestricted || (branchId != null && r.CikisSubeId == branchId)
+                            || ((branchId == null || r.CikisSubeId == null) && branchName != null && r.CikisOfisi != null && r.CikisOfisi.Trim() == branchName))).ToListAsync(ct))
             Timed($"kira-{r.Id}-donus", r.BitTar, $"Dönüş (kira): {P(r.VehicleId)} — {A(r.MusteriId)}");
 
         // Vade: sigorta (Trafik/Kasko), muayene, MTV (ödenmemiş). Şube kapsamı: aracın şubesi.

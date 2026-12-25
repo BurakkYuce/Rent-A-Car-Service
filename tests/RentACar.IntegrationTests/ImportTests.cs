@@ -52,13 +52,13 @@ public sealed class ImportTests(PostgresFixture fx)
 
     [Theory]
     [InlineData("45000", 45000)]
-    [InlineData("45.000", 45000)]          // tam sayı alanında nokta + 3 hane = Türkçe binlik
+    [InlineData("45.000", 45000)]          // dot + 3 digits in an integer field = Turkish thousands
     [InlineData("45.000,00", 45000)]
     [InlineData("1.234.567", 1234567)]
     [InlineData("45.000 km", 45000)]
     [InlineData("45000.0", 45000)]
-    [InlineData("bilinmiyor", 0)]          // rakam yok → eskisi gibi boş sayılır
-    public async Task Km_Turkce_binlik_ve_ondalikla_dogru_okunur(string text, int expected)
+    [InlineData("bilinmiyor", 0)]          // no digit → treated as empty, as before
+    public async Task Km_is_read_with_Turkish_thousands_and_decimals(string text, int expected)
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());
@@ -69,12 +69,12 @@ public sealed class ImportTests(PostgresFixture fx)
     }
 
     [Theory]
-    [InlineData("45,000")]        // binlik mi ondalık mı belirsiz
-    [InlineData("45.000,50")]     // kesirli km
-    [InlineData("9999999999")]    // int sınırı dışı (eskiden sessizce 0)
+    [InlineData("45,000")]        // ambiguous: thousands or decimal
+    [InlineData("45.000,50")]     // fractional km
+    [InlineData("9999999999")]    // beyond int (used to become 0 silently)
     [InlineData("-5")]
     [InlineData("45.00.0")]
-    public async Task Okunamayan_km_satiri_sessizce_yazilmaz_hata_olur(string text)
+    public async Task Unreadable_km_is_a_row_error_and_is_not_written(string text)
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());
@@ -87,10 +87,10 @@ public sealed class ImportTests(PostgresFixture fx)
     [Theory]
     [InlineData("Model Yılı", "2020", 2020)]
     [InlineData("Model Yılı", "2020,00", 2020)]
-    [InlineData("Model", "Corolla 2020", 2020)]   // "Model" sütunu bazı dosyalarda ad + yıl taşır
-    [InlineData("Model", "C-HR 2020", 2020)]      // addaki tire eksi işareti sayılmaz
+    [InlineData("Model", "Corolla 2020", 2020)]   // some files put name + year in "Model"
+    [InlineData("Model", "C-HR 2020", 2020)]      // the hyphen in the name is not a minus sign
     [InlineData("Model", "Corolla", null)]
-    public async Task Model_yili_okunur(string header, string text, int? expected)
+    public async Task Model_year_is_read(string header, string text, int? expected)
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());

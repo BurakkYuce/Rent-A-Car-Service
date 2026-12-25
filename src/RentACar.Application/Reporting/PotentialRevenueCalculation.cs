@@ -35,8 +35,8 @@ public static class PotentialRevenueCalculation
     {
         if (rows.Count == 0 || string.IsNullOrWhiteSpace(groupCode)) return null;
 
-        // Yalnız Gün-7'si dolu satırlar aday: uzun-dönem kademesi tanımsız tarifelerde motorun düştüğü kademe budur.
-        // Azami süre (KiraSuresi) elemesi burada UYGULANMAZ — potansiyel bir kira süresi değil liste fiyatıdır.
+        // Only rows with Gun7 qualify: it is the tier the engine falls back to when no long-term tier is defined.
+        // KiraSuresi (maximum duration) is deliberately ignored: potential revenue is a list price, not a rental.
         var winner = RateMatrixResolution.Select(rows.Where(r => r.Gun7 is not null),
             new RateMatrisSorgu(Kanal: null, Sube: branch, AracGrupKod: groupCode, Tarih: date, GunSayisi: 7));
         // Uzun-dönem kademesi tanımlıysa o kazanır (motor 30+ günde AYNI önceliği uygular).

@@ -125,7 +125,7 @@ public sealed class CalendarFeedTests(PostgresFixture fx)
     }
 
     [Fact]
-    public async Task Operator_feed_sube_kimligiyle_suzer_ve_vade_gunu_Istanbul_gunudur()
+    public async Task Operator_feed_filters_by_branch_id_and_due_events_use_the_Istanbul_day()
     {
         var token = "tokFk-" + Guid.NewGuid().ToString("N");
         string Plate(string p) => p + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
@@ -146,7 +146,7 @@ public sealed class CalendarFeedTests(PostgresFixture fx)
             db.Users.Add(new User { TenantId = t.Id, UserName = "op" + Guid.NewGuid().ToString("N")[..8], DisplayName = "Operator",
                 Rol = UserRole.Operator, AtanmisSube = "Merkez", AtanmisSubeId = own.Id, CalendarToken = token, PasswordHash = "x" });
 
-            // Aynı şubenin başka adlı ofisi → görünür; metni "Merkez" ama kimliği başka şube → görünmez.
+            // Differently named office of the same branch → visible; text says "Merkez" but the id is another branch → hidden.
             var vA = new Vehicle { TenantId = t.Id, Plaka = airport, Sube = "Merkez", SubeId = own.Id };
             var vR = new Vehicle { TenantId = t.Id, Plaka = renamed, Sube = "Merkez", SubeId = other.Id };
             db.Vehicles.AddRange(vA, vR);
@@ -158,7 +158,7 @@ public sealed class CalendarFeedTests(PostgresFixture fx)
                 CikisOfisi = office, CikisSubeId = branch, BasTar = DateTimeOffset.UtcNow.AddDays(1), BitTar = DateTimeOffset.UtcNow.AddDays(2)
             };
             db.Reservations.AddRange(Res(vA, "Havalimanı", own.Id), Res(vR, "Merkez", other.Id));
-            // Bitiş = ertesi günün İstanbul gece yarısı (21:00Z) → takvimde ertesi gün.
+            // Ends at Istanbul midnight of the next day (21:00Z) → the calendar shows the next day.
             foreach (var v in new[] { vA, vR })
                 db.InsurancePolicies.Add(new InsurancePolicy { TenantId = t.Id, VehicleId = v.Id, Tip = InsuranceType.Trafik,
                     Baslangic = DateTimeOffset.UtcNow.AddDays(-300), Bitis = new DateTimeOffset(day.ToDateTime(new TimeOnly(21, 0)), TimeSpan.Zero) });

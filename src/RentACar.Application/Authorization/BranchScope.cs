@@ -24,7 +24,7 @@ public static class BranchScope
     public static BranchFilter EffectiveFilter(ICurrentUser user)
         => EffectiveFilter(user.Role, user.AssignedBranch, user.AssignedBranchId);
 
-    /// <summary>Ham User alanlarından aynı kural (ICS feed gibi ICurrentUser'sız yollar için).</summary>
+    /// <summary>Same rule from raw User fields, for paths without an ICurrentUser (ICS feed).</summary>
     public static BranchFilter EffectiveFilter(UserRole? role, string? assignedBranch, Guid? assignedBranchId)
         => role != UserRole.Operator ? default
             : new BranchFilter(assignedBranchId, string.IsNullOrWhiteSpace(assignedBranch) ? null : assignedBranch.Trim());

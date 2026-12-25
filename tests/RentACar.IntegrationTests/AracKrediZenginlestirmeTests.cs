@@ -108,9 +108,9 @@ public sealed class AracKrediZenginlestirmeTests(PostgresFixture fx)
     }
 
     [Fact]
-    public void Bu_ayki_taksit_Istanbul_ayina_gore_sayilir()
+    public void Instalment_due_this_month_uses_the_Istanbul_month()
     {
-        // Tek taksit vadesi 01.08.2026 İstanbul gece yarısı = 31.07 21:00Z → ağustos kutusunda, temmuzda değil.
+        // The only instalment is due 01.08.2026 Istanbul midnight = 31.07 21:00Z: counted in August, not July.
         var k = Loan(1_000m, 0m, 1, new DateTimeOffset(2026, 7, 31, 21, 0, 0, TimeSpan.Zero));
         Assert.Equal(1_000m, VehicleLoanService.Calculate(k, D(2026, 8, 20)).BuAyToplamTaksit);
         Assert.Equal(0m, VehicleLoanService.Calculate(k, D(2026, 7, 20)).BuAyToplamTaksit);

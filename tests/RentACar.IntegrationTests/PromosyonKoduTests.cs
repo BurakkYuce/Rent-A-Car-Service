@@ -90,7 +90,7 @@ public sealed class PromosyonKoduTests(PostgresFixture fx)
     }
 
     [Fact]
-    public async Task Kampanya_red_metnindeki_tarih_Istanbul_gunudur()
+    public async Task Campaign_rejection_text_shows_the_Istanbul_day()
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());
@@ -98,12 +98,12 @@ public sealed class PromosyonKoduTests(PostgresFixture fx)
         await SeedAsync(sp);
         await sp.GetRequiredService<RentalRuleService>().CreateAsync(new RentalRuleInput
         {
-            Kod = "ILERI", Ad = "İleri", Iskonto = 10m, KampanyaMi = true, KampanyaKodu = "ILERI",
-            GecerlilikBas = new DateTimeOffset(2090, 2, 28, 21, 0, 0, TimeSpan.Zero) // 01.03.2090 İstanbul gece yarısı
+            Kod = "FUTURE", Ad = "Future", Iskonto = 10m, KampanyaMi = true, KampanyaKodu = "FUTURE",
+            GecerlilikBas = new DateTimeOffset(2090, 2, 28, 21, 0, 0, TimeSpan.Zero) // 01.03.2090 Istanbul midnight
         });
 
         var ex = await Assert.ThrowsAsync<ValidationException>(() => sp.GetRequiredService<RentalQuoteEngine>().QuoteAsync(
-            new QuoteRequest { AracGrupKod = "EKO", BasTar = Start, BitTar = Start.AddDays(3), KampanyaKodu = "ILERI" }));
+            new QuoteRequest { AracGrupKod = "EKO", BasTar = Start, BitTar = Start.AddDays(3), KampanyaKodu = "FUTURE" }));
         Assert.Contains("başlangıç 01.03.2090", ex.Message);
     }
 

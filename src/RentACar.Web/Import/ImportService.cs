@@ -730,9 +730,10 @@ public sealed class ImportService(VehicleService vehicles, CustomerService custo
         return new ImportResult(added, skipped, errors.Count, text) { Errors = errors };
     }
     private static string? Digits(string? s) => string.IsNullOrWhiteSpace(s) ? null : new string(s.Where(char.IsDigit).ToArray());
-    /// <summary>Tam sayı (km, model yılı). Rakamsız sözcükler ve harfler atılır ("45.000 km", "C-HR 2020"); rakam yoksa
-    /// null. Nokta + tam 3 hane burada Türkçe BİNLİKTİR ("45.000" → 45000), kalanı <see cref="ParseDec"/> okur
-    /// ("45.000,00" → 45000; belirsiz "45,000" → red). Kesirli ya da sınır dışı değer sessizce yazılmaz.</summary>
+    /// <summary>Integer (km, model year). Words without digits and letters are dropped ("45.000 km", "C-HR 2020"); null
+    /// when there is no digit. A dot followed by exactly 3 digits is the Turkish THOUSANDS separator here ("45.000" →
+    /// 45000); <see cref="ParseDec"/> reads the rest ("45.000,00" → 45000, ambiguous "45,000" → rejected). Fractional
+    /// and out-of-range values are rejected, never silently written.</summary>
     private static int? ParseInt(string? s)
     {
         if (s is null || !s.Any(char.IsDigit)) return null;

@@ -241,7 +241,7 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
             if (!string.IsNullOrWhiteSpace(filter.Ara))
             {
                 var a = filter.Ara.Trim();
-                // KVKK: adı anonimleştirilmiş cari gerçek adıyla değil, yalnız görünen etiketiyle bulunur.
+                // KVKK: an anonymized customer is found only by the visible label, never by the real name.
                 var label = CustomerAnonymity.NameLabel.Contains(a, StringComparison.OrdinalIgnoreCase);
                 // Plaka DB'de normalize ("34AA01"); kullanıcı boşluklu yazabilir → iki biçim de denenir.
                 var searchPlate = a.ToUpperInvariant().Replace(" ", string.Empty);
@@ -373,7 +373,7 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
             if (!string.IsNullOrWhiteSpace(filter.Ara))
             {
                 var a2 = filter.Ara.Trim();
-                // KVKK: adı anonimleştirilmiş cari gerçek adıyla değil, yalnız görünen etiketiyle bulunur.
+                // KVKK: an anonymized customer is found only by the visible label, never by the real name.
                 var label = CustomerAnonymity.NameLabel.Contains(a2, StringComparison.OrdinalIgnoreCase);
                 var searchPlate = a2.ToUpperInvariant().Replace(" ", string.Empty);
                 q = q.Where(x => EF.Functions.ILike(x.a.Ad, $"%{a2}%")
@@ -949,7 +949,7 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
             // Serbest metin bellek-içi (kira listesindeki desen) — cari adı düz-metin kolonlardan
             // türetildiği için SQL'e itilmez. Plaka DB'de BOŞLUKSUZ saklanır: "34 AA 11" yazan da
             // bulsun diye terim ayrıca harf/rakama indirgenip denenir (yalnız GENİŞLETİR).
-            // KVKK: adı anonimleştirilmiş cari gerçek adıyla değil, yalnız görünen etiketiyle bulunur.
+            // KVKK: an anonymized customer is found only by the visible label, never by the real name.
             var t = f.Q.Trim();
             var plateTerm = new string(t.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
             rentals = rentals.Where(r =>

@@ -221,9 +221,8 @@ public sealed class VehicleLoanService(IVehicleLoanRepository repository, ICurre
     }
 
     /// <summary>
-    /// Aynı takvim ayı mı? <b>İSTANBUL</b> gününe göre karşılaştırılır: vade İstanbul gece yarısı olarak saklanır
-    /// (01.08 → 31.07T21:00Z), UTC'ye ya da sunucunun dilimine göre kovalamak "tabloda 01.08 yazıyor ama temmuz
-    /// kutusunda sayılıyor" tutarsızlığı üretirdi.
+    /// Same calendar month, compared by <b>Istanbul</b> day: due dates are stored as Istanbul midnight
+    /// (01.08 → 31.07T21:00Z), so UTC or server time would count a 01.08 instalment in July.
     /// </summary>
     private static bool SameMonth(DateTimeOffset a, DateTimeOffset b)
     {

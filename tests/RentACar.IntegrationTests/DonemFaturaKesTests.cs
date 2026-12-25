@@ -40,12 +40,12 @@ public sealed class DonemFaturaKesTests(PostgresFixture fx)
     }
 
     [Fact]
-    public async Task Fatura_satirindaki_donem_gunleri_Istanbul_gunudur()
+    public async Task Invoice_line_shows_period_days_in_Istanbul_time()
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());
         var sp = scope.ServiceProvider;
-        // Çıkış 15.01.2027 01:00 İstanbul = 14.01 22:00Z; bir aylık dönem 15.02 01:00 İstanbul'da biter.
+        // Pickup 15.01.2027 01:00 Istanbul = 14.01 22:00Z; the one-month period ends 15.02 01:00 Istanbul.
         var start = new DateTimeOffset(2027, 1, 14, 22, 0, 0, TimeSpan.Zero);
         var id = await RentalAsync(sp, "34 DF 90", start, start.AddDays(90));
 

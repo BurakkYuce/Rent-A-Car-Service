@@ -6,10 +6,10 @@ using RentACar.Application.PublicSite;
 namespace RentACar.PublicSite;
 
 /// <summary>
-/// PR-8: anonim talep formu POST ucu. Repo'daki İLK anonim YAZMA yüzeyi — üç katman koruma:
-/// (1) `booking-request` rate-limit policy'si (IP başına), (2) honeypot alanı (servis sessizce yutar),
-/// (3) antiforgery belirteci — uç AÇIKÇA doğrular: `UseAntiforgery` yalnız belirteç isteyen uçta (metadata)
-/// çalışır, formu `HttpRequest`ten okuyan bu uç onu taşımaz. Tenant izolasyonu RLS.
+/// PR-8: POST endpoint of the anonymous booking request form, the first anonymous WRITE surface. Three layers:
+/// (1) `booking-request` rate limit policy (per IP), (2) honeypot field (silently swallowed by the service),
+/// (3) antiforgery token, validated EXPLICITLY here: `UseAntiforgery` only checks endpoints that carry the
+/// metadata, and an endpoint reading the form from `HttpRequest` does not. Tenant isolation is RLS.
 ///
 /// Yol `/rezervasyon-talebi/gonder` — sayfanın KENDİ yolu (`@page "/rezervasyon-talebi"`) ile ÇAKIŞMASIN
 /// diye alt-path (RentACar.Web'in `/ayarlar` sayfası + `/ayarlar/kaydet` ucu deseniyle aynı). Aynı yola hem

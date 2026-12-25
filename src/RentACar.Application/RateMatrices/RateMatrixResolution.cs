@@ -12,14 +12,13 @@ public sealed record RateMatrisSonuc(
     Guid Id, string Kod, string Ad, decimal GunlukFiyat, string? ParaBirimi, decimal ToplamFiyat);
 
 /// <summary>
-/// Tarife matrisi ÇÖZÜMLEME (fiyat bulma) — SAF + deterministik. Tarife ekranının fiyat-sorgu paneli kullanır;
-/// kiraya yazılan fiyatı <c>RentalQuoteEngine</c> hesaplar. Gün kademesi (<see cref="TierRate"/>) ve azami süre
-/// elemesi ikisinde ORTAKTIR, sorgu motorun uygulamayacağı bir günlük fiyat göstermez.
+/// Rate matrix resolution (price lookup): pure and deterministic. Used by the rate screen's price query panel; the
+/// price written to a rental comes from <c>RentalQuoteEngine</c>. The day tier (<see cref="TierRate"/>) and the
+/// maximum-duration check are shared by both, so the query never shows a daily rate the engine would not apply.
 ///
-/// Verilen kanal×şube×araç-grup×tarih×gün-sayısı için Onaylı+Aktif+kapsam-uyumlu+tarih-geçerli, süreyi kapsayan ve
-/// fiyatı olan satırlar arasından deterministik seçer: (1) en spesifik (en az joker/null-kapsam), (2) en dar
-/// geçerlilik penceresi, (3) en yeni, (4) Kod. Joker: satırın kapsam alanı null ise her sorguya uyar; doluysa sorgu
-/// değeriyle (case-insensitive) eşleşmeli. Deftere DOKUNMAZ (saf fiyat okuma).
+/// Among approved, active rows that match scope and date, cover the duration and have a price, picks: (1) most
+/// specific (fewest wildcards), (2) narrowest validity window, (3) newest, (4) Kod. A null scope field on the row
+/// matches any query; a filled one must equal the query value (case-insensitive). Never touches the ledger.
 /// </summary>
 public static class RateMatrixResolution
 {
@@ -34,7 +33,7 @@ public static class RateMatrixResolution
         return new RateMatrisSonuc(winner.Id, winner.Kod, winner.Ad, daily, winner.ParaBirimi, daily * q.GunSayisi);
     }
 
-    /// <summary>Kapsam + tarih + onay süzgeci ve deterministik seçim; gün kademesine bakmaz.</summary>
+    /// <summary>Scope, date and approval filter plus the deterministic pick; ignores day tiers.</summary>
     internal static RateMatrix? Select(IEnumerable<RateMatrix> rows, RateMatrisSorgu q)
         => rows
             .Where(r => r.Aktif && r.OnayDurumu == TariffApprovalStatus.Onayli)
@@ -50,9 +49,9 @@ public static class RateMatrixResolution
             .FirstOrDefault();
 
     /// <summary>
-    /// Kira süresinin günlük fiyatı — TEK kural (sorgu + teklif motoru). 30+ gün → aylık (tanımsızsa haftalık),
-    /// 8-29 gün → haftalık; uzun-dönem kademesi yoksa ve 1-7 günde Gün N (7'ye kırpılır), o kademe boşsa EN YAKIN dolu
-    /// kademe (önce aşağı, sonra yukarı). Hiç fiyat yoksa null.
+    /// Daily rate for a rental duration; the single rule for both the price query and the quote engine. 30+ days →
+    /// monthly (weekly if missing), 8-29 days → weekly; otherwise day N (capped at 7), and if that tier is empty the
+    /// NEAREST filled one (down first, then up). Null when the row has no price at all.
     /// </summary>
     public static decimal? TierRate(RateMatrix r, int day)
     {

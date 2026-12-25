@@ -242,7 +242,7 @@ public static class ReportExportEndpoints
               MaskName(mask, l.CariAd), l.BelgeNo, l.Sube, l.Kanal,
               l.Aciklama, l.Native, l.Doviz, l.Borc, l.Alacak, l.YuruyenBakiye }).ToList());
 
-    /// <summary>Export tarihi = İstanbul gün+saat (ekranla aynı). Bkz. <see cref="ExportDate"/>.</summary>
+    /// <summary>Istanbul date and time, same as the screen. See <see cref="ExportDate"/>.</summary>
     private static string DG(DateTimeOffset d) => ExportDate.Text(d, "yyyy-MM-dd HH:mm");
 
     /// <summary>Ekranla (ReportApi.Customer) aynı: ad, telefon ve e-posta carinin kendi anonimlik bayraklarıyla.</summary>

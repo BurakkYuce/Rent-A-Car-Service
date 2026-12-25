@@ -10,9 +10,9 @@ using RentACar.IntegrationTests.Infrastructure;
 namespace RentACar.IntegrationTests;
 
 /// <summary>
-/// Tarife matrisi ÇÖZÜMLEME (para-etkili fiyat okuma). BAĞIMSIZ ORACLE: elle kurulmuş senaryolar —
-/// WEB/Merkez/EKO Gün3=90 → 3 gün toplam 270; spesifik joker'i yener; kademe (10 gün, haftalık boş→Gün7; motorla aynı kural);
-/// yalnız Onaylı; tarih penceresi; en-dar-pencere kırıcısı; cross-tenant izole.
+/// Rate matrix resolution (a price read that affects money). INDEPENDENT ORACLE: hand-built scenarios. WEB/Merkez/EKO
+/// Gun3=90 → 3 days total 270; specific beats wildcard; tier (10 days, no weekly → Gun7; same rule as the engine);
+/// approved only; date window; narrowest-window tie-break; cross-tenant isolation.
 /// </summary>
 [Collection("postgres")]
 public sealed class RateMatrisCozumlemeTests(PostgresFixture fx)
@@ -70,20 +70,20 @@ public sealed class RateMatrisCozumlemeTests(PostgresFixture fx)
 
         Assert.Equal(100m, (await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 1)))!.GunlukFiyat);  // 1→Gün1
         Assert.Equal(70m, (await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 10)))!.GunlukFiyat);  // 10→Gün7
-        Assert.Equal(100m, (await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 3)))!.GunlukFiyat);  // Gün3 boş → motor gibi en yakın alt kademe (Gün1)
+        Assert.Equal(100m, (await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 3)))!.GunlukFiyat);  // Gun3 empty → nearest lower tier (Gun1), like the engine
         Assert.Null(await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 0)));                        // 0 gün → null
     }
 
-    /// <summary>Ekrandaki sorgu, kiraya yazılacak günlük fiyatın aynısını göstermeli. Beklenenler tarife girdisinden ELLE.</summary>
+    /// <summary>The on-screen query must show the daily rate that will be written to the rental. Expected values come by hand from the tariff.</summary>
     [Theory]
     [InlineData(1, 100)]
-    [InlineData(3, 100)]   // Gün3 boş → Gün1
+    [InlineData(3, 100)]   // Gun3 empty → Gun1
     [InlineData(7, 70)]
-    [InlineData(8, 60)]    // 8-29 gün → haftalık
+    [InlineData(8, 60)]    // 8-29 days → weekly
     [InlineData(29, 60)]
-    [InlineData(30, 50)]   // 30+ gün → aylık
+    [InlineData(30, 50)]   // 30+ days → monthly
     [InlineData(45, 50)]
-    public async Task Sorgu_ve_teklif_motoru_ayni_gunluk_fiyati_verir(int days, int expected)
+    public async Task Query_and_quote_engine_give_the_same_daily_rate(int days, int expected)
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());
@@ -104,22 +104,22 @@ public sealed class RateMatrisCozumlemeTests(PostgresFixture fx)
     }
 
     [Fact]
-    public async Task Max_kira_kapsami_asilan_satir_sorguda_da_elenir()
+    public async Task Query_also_drops_rows_whose_maximum_duration_is_exceeded()
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());
         var svc = scope.ServiceProvider.GetRequiredService<RateMatrixService>();
-        var limited = T("KISA", "WEB", g1: 40, g7: 40);
+        var limited = T("SHORT", "WEB", g1: 40, g7: 40);
         limited.KiraSuresi = 5;
         await svc.CreateAsync(limited);
         await svc.CreateAsync(T("GENEL", null, g1: 90, g7: 90));
 
-        Assert.Equal("KISA", (await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 5)))!.Kod);   // sınır dahil
+        Assert.Equal("SHORT", (await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 5)))!.Kod);   // limit is inclusive
         Assert.Equal("GENEL", (await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 6)))!.Kod);
     }
 
     [Fact]
-    public void Potansiyel_gelir_tarifesi_sorgu_degisikliginden_etkilenmez()
+    public void Potential_revenue_rate_is_unaffected_by_the_query_change()
     {
         RateMatrix Row(string code, decimal? g1, decimal? g7, int? maxDays = null) => new()
         {
@@ -127,7 +127,7 @@ public sealed class RateMatrisCozumlemeTests(PostgresFixture fx)
             Gun1 = g1, Gun7 = g7, KiraSuresi = maxDays
         };
 
-        // Azami süreli satır da potansiyel referansıdır; Gün7'si boş satır aday olmaz (rapor "Hesaplanmadı" der).
+        // A row with a maximum duration still counts; a row without Gun7 does not (the report shows "Hesaplanmadı").
         Assert.Equal(70m, PotentialRevenueCalculation.DailyTariff([Row("A", 100, 70, maxDays: 5)], "EKO", null, D));
         Assert.Null(PotentialRevenueCalculation.DailyTariff([Row("B", 100, null)], "EKO", null, D));
     }

@@ -30,7 +30,7 @@ public sealed class PeriodInvoiceJob(IConfiguration config, ILogger<PeriodInvoic
         }
     }
 
-    /// <summary>Bütün açık firmalar için tek koşu. <c>public</c>: test gerçek yolu sınar.</summary>
+    /// <summary>One run over all open companies. <c>public</c> so the test exercises the real path.</summary>
     public async Task RunOnceAsync(CancellationToken ct)
     {
         var appConn = config.GetConnectionString("Default")

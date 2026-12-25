@@ -26,7 +26,7 @@ public sealed class NoopEmailSender : IEmailSender
 
 public sealed class StubWhatsAppService : IWhatsAppService
 {
-    // Sahte başarı YOK: true dönseydi günlük özet hiç gitmeden "gönderildi" kaydedilirdi.
+    // Never report fake success: with true, the daily summary was recorded as sent without being sent.
     public Task<bool> SendTemplateAsync(
         string phone, string templateName, IReadOnlyDictionary<string, string> parameters, CancellationToken ct = default)
         => Task.FromResult(false);

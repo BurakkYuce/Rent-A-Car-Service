@@ -12,25 +12,25 @@ using RentACar.IntegrationTests.Infrastructure;
 namespace RentACar.IntegrationTests;
 
 /// <summary>
-/// KVKK — adı anonimleştirilmiş carinin GERÇEK adı listelerin serbest metin aramasında eşleşmez (aksi hâlde ekranda
-/// "Anonim müşteri" yazan satır, adı bilen birine kimliğini doğrular); cari listesi ve genel arama gibi yalnız
-/// görünen etiketle bulunur. Sahne elle kurulur: aynı soyadı taşıyan bir açık, bir anonim cari; her listede birer kayıt.
+/// KVKK: the REAL name of an anonymized customer must not match free-text search in any list, otherwise a row shown as
+/// "Anonim müşteri" confirms the identity to anyone who knows the name. Like the customer list and global search, it is
+/// found only by the visible label. Hand-built scene: one open and one anonymized customer with the same surname.
 /// </summary>
 [Collection("postgres")]
-public sealed class AnonimAdAramaTests(PostgresFixture fx)
+public sealed class AnonymousNameSearchTests(PostgresFixture fx)
 {
     private const string Surname = "Karahisarlı";
     private static readonly DateTimeOffset Start = new(2026, 5, 4, 9, 0, 0, TimeSpan.Zero);
 
     [Fact]
-    public async Task Anonim_carinin_gercek_adi_hicbir_liste_aramasinda_eslesmez()
+    public async Task Real_name_of_anonymized_customer_matches_in_no_list_search()
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());
         var sp = scope.ServiceProvider;
         await using (var db = await sp.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync())
         {
-            foreach (var (code, anonymous) in new[] { ("ACIK", false), ("GIZLI", true) })
+            foreach (var (code, anonymous) in new[] { ("OPEN", false), ("MASKED", true) })
             {
                 var customer = new Customer
                 {
@@ -56,19 +56,19 @@ public sealed class AnonimAdAramaTests(PostgresFixture fx)
         var reports = sp.GetRequiredService<IReportRepository>();
         var searches = new Dictionary<string, Func<string, Task<IEnumerable<string>>>>
         {
-            ["fatura"] = async q => (await sp.GetRequiredService<IInvoiceRepository>().SearchAsync(new InvoiceFilter { Ara = q })).Select(x => x.Fatura.No),
-            ["ceza"] = async q => (await sp.GetRequiredService<IPenaltyRepository>().ListRowsAsync(new PenaltyFilter { Musteri = q })).Select(x => x.Ceza.No),
-            ["araç siparişi"] = async q => (await sp.GetRequiredService<IVehicleOrderRepository>().SearchAsync(new VehicleOrderFilter { Ara = q })).Select(x => x.No),
-            ["tahsilat mutabakatı"] = async q => (await reports.GetCollectionReconciliationRowsAsync(new TahsilatMutabakatFilter { Ara = q })).Select(x => x.SozlesmeNo),
-            ["ek hizmet detayı"] = async q => (await reports.GetAddOnDetailRowsAsync(new EkHizmetDetayFilter { Ara = q })).Select(x => x.SozlesmeNo),
-            ["kira fatura durumu"] = async q => (await reports.GetRentalInvoiceStatusRowsAsync(null, null, new KiraFaturaDurumFilter { Q = q })).Select(x => x.SozlesmeNo),
+            ["invoice"] = async q => (await sp.GetRequiredService<IInvoiceRepository>().SearchAsync(new InvoiceFilter { Ara = q })).Select(x => x.Fatura.No),
+            ["penalty"] = async q => (await sp.GetRequiredService<IPenaltyRepository>().ListRowsAsync(new PenaltyFilter { Musteri = q })).Select(x => x.Ceza.No),
+            ["vehicle order"] = async q => (await sp.GetRequiredService<IVehicleOrderRepository>().SearchAsync(new VehicleOrderFilter { Ara = q })).Select(x => x.No),
+            ["collection reconciliation"] = async q => (await reports.GetCollectionReconciliationRowsAsync(new TahsilatMutabakatFilter { Ara = q })).Select(x => x.SozlesmeNo),
+            ["add-on detail"] = async q => (await reports.GetAddOnDetailRowsAsync(new EkHizmetDetayFilter { Ara = q })).Select(x => x.SozlesmeNo),
+            ["rental invoice status"] = async q => (await reports.GetRentalInvoiceStatusRowsAsync(null, null, new KiraFaturaDurumFilter { Q = q })).Select(x => x.SozlesmeNo),
         };
         foreach (var (list, search) in searches)
         {
             var byRealName = await search(Surname);
-            Assert.True(byRealName.SequenceEqual(["ACIK"]), $"{list}: '{Surname}' → [{string.Join(", ", byRealName)}]");
+            Assert.True(byRealName.SequenceEqual(["OPEN"]), $"{list}: '{Surname}' → [{string.Join(", ", byRealName)}]");
             var byLabel = await search("anonim müş");
-            Assert.True(byLabel.SequenceEqual(["GIZLI"]), $"{list}: etiket → [{string.Join(", ", byLabel)}]");
+            Assert.True(byLabel.SequenceEqual(["MASKED"]), $"{list}: label → [{string.Join(", ", byLabel)}]");
         }
     }
 }

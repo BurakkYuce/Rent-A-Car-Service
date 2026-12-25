@@ -59,7 +59,7 @@ public sealed class CalendarTests(PostgresFixture fx)
     }
 
     [Fact]
-    public async Task Operator_subesinin_butun_ofislerini_gorur_baska_subeyi_gormez()
+    public async Task Operator_sees_all_offices_of_own_branch_and_no_other_branch()
     {
         using var host = new TestHost(fx.AppConnectionString);
         var tenant = Guid.NewGuid();
@@ -74,7 +74,7 @@ public sealed class CalendarTests(PostgresFixture fx)
             await offices.CreateAsync(new LocationInput { Kod = "L1", Ad = "Merkez Ofis", Sube = "Merkez" });
             await offices.CreateAsync(new LocationInput { Kod = "L2", Ad = "Havalimanı", Sube = "Merkez" });
             await offices.CreateAsync(new LocationInput { Kod = "L3", Ad = "Ankara Ofis", Sube = "Ankara" });
-            await offices.CreateAsync(new LocationInput { Kod = "L4", Ad = "Merkez", Sube = "Ankara" }); // adı "Merkez", şubesi Ankara
+            await offices.CreateAsync(new LocationInput { Kod = "L4", Ad = "Merkez", Sube = "Ankara" }); // named "Merkez" but belongs to Ankara
 
             var account = await Account(scope);
             async Task<Guid> Book(string plate, string office, bool rental)

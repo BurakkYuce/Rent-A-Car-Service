@@ -164,7 +164,7 @@ public static class CustomerNotificationGenerator
             ["DonusTarih"] = LocalText(BitTar, tz),
         };
 
-        /// <summary>DB'den UTC okunan an, müşterinin duvar saatiyle yazılır.</summary>
+        /// <summary>Instants come back from the DB in UTC; the customer reads wall-clock time.</summary>
         private static string LocalText(DateTimeOffset instant, TimeZoneInfo tz)
             => TimeZoneInfo.ConvertTime(instant, tz).ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
     }

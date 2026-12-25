@@ -130,11 +130,11 @@ public sealed class PublicBookingRequestTimeTests(PostgresFixture fx)
         Assert.Equal(Utc(end.AddDays(endShift), endHour, endMinute), request.BitTar);
     }
 
-    /// <summary>Başka bir siteden gönderilen form (belirteç yok ya da uydurma) talep YAZMAMALI.</summary>
+    /// <summary>A form posted from another site (missing or forged token) must not write a request.</summary>
     [Theory]
     [InlineData(null)]
-    [InlineData("uydurma")]
-    public async Task Antiforgery_belirteci_gecersiz_POST_talep_yazmaz(string? token)
+    [InlineData("forged")]
+    public async Task POST_without_a_valid_antiforgery_token_writes_no_request(string? token)
     {
         var tenant = await SeedTenantAsync();
         using var factory = new PublicSiteFactory(fx, tenant);

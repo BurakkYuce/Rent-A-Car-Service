@@ -5,7 +5,7 @@ using RentACar.Web.Reports;
 namespace RentACar.IntegrationTests;
 
 /// <summary>
-/// Export ve PDF tarih kuralı — <b>İSTANBUL TAKVİM GÜNÜ</b> (<see cref="ExportDate"/>). DB gerektirmez.
+/// Export and PDF date rule: <b>Istanbul calendar day</b> (<see cref="ExportDate"/>). Needs no DB.
 ///
 /// <para><b>Neden bu test var:</b> tarih alanları forma yerel gün olarak girilir ve
 /// <c>FormParse.Date</c> UTC'ye çevirir (01.03 00:00 +03 → 28.02 21:00 UTC). Export'lar bir dönem
@@ -55,23 +55,23 @@ public sealed class ExportTarihKuraliTests
     }
 
     [Fact]
-    public void Metin_bicimi_gun_ve_saati_dilime_cevirir()
+    public void Text_converts_day_and_time_to_the_zone()
     {
         var stamp = new DateTimeOffset(2026, 2, 28, 21, 30, 0, TimeSpan.Zero);
         Assert.Equal("01.03.2026 00:30", ExportDate.Text(stamp, "dd.MM.yyyy HH:mm", Istanbul));
-        // Dilim verilmeyince de İstanbul: üretim sunucusu UTC'dir, sunucu dilimi KULLANILMAZ.
+        // Istanbul is also the default: production runs in UTC and the server zone must not be used.
         Assert.Equal("01.03.2026 00:30", ExportDate.Text(stamp, "dd.MM.yyyy HH:mm"));
         Assert.Equal("2026-03-01", ExportDate.Day(stamp));
         Assert.Equal(new DateTime(2026, 3, 1, 0, 30, 0), ExportDate.Cell(stamp));
     }
 
     /// <summary>
-    /// PDF metni testte okunamadığı için kural kaynakta kilitlenir: sunucunun saat dilimine bakan
-    /// (<c>LocalDateTime</c>, <c>TimeZoneInfo.Local</c>, <c>DateTime.Now/Today</c>) hiçbir satır olmamalı —
-    /// üretim sunucusu UTC'dir, bu yollar İstanbul gününü bir gün geri gösterir.
+    /// PDF text cannot be read back in a test, so the rule is locked in the source: no line may use the server's time zone
+    /// (<c>LocalDateTime</c>, <c>TimeZoneInfo.Local</c>, <c>DateTime.Now/Today</c>). Production runs in UTC, where
+    /// those print the Istanbul day one day early.
     /// </summary>
     [Fact]
-    public void Sunucu_kodu_makinenin_saat_dilimine_bakmaz()
+    public void Server_code_never_uses_the_machine_time_zone()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(root!.FullName, "RentACar.slnx"))) root = root.Parent;
@@ -85,12 +85,12 @@ public sealed class ExportTarihKuraliTests
             .Select(x => $"{Path.GetRelativePath(root.FullName, x.f)}:{x.i + 1}  {x.line.Trim()}")
             .ToList();
 
-        Assert.True(findings.Count == 0, "Sunucu saat dilimine bağlı tarih:\n  " + string.Join("\n  ", findings));
+        Assert.True(findings.Count == 0, "Dates that depend on the server time zone:\n  " + string.Join("\n  ", findings));
     }
 
-    /// <summary>Katalogların kuralı GERÇEKTEN kullandığı — beklenen gün elle yazılmıştır.</summary>
+    /// <summary>Catalogs really use the rule; the expected day is written by hand.</summary>
     [Fact]
-    public void Katalog_ciktisi_Istanbul_gununu_yazar()
+    public void Catalog_output_shows_the_Istanbul_day()
     {
         var stamp = new DateTimeOffset(2026, 2, 28, 21, 0, 0, TimeSpan.Zero);
         var vehicle = new Vehicle

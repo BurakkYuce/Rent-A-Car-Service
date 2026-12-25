@@ -48,7 +48,7 @@ public class Tenant
 
     public DateTimeOffset? UpdatedAtUtc { get; set; }
 
-    /// <summary>Firma çalışıyor mu — TEK kural: aktif VE kapatılmamış. Giriş ve firma dolaşan arka plan işleri aynı
-    /// ifadeyi kullanır; giriş yapamayan firmaya fatura kesilmez, müşterisine mesaj gitmez.</summary>
+    /// <summary>Single rule for "is this company operating": active AND not closed. Login and every per-tenant background
+    /// job share it, so a company that cannot log in gets no invoices and its customers get no messages.</summary>
     public static readonly Expression<Func<Tenant, bool>> IsOpen = t => t.IsActive && t.KapanisTarihiUtc == null;
 }

@@ -79,13 +79,13 @@ public sealed class DonemFaturaJobTests(PostgresFixture fx)
     }
 
     [Fact]
-    public async Task Is_pasif_ve_kapali_firmaya_fatura_kesmez()
+    public async Task Job_does_not_invoice_inactive_or_closed_companies()
     {
-        // Üç firmanın da vadesi geçmiş iki dönemi ve job ayarı açık; yalnız giriş yapabilen firmaya kesilmeli.
+        // All three companies have two overdue periods and the job setting on; only the one that can log in is invoiced.
         using var host = new TestHost(fx.AppConnectionString);
         var open = await SeedAsync(host, "34 JB 81", t => { });
         var passive = await SeedAsync(host, "34 JB 82", t => t.IsActive = false);
-        // Bayrak elle açılmış olsa bile kapanış tarihi dolu firma kapalıdır (LoginService ile aynı kural).
+        // A company with a closing date is closed even if the active flag is on (same rule as LoginService).
         var closed = await SeedAsync(host, "34 JB 83", t => t.KapanisTarihiUtc = DateTimeOffset.UtcNow.AddDays(-1));
 
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -98,7 +98,7 @@ public sealed class DonemFaturaJobTests(PostgresFixture fx)
     }
 
     [Fact]
-    public void Firma_dolasan_her_is_kapali_firma_kuralini_kullanir()
+    public void Every_per_tenant_job_uses_the_open_company_rule()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (!File.Exists(Path.Combine(root!.FullName, "RentACar.slnx"))) root = root.Parent;
@@ -107,7 +107,7 @@ public sealed class DonemFaturaJobTests(PostgresFixture fx)
                 .Select(l => (File: Path.GetFileName(f), Line: l)))
             .ToList();
 
-        Assert.True(loops.Count >= 4, $"Beklenen firma döngüleri bulunamadı ({loops.Count}).");
+        Assert.True(loops.Count >= 4, $"Expected per-tenant loops not found ({loops.Count}).");
         Assert.All(loops, x => Assert.True(x.Line.Contains(".Where(Tenant.IsOpen)", StringComparison.Ordinal), $"{x.File}: {x.Line.Trim()}"));
     }
 

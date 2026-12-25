@@ -90,7 +90,7 @@ public sealed class InvoiceRepository(IDbContextFactory<AppDbContext> factory) :
             var plateTerm = new string([.. a.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant)]);
             rows = rows.Where(x =>
                 x.Fatura.No.Contains(a, StringComparison.OrdinalIgnoreCase)
-                || CustomerAnonymity.Name(x.CariAd, customers.TryGetValue(x.Fatura.CariId, out var c) && c.AnonimAd) // KVKK: gerçek ad eşleşmez
+                || CustomerAnonymity.Name(x.CariAd, customers.TryGetValue(x.Fatura.CariId, out var c) && c.AnonimAd) // KVKK: the real name must not match
                     .Contains(a, StringComparison.OrdinalIgnoreCase)
                 || (x.CariOzelKod?.Contains(a, StringComparison.OrdinalIgnoreCase) ?? false)
                 || (x.Plaka?.Contains(a, StringComparison.OrdinalIgnoreCase) ?? false)

@@ -4,8 +4,8 @@ using RentACar.Domain.Enums;
 namespace RentACar.Application.Regulation;
 
 /// <summary>
-/// Vade (bitiş) sınıflandırması — SAF + deterministik (birim-testli). Kalan gün = İSTANBUL
-/// takvim günü farkı (metinde yazan tarihle aynı gün); kova: geçmiş / ≤7 / ≤30 / ileri.
+/// Due-date classification: pure and deterministic. Remaining days = difference in ISTANBUL calendar days
+/// (the same day the message text shows); buckets: past / ≤7 / ≤30 / later.
 /// </summary>
 public static class DueCalculation
 {

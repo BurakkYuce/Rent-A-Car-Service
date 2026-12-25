@@ -415,10 +415,10 @@ public sealed class RentalQuoteEngine(
         return (limit, fee);
     }
 
-    /// <summary>Gün-kademesi fiyatı (kural: <see cref="RateMatrixResolution.TierRate"/>) + operatör notları: uzun-dönem
-    /// kademesi tanımsızsa Gün-7'ye düşüldüğü, hiç fiyat yoksa 0 yazıldığı.
-    /// SEKTÖR GERÇEĞİ (A1 adversarial): kademe sınırının hemen altında TOPLAM ters dönebilir
-    /// (29×haftalık &gt; 30×aylık) → "uzatmak daha ucuz" BİLGİ notu; otomatik düzeltme YOK (operatör kararı).</summary>
+    /// <summary>Day-tier rate (rule: <see cref="RateMatrixResolution.TierRate"/>) plus operator notes: long-term tier
+    /// missing so Gun7 was used, or no price at all so 0 was written.
+    /// Just below a tier boundary the TOTAL can invert (29×weekly &gt; 30×monthly): that only adds an "extending is
+    /// cheaper" note, never an automatic correction (operator's decision).</summary>
     private static decimal ResolveTierRate(RateMatrix m, int day, List<string> notes)
     {
         if (day >= 8 && m.GunHaftalik is null && (day < 30 || m.GunAylik is null))

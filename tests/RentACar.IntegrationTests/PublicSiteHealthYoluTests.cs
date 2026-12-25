@@ -43,7 +43,7 @@ public sealed class PublicSiteHealthYoluTests
         };
         ctx.Request.Host = new HostString("bilinmeyen.example.com");
         ctx.Request.Path = path;
-        // Yönlendirme (UseRouting) statik dosyayı uca bağlamış hâli: MapStaticAssets ucu bu tanımlayıcıyı taşır.
+        // State after UseRouting matched a static file: MapStaticAssets endpoints carry this descriptor.
         if (staticAsset)
             ctx.SetEndpoint(new Endpoint(null, new EndpointMetadataCollection(
                 new StaticAssetDescriptor { Route = path, AssetPath = path }), path));
@@ -99,8 +99,8 @@ public sealed class PublicSiteHealthYoluTests
     [InlineData("/robots.txt")]
     [InlineData("/sitemap.xml")]
     [InlineData("/llms.txt")]
-    [InlineData("/araclar/x.php")]   // uzantı statik dosya demek değildir: Razor'a düşüp 500 veriyordu
-    [InlineData("/olmayan.css")]
+    [InlineData("/araclar/x.php")]   // an extension does not mean a static file: this fell through to Razor and gave 500
+    [InlineData("/missing.css")]
     public async Task Tenant_bagimli_dinamik_uclar_cozumlemeye_GIRER(string path)
     {
         var (status, next, call) = await RequestAsync(path);
