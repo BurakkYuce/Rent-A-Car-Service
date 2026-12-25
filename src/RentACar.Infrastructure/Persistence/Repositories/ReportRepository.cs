@@ -400,15 +400,8 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
         // İLK TAHSİLAT: kiranın EN ERKEN tahsilatı. Kalem-bazlı tahsilat izi sistemde YOK —
         // bu yüzden kalemin değil KİRANIN ilk tahsilatıdır ve kolon başlığı da öyle der.
         var rentalIds = rows.Select(x => x.RentalId).Distinct().ToList();
-        // Ters kayıt AYRI bir satırdır ve orijinali işaretlemez (TersAlinanId ile ona bakar).
-        // Bu yüzden yalnız `!TersKayitMi` demek YETMEZ: iptal edilmiş bir tahsilat "ilk tahsilat"
-        // olarak görünürdü. Hem ters-kayıt satırları hem TERS ALINMIŞ orijinaller elenir.
-        var reversed = db.CashTransactions.AsNoTracking()
-            .Where(t => t.TersAlinanId != null).Select(t => t.TersAlinanId!.Value);
-        var firstCollection = (await db.CashTransactions.AsNoTracking()
-                .Where(t => t.RentalId != null && rentalIds.Contains(t.RentalId.Value)
-                            && t.Tip == CashTransactionType.Tahsilat && !t.TersKayitMi
-                            && !reversed.Contains(t.Id))
+        var firstCollection = (await SharedQueries.ValidCollections(db)
+                .Where(t => t.RentalId != null && rentalIds.Contains(t.RentalId.Value))
                 .Select(t => new { Kira = t.RentalId!.Value, t.Tarih, Tutar = t.Amount.Amount })
                 .ToListAsync(ct))
             .GroupBy(t => t.Kira)
@@ -689,9 +682,8 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
         // İade faturası net toplamı DÜŞÜRÜR (mutabakat: fatura vs tahsilat doğru netleşsin).
         decimal invoiceTotal = invoices.Sum(f => f.GenelToplam * f.Kur * (f.IadeMi ? -1m : 1m));
 
-        // Tahsilat: Tip=Tahsilat, ters kayıt hariç; base = Amount × Rate.
-        var tq = db.CashTransactions.AsNoTracking()
-            .Where(c => c.Tip == CashTransactionType.Tahsilat && !c.TersKayitMi);
+        // Tahsilat: ters kayıt ve ters alınmış orijinal hariç; base = Amount × Rate.
+        var tq = SharedQueries.ValidCollections(db);
         if (from is { } tf) tq = tq.Where(c => c.Tarih >= tf);
         if (to is { } tt) tq = tq.Where(c => c.Tarih <= tt);
         var collections = await tq

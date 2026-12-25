@@ -347,6 +347,34 @@ public sealed class HesapBazliDefterTests(PostgresFixture fx)
         Assert.Contains("defter hareketi var", ex.Message);
     }
 
+    /// <summary>Defterde hareketi olan hesabın türü ve dövizi değişemez: eski satırlar eski türde/dövizde kalır, bakiye
+    /// ikiye bölünürdü. Ad, IBAN gibi alanlar serbest; dövizi boş eski hesap, hareketlerinin dövizine tamamlanabilir.</summary>
+    [Fact]
+    public async Task Hareketi_olan_hesabin_turu_ve_dovizi_degismez()
+    {
+        using var host = new TestHost(fx.AppConnectionString);
+        using var scope = host.ScopeFor(Guid.NewGuid());
+        var sp = scope.ServiceProvider;
+        var accounts = sp.GetRequiredService<FinancialAccountService>();
+        var customer = await SeedCustomerAsync(scope, "Tür");
+        var used = await SeedAccountAsync(scope, "MRK", "Merkez Kasa", "Kasa");
+        FinancialAccountInput Edit(string type, string? currency, string name = "Merkez Kasa")
+            => new() { Kod = "MRK", Ad = name, Tur = type, Doviz = currency };
+
+        Assert.True(await accounts.UpdateAsync(used, Edit("Banka", "USD"))); // hareket yokken serbest
+        Assert.True(await accounts.UpdateAsync(used, Edit("Kasa", null)));
+        await sp.GetRequiredService<CashService>().CollectAsync(new CashInput
+        { CariId = customer, Tutar = 500m, Hesap = LedgerAccountType.Kasa, HesapId = used });
+
+        Assert.Equal("tur", (await Assert.ThrowsAsync<ValidationException>(() => accounts.UpdateAsync(used, Edit("Banka", null)))).Alan);
+        Assert.Equal("doviz", (await Assert.ThrowsAsync<ValidationException>(() => accounts.UpdateAsync(used, Edit("Kasa", "USD")))).Alan);
+        Assert.True(await accounts.UpdateAsync(used, Edit("Kasa Merkez", "TRY", "Yeni Ad"))); // aynı tür, hareketlerin dövizi
+        Assert.Equal("doviz", (await Assert.ThrowsAsync<ValidationException>(() => accounts.UpdateAsync(used, Edit("Kasa", null)))).Alan);
+
+        var saved = (await accounts.GetAsync(used))!;
+        Assert.Equal(("Yeni Ad", "Kasa Merkez", "TRY"), (saved.Ad, saved.Tur, saved.Doviz));
+    }
+
     /// <summary>ADVERSARIAL M7 — künye salt-yazılır değil: makbuz no / şube geri okunabiliyor.</summary>
     [Fact]
     public async Task Virman_kunyesi_geri_okunabiliyor()

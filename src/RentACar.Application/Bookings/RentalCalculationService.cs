@@ -117,7 +117,8 @@ public sealed class RentalCalculationService(
             // Adversarial A5-B5: önizleme == kayıt — müşteri (A2 segment) ve kampanya kodu (A5)
             // canlı hesaba da girer; kod geçersizse Hatali(ok:false) nazik geri bildirimi.
             MusteriId = request.MusteriId ?? Guid.Empty,
-            KampanyaKodu = request.KampanyaKodu
+            KampanyaKodu = request.KampanyaKodu,
+            Kaynak = request.Kaynak // kanal tarifesi (A4) kayıtta kaynaktan seçilir; panel aynı fiyatı göstermeli
         };
 
         PricingService.PricedRental pr;

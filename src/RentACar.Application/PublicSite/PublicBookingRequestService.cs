@@ -77,10 +77,11 @@ public sealed class PublicBookingRequestService(
         DatePolicy.BookingRequest(input.BasTar, input.BitTar, input.HasTime);
 
         // PR-14: ilanı SUNUCUDAN çöz. Başlık ve fiyat snapshot'ı buradan alınır — ziyaretçinin
-        // gönderdiği değerlere GÜVENİLMEZ (artık sözleşme fiyatına akıyorlar). İlan yayından
-        // kalkmışsa null döner: talep yine oluşur (müşteri kaybedilmez), yalnız fiyat taşınmaz
-        // ve personel dönüştürürken fiyatı kendi girer.
+        // gönderdiği değerlere GÜVENİLMEZ (artık sözleşme fiyatına akıyorlar). İlan yayında
+        // DEĞİLSE (taslak/pasif/silinmiş) yok sayılır: talep yine oluşur (müşteri kaybedilmez), yalnız
+        // fiyat taşınmaz ve personel dönüştürürken fiyatı kendi girer.
         var listing = input.IlanId is { } listingId ? await listings.FindAsync(listingId, ct) : null;
+        if (listing?.Ilan.Durum != WebIlanDurum.Yayinda) listing = null;
 
         var request = new PublicBookingRequest
         {

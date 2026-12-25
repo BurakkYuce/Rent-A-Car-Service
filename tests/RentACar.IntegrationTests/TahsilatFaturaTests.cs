@@ -53,6 +53,31 @@ public sealed class TahsilatFaturaTests(PostgresFixture fx)
         Assert.Equal(400m, g.Fark);
     }
 
+    /// <summary>Gerçek akış: 250 tahsil edilir, 400 tahsil edilip ters kayıtla geri alınır → tahsilat 250 / 1 adet (elle).
+    /// Ters alınan orijinal de elenir; yalnız ters satırı elemek 650 gösterirdi. Günlük faaliyet aynı sayıyı verir.</summary>
+    [Fact]
+    public async Task Ters_alinan_tahsilat_mutabakatta_ve_gunluk_faaliyette_sayilmaz()
+    {
+        using var host = new TestHost(fx.AppConnectionString);
+        using var scope = host.ScopeFor(Guid.NewGuid());
+        var sp = scope.ServiceProvider;
+        var account = await TestCustomer.NewAsync(sp);
+        var cash = sp.GetRequiredService<RentACar.Application.Finance.CashService>();
+        await cash.CollectAsync(new RentACar.Application.Finance.CashInput { CariId = account, Tutar = 250m });
+        var wrong = await cash.CollectAsync(new RentACar.Application.Finance.CashInput { CariId = account, Tutar = 400m });
+        await cash.ReverseAsync(wrong);
+
+        var reports = sp.GetRequiredService<ReportService>();
+        var reconciliation = await reports.GetCollectionInvoiceAsync(
+            DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        Assert.Equal(1, reconciliation.TahsilatAdet);
+        Assert.Equal(250m, reconciliation.TahsilatToplam);
+
+        var daily = await reports.GetDailyActivityAsync(DateTimeOffset.UtcNow);
+        Assert.Equal(1, daily.TahsilatAdet);
+        Assert.Equal(250m, daily.TahsilatTutar);
+    }
+
     [Fact]
     public async Task Multi_currency_uses_base_amount()
     {

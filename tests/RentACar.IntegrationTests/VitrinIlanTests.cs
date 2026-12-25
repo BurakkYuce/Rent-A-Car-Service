@@ -602,6 +602,31 @@ public sealed class VitrinIlanTests(PostgresFixture fx)
         return (res, invoice);
     }
 
+    /// <summary>Yayında olmayan ilanın fiyatı talebe geçmez: ziyaretçi formdaki ilan kimliğini elle verse de
+    /// yarım/pasif ilanın fiyatı sözleşmeye akamaz. Talep yine kaydolur.</summary>
+    [Theory]
+    [InlineData(WebIlanDurum.Pasif, null)]
+    [InlineData(WebIlanDurum.Yayinda, 1500)]
+    public async Task Talep_yalniz_yayindaki_ilanin_fiyatini_tasir(WebIlanDurum status, int? expected)
+    {
+        using var host = new TestHost(fx.AppConnectionString);
+        var t = Guid.NewGuid();
+        var (listingId, _, _) = await SetupListingAsync(host, t);
+        using (var s = host.ScopeFor(t))
+            await s.ServiceProvider.GetRequiredService<WebListingService>().SetStatusAsync(listingId, status);
+
+        using (var s = host.ScopeFor(t, role: null))
+            await s.ServiceProvider.GetRequiredService<PublicBookingRequestService>().CreateAsync(new PublicBookingRequestInput
+            {
+                AdSoyad = "Ali Veli", Telefon = "0555 001 00 09", IlanId = listingId,
+                BasTar = TestZaman.DaysLater(5), BitTar = TestZaman.DaysLater(8),
+            });
+
+        using var staff = host.ScopeFor(t);
+        var request = Assert.Single(await staff.ServiceProvider.GetRequiredService<PublicBookingRequestService>().ListAsync());
+        Assert.Equal((decimal?)expected, request.GosterilenGunlukUcretKdvDahil);
+    }
+
     // ---- İzolasyon ----
 
     [Fact]

@@ -70,8 +70,10 @@ public sealed class FinancialAccountService(
         if (await _repository.CodeExistsAsync(n.Kod, excludeId: id, ct))
             throw new ValidationException($"'{n.Kod}' kodlu hesap zaten var.");
 
+        var usedCurrencies = await _repository.LedgerCurrenciesAsync(id, ct);
         void Update(FinancialAccount account)
         {
+            EnsureLedgerIdentity(account, n, usedCurrencies);
             Apply(account, n);
             account.UpdatedAtUtc = DateTimeOffset.UtcNow;
         }
@@ -101,6 +103,22 @@ public sealed class FinancialAccountService(
         var deleted = await _repository.DeleteAsync(id, ct);
         _cache.Invalidate(ActiveCacheKey);
         return deleted;
+    }
+
+    /// <summary>
+    /// Defterde hareketi olan hesabın türü ve dövizi değişmez: eski satırlar eski türde/dövizde kalır, bakiye ikiye
+    /// bölünürdü. Tek istisna: döviz, hareketlerin TAMAMININ dövizine çekilebilir (dövizi boş eski hesabı tamamlamak).
+    /// </summary>
+    private static void EnsureLedgerIdentity(FinancialAccount current, FinancialAccountInput n, IReadOnlyList<string> usedCurrencies)
+    {
+        if (usedCurrencies.Count == 0) return;
+        if (AccountResolver.ResolveType(current.Tur) != AccountResolver.ResolveType(n.Tur))
+            throw new ValidationException("Bu hesapta defter hareketi var; Kasa/Banka türü değiştirilemez. Yeni hesap açın.", "tur");
+
+        static string? Code(string? c) => string.IsNullOrWhiteSpace(c) ? null : ExchangeRates.ExchangeRateService.NormalizeCode(c);
+        var target = Code(n.Doviz);
+        if (Code(current.Doviz) != target && (target is null || usedCurrencies.Any(c => Code(c) != target)))
+            throw new ValidationException("Bu hesapta defter hareketi var; dövizi değiştirilemez. Yeni hesap açın.", "doviz");
     }
 
     private static void Validate(FinancialAccountInput n)

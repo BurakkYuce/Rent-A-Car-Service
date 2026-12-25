@@ -91,6 +91,24 @@ public sealed class KanalBaglamaTests(PostgresFixture fx)
         Assert.Equal(3000.00m, (await res.GetAsync(r2))!.Tutar);
     }
 
+    /// <summary>Önizleme == kayıt: kira formu kaynağı gönderiyorsa panel de kanal tarifesini göstermeli (3 × 900 = 2700).</summary>
+    [Fact]
+    public async Task Onizleme_kaynagin_kanal_tarifesini_kullanir()
+    {
+        using var host = new TestHost(fx.AppConnectionString);
+        using var scope = host.ScopeFor(Guid.NewGuid());
+        var sp = scope.ServiceProvider;
+        var (m, v) = await SeedAsync(sp);
+
+        var preview = await sp.GetRequiredService<RentalCalculationService>().CalculateAsync(new KiraHesapIstek(
+            v, Start, Start.AddDays(3), null, "Otomatik", "TRY", null, [], MusteriId: m, Kaynak: "WEB"));
+        var rental = await sp.GetRequiredService<RentalService>().CreateDirectAsync(Input(m, v, "WEB"));
+
+        Assert.True(preview.Ok, preview.Hata);
+        Assert.Equal(2700.00m, preview.Tutar);
+        Assert.Equal(2700.00m, (await sp.GetRequiredService<RentalService>().GetAsync(rental))!.Tutar);
+    }
+
     [Fact]
     public async Task Pasif_kaynak_kanal_sayilmaz()
     {

@@ -106,6 +106,14 @@ public sealed class FinancialAccountRepository(IDbContextFactory<AppDbContext> f
         return await db.CashTransactions.AsNoTracking().AnyAsync(t => t.HesapId == id, ct);
     }
 
+    public async Task<IReadOnlyList<string>> LedgerCurrenciesAsync(Guid id, CancellationToken ct = default)
+    {
+        await using var db = await _factory.CreateDbContextAsync(ct);
+        return await db.AccountLedgerEntries.AsNoTracking().Where(e => e.AccountRef == id).Select(e => e.Amount.Currency)
+            .Union(db.CashTransactions.AsNoTracking().Where(t => t.HesapId == id).Select(t => t.Amount.Currency))
+            .ToListAsync(ct);
+    }
+
     // F11.1a — IVersionedRepository<FinancialAccount> (generic RowVersion helper).
     public Task<string?> GetVersionAsync(Guid id, CancellationToken ct = default) => RowVersion.ReadAsync<FinancialAccount>(_factory, id, ct);
 
