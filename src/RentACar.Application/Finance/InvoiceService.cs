@@ -32,6 +32,26 @@ public sealed class InvoiceService(
     public Task<IReadOnlyList<Invoice>> ListAsync(CancellationToken ct = default)
         => repository.ListAsync(ct);
 
+    /// <summary>
+    /// Invoices among <paramref name="invoiceIds"/> that the current user may see; one rule for the web and the external API.
+    /// A branch-restricted user sees the invoices of own branch's rentals; an invoice without a rental is firm-wide and hidden.
+    /// The other reads here do NOT check the scope (jobs and period invoicing use them), so endpoints must call this.
+    /// </summary>
+    public async Task<IReadOnlySet<Guid>> VisibleIdsAsync(IReadOnlyCollection<Guid> invoiceIds, CancellationToken ct = default)
+    {
+        var scope = BranchScope.EffectiveFilter(_currentUser);
+        if (scope.Unrestricted) return invoiceIds.ToHashSet();
+        return (await repository.ListBranchesAsync(invoiceIds, ct))
+            .Where(b => BranchScope.InScope(scope, b.SubeId, b.Office)).Select(b => b.InvoiceId).ToHashSet();
+    }
+
+    /// <summary>403 when the invoice is outside the caller's branch scope; call it BEFORE any state check.</summary>
+    public async Task RequireInScopeAsync(Guid invoiceId, CancellationToken ct = default)
+    {
+        if (!(await VisibleIdsAsync([invoiceId], ct)).Contains(invoiceId))
+            throw new NoPermissionException("Bu kayıt şube kapsamınız dışında.");
+    }
+
     /// <summary>FAZ-54 — süzgeçli fatura listesi (cari/araç künyesi çözümlenmiş). Salt okuma.</summary>
     public Task<IReadOnlyList<InvoiceRow>> SearchAsync(InvoiceFilter? filter = null, CancellationToken ct = default)
         => repository.SearchAsync(filter, ct);
@@ -294,9 +314,8 @@ public sealed class InvoiceService(
 
         // Kümülatif tahakkuk — B1 SAF matematiğiyle ORTAK (önizleme/manuel/job özdeş; uzatma-ortası
         // canlı Tutar + yenilenen plan günleriyle kalan-yöntemi kaymayı emer).
-        var gunler = periods
-            .Select(d => Math.Max(1, (d.DonemBit.UtcDateTime.Date - d.DonemBas.UtcDateTime.Date).Days)).ToList();
-        var accruals = RentACar.Application.InvoicePeriods.InvoicePeriodPlanService.ProRataAccrual(rental.Tutar, gunler);
+        var accruals = InvoicePeriods.InvoicePeriodPlanService.ProRataAccrual(
+            rental.Tutar, InvoicePeriods.InvoicePeriodPlanService.PeriodDays(periods));
         var cumulative = periods.Select((d, i) => (d.DonemSira, T: accruals[i]))
             .Where(x => x.DonemSira <= periodSequence).Sum(x => x.T);
 
@@ -337,7 +356,7 @@ public sealed class InvoiceService(
         invoice.Lines.Add(new InvoiceLine
         {
             InvoiceId = invoice.Id,
-            Aciklama = $"Kira {rental.SozlesmeNo} — Dönem {periodSequence} ({period.DonemBas:dd.MM.yyyy} – {period.DonemBit:dd.MM.yyyy})",
+            Aciklama = $"Kira {rental.SozlesmeNo} — Dönem {periodSequence} ({PeriodLock.LocalDay(period.DonemBas):dd.MM.yyyy} – {PeriodLock.LocalDay(period.DonemBit):dd.MM.yyyy})",
             Miktar = 1m, BirimNetFiyat = net, KdvOrani = rate,
             SatirNet = net, SatirKdv = vat, SatirToplam = net + vat
         });

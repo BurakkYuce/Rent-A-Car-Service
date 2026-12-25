@@ -6,7 +6,7 @@ using RentACar.Domain.Enums;
 
 namespace RentACar.Api.Endpoints;
 
-/// <summary>Araç JSON CRUD. Okuma: kimlik doğrulanmış; yazma: OperationsWrite (403). Tenant
+/// <summary>Araç JSON CRUD. Okuma: OperationsWrite ya da ViewReports (web ile aynı); yazma: OperationsWrite, silme: OperationsDelete (403). Tenant
 /// izolasyonu JWT → ApiIdentity → RLS ile otomatik.</summary>
 public static class VehiclesApi
 {
@@ -20,12 +20,13 @@ public static class VehiclesApi
         {
             var filter = new VehicleFilter { Query = q, Durum = durum, Grup = grup, Page = page, PageSize = pageSize };
             return Results.Ok(PagedResponse.From(await svc.SearchAsync(filter, ct), VehicleResponse.From));
-        });
+        }).RequireAnyPermission(Permission.OperationsWrite, Permission.ViewReports);
 
         grp.MapGet("/{id:guid}", async (Guid id, VehicleService svc, CancellationToken ct) =>
             await svc.GetAsync(id, ct) is { } v
                 ? Results.Ok(VehicleResponse.From(v))
-                : Results.Json(new ApiError("not_found", "Araç bulunamadı."), statusCode: StatusCodes.Status404NotFound));
+                : Results.Json(new ApiError("not_found", "Araç bulunamadı."), statusCode: StatusCodes.Status404NotFound))
+            .RequireAnyPermission(Permission.OperationsWrite, Permission.ViewReports);
 
         grp.MapPost("/", async (VehicleRequest req, VehicleService svc, CancellationToken ct) =>
         {
@@ -44,7 +45,7 @@ public static class VehiclesApi
             await svc.DeleteAsync(id, ct)
                 ? Results.NoContent()
                 : Results.Json(new ApiError("not_found", "Araç bulunamadı."), statusCode: StatusCodes.Status404NotFound))
-            .RequirePermission(Permission.OperationsWrite);
+            .RequirePermission(Permission.OperationsDelete);
 
         return app;
     }

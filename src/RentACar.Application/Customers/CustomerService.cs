@@ -63,7 +63,7 @@ public sealed class CustomerService(
     /// <summary>Liste ekranı: arama + sayfalama.</summary>
     public Task<PagedResult<Customer>> SearchAsync(CustomerFilter filter, CancellationToken ct = default)
     {
-        if (filter.Page < 1) filter.Page = 1;
+        filter.Page = Math.Clamp(filter.Page, 1, 1_000_000); // page × size stays within int
         if (filter.PageSize is < 1 or > 200) filter.PageSize = 20;
         PrepareNationalIdSearch(filter);
         return _repository.SearchAsync(filter, ct);
@@ -72,7 +72,7 @@ public sealed class CustomerService(
     /// <summary>CRM liste ekranı: arama/filtre + sayfalama + kira agregaları (adet/ciro/son kira).</summary>
     public Task<PagedResult<CustomerRow>> SearchRowsAsync(CustomerFilter filter, CancellationToken ct = default)
     {
-        if (filter.Page < 1) filter.Page = 1;
+        filter.Page = Math.Clamp(filter.Page, 1, 1_000_000); // page × size stays within int
         if (filter.PageSize is < 1 or > 200) filter.PageSize = 20;
         PrepareNationalIdSearch(filter);
         return _repository.SearchRowsAsync(filter, ct);

@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { provideApiClient } from '@core/api/api-client';
 import { contextOfSession } from '@core/form/money-attempts';
+import { FULL_PAGE_NAVIGATION } from '@core/form/unsaved-changes';
 import { ToastService } from '@core/feedback/toast-service';
 import { WarningBannerService } from '@core/feedback/warning-banner-service';
 import { provideTranslation } from '@core/i18n/translation';
@@ -29,6 +30,7 @@ const BEN: Ben = {
 describe('OturumServisi', () => {
   let http: HttpTestingController;
   let session: SessionService;
+  const navigate = vi.fn<(address: string) => void>();
   const root = document.documentElement;
 
   async function login(ben: Ben = BEN): Promise<void> {
@@ -51,12 +53,14 @@ describe('OturumServisi', () => {
     localStorage.clear();
     sessionStorage.clear();
     root.removeAttribute('style');
+    navigate.mockClear();
     TestBed.configureTestingModule({
       providers: [
         ...provideTranslation(),
         provideRouter([]),
         provideApiClient(sessionInterceptor),
         provideHttpClientTesting(),
+        { provide: FULL_PAGE_NAVIGATION, useValue: navigate },
       ],
     });
     await firstValueFrom(TestBed.inject(TranslocoService).load('tr'));
@@ -179,6 +183,112 @@ describe('OturumServisi', () => {
     http.expectOne('/api/ui/v1/oturum/cikis').error(new ProgressEvent('error'));
     await pickup;
     expect(session.loggedIn()).toBe(false);
+  });
+
+  describe('the shared cookie moved to another identity (sign-in from another window)', () => {
+    const HOME = '/app/panel?hata=oturum_degisti';
+    const OTHER_USER: Ben = {
+      ...BEN,
+      kullanici: { id: 'u-2', kullaniciAdi: 'mehmet', adSoyad: 'Mehmet Kaya' },
+    };
+    const OTHER_TENANT: Ben = { ...BEN, kiraci: { id: 't-2', kod: 'other', ad: 'Other Tenant' } };
+
+    /** Re-reads `ben`; the promise is not awaited on purpose (it never settles after an identity change). */
+    function refresh(ben: Ben | null): void {
+      void session.yukle();
+      const request = http.expectOne('/api/ui/v1/oturum/ben');
+      if (ben) request.flush(ben);
+      else
+        request.flush(
+          { status: 401, kod: 'oturum_yok' },
+          { status: 401, statusText: 'Unauthorized' },
+        );
+    }
+    const settle = () => new Promise((r) => setTimeout(r));
+
+    for (const [name, ben] of [
+      ['another user', OTHER_USER],
+      ['same user id, another tenant', OTHER_TENANT],
+    ] as const) {
+      it(`${name}: the new identity is not applied here; storage is cleared and the page fully reloads to Panel`, async () => {
+        await login();
+        localStorage.setItem('rc.sekmeler', '[{"rota":"/kiralar/:id","id":"5"}]');
+        localStorage.setItem(THEME_KEY, 'koyu');
+
+        refresh(ben);
+        await settle();
+
+        expect(navigate.mock.calls).toEqual([[HOME]]);
+        expect(session.ben()).toBeNull(); // old tabs must not refetch with the new user's permissions
+        expect(localStorage.getItem('rc.sekmeler')).toBeNull();
+        expect(localStorage.getItem(THEME_KEY)).toBe('koyu');
+
+        // Reloads again if "Back" revives this document from the bfcache with the old screen.
+        window.dispatchEvent(new Event('pageshow'));
+        expect(navigate.mock.calls).toEqual([[HOME], [HOME]]);
+      });
+    }
+
+    it('sign-out in the other window (401), then another user: reloads even though ben was empty in between', async () => {
+      await login();
+      refresh(null);
+      await settle();
+      expect(session.loggedIn()).toBe(false);
+      expect(navigate).not.toHaveBeenCalled();
+
+      refresh(OTHER_USER);
+      await settle();
+      expect(navigate.mock.calls).toEqual([[HOME]]);
+    });
+
+    it('sign-out in the other window, then the same user: nothing is reset', async () => {
+      await login();
+      localStorage.setItem('rc.sekmeler', '[]');
+      const cleaner = vi.fn();
+      session.registerCleanup(cleaner);
+      refresh(null);
+      await settle();
+      refresh(BEN);
+      await settle();
+
+      expect(session.ben()?.kullanici.id).toBe('u-1');
+      expect(navigate).not.toHaveBeenCalled();
+      expect(cleaner).not.toHaveBeenCalled();
+      expect(localStorage.getItem('rc.sekmeler')).toBe('[]');
+    });
+
+    it('ordinary refresh of the same user (even with new permissions/branch): no reload, no cleanup', async () => {
+      await login();
+      localStorage.setItem('rc.sekmeler', '[]');
+      const cleaner = vi.fn();
+      session.registerCleanup(cleaner);
+
+      refresh({
+        ...BEN,
+        izinler: ['OperationsWrite'],
+        subeKapsami: { tumSubeler: true, subeId: null, subeAd: null },
+      });
+      await settle();
+
+      expect(session.izinVar('ViewReports')).toBe(false); // the fresh ben was applied
+      expect(navigate).not.toHaveBeenCalled();
+      expect(cleaner).not.toHaveBeenCalled();
+      expect(localStorage.getItem('rc.sekmeler')).toBe('[]');
+    });
+
+    it('sign-out and sign-in as another user in this window: logout already cleaned up, no full reload', async () => {
+      await login();
+      vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const pickup = session.logout();
+      http
+        .expectOne('/api/ui/v1/oturum/cikis')
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await pickup;
+
+      await login(OTHER_USER);
+      expect(session.ben()?.kullanici.id).toBe('u-2');
+      expect(navigate).not.toHaveBeenCalled();
+    });
   });
 
   // Güvenlik kilidi: para denemeleri `contextOfSession` ile yazılır, bağlam `baglam` ile okunur. İkisi farklı biçim

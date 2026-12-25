@@ -125,6 +125,54 @@ public sealed class CalendarFeedTests(PostgresFixture fx)
     }
 
     [Fact]
+    public async Task Operator_feed_filters_by_branch_id_and_due_events_use_the_Istanbul_day()
+    {
+        var token = "tokFk-" + Guid.NewGuid().ToString("N");
+        string Plate(string p) => p + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        var (airport, renamed) = (Plate("34HV"), Plate("34YA"));
+        var day = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(20);
+
+        await using (var db = Owner())
+        {
+            var t = new Tenant { Code = "cf" + Guid.NewGuid().ToString("N")[..10], Name = "CF-FK" };
+            db.Tenants.Add(t);
+            await db.SaveChangesAsync();
+            await db.Database.OpenConnectionAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT set_config('app.tenant_id', {t.Id.ToString()}, false)");
+            var own = new Branch { TenantId = t.Id, Kod = "MRK", Ad = "Merkez" };
+            var other = new Branch { TenantId = t.Id, Kod = "ANK", Ad = "Ankara" };
+            db.Branches.AddRange(own, other);
+            await db.SaveChangesAsync();
+            db.Users.Add(new User { TenantId = t.Id, UserName = "op" + Guid.NewGuid().ToString("N")[..8], DisplayName = "Operator",
+                Rol = UserRole.Operator, AtanmisSube = "Merkez", AtanmisSubeId = own.Id, CalendarToken = token, PasswordHash = "x" });
+
+            // Differently named office of the same branch → visible; text says "Merkez" but the id is another branch → hidden.
+            var vA = new Vehicle { TenantId = t.Id, Plaka = airport, Sube = "Merkez", SubeId = own.Id };
+            var vR = new Vehicle { TenantId = t.Id, Plaka = renamed, Sube = "Merkez", SubeId = other.Id };
+            db.Vehicles.AddRange(vA, vR);
+            var customer = new Customer { TenantId = t.Id, Tip = CustomerType.Bireysel, Ad = "Feed" };
+            db.Customers.Add(customer);
+            Reservation Res(Vehicle v, string office, Guid branch) => new()
+            {
+                TenantId = t.Id, ReservationNo = Plate("RZ"), Durum = ReservationStatus.Rezerv, MusteriId = customer.Id, VehicleId = v.Id,
+                CikisOfisi = office, CikisSubeId = branch, BasTar = DateTimeOffset.UtcNow.AddDays(1), BitTar = DateTimeOffset.UtcNow.AddDays(2)
+            };
+            db.Reservations.AddRange(Res(vA, "Havalimanı", own.Id), Res(vR, "Merkez", other.Id));
+            // Ends at Istanbul midnight of the next day (21:00Z) → the calendar shows the next day.
+            foreach (var v in new[] { vA, vR })
+                db.InsurancePolicies.Add(new InsurancePolicy { TenantId = t.Id, VehicleId = v.Id, Tip = InsuranceType.Trafik,
+                    Baslangic = DateTimeOffset.UtcNow.AddDays(-300), Bitis = new DateTimeOffset(day.ToDateTime(new TimeOnly(21, 0)), TimeSpan.Zero) });
+            await db.SaveChangesAsync();
+        }
+
+        var ics = (await new CalendarFeedService(Cfg()).BuildAsync(token))!;
+        Assert.Contains($"Çıkış: {airport}", ics);
+        Assert.Contains($"Trafik bitiş: {airport}", ics);
+        Assert.DoesNotContain(renamed, ics);
+        Assert.Contains($"DTSTART;VALUE=DATE:{day.AddDays(1):yyyyMMdd}", ics);
+    }
+
+    [Fact]
     public async Task TokenService_app_conn_ile_yazar_owner_gerekmez() // denetim O3
     {
         Guid userId;

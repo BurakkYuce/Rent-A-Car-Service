@@ -80,12 +80,10 @@ public static partial class InvoiceUiApi
     /// <summary>İade faturası (E17, yapısal): kapsam → servis (tek iade ön-kontrol + kısmi unique, dönem kilidi,
     /// ters defter kümesi). Başlık kullanılmaz; ikinci iade 400 "zaten iade edilmiş".</summary>
     private static async Task<Results<Ok<DocumentResult>, ProblemHttpResult>> CreateRefund(
-        Guid id, InvoiceService invoices, ICurrentUser user, IDbContextFactory<AppDbContext> dbf, CancellationToken ct)
+        Guid id, InvoiceService invoices, CancellationToken ct)
     {
-        var inv = await invoices.GetAsync(id, ct);
-        if (inv is null) return F5Shared.NotFound("Fatura bulunamadı.");
-        await using (var db = await dbf.CreateDbContextAsync(ct))
-            RequireInScope(user, (await InvoiceBranchesAsync(db, [inv], ct))[inv.Id]);
+        if (await invoices.GetAsync(id, ct) is null) return F5Shared.NotFound("Fatura bulunamadı.");
+        await invoices.RequireInScopeAsync(id, ct);
         var refundId = await invoices.CreateRefundAsync(id, ct: ct);
         return TypedResults.Ok(await ResultAsync(invoices, refundId, ct));
     }

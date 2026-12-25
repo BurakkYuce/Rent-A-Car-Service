@@ -1,14 +1,18 @@
 using Microsoft.Extensions.DependencyInjection;
+using RentACar.Application.Pricing;
 using RentACar.Application.RateMatrices;
+using RentACar.Application.Reporting;
+using RentACar.Application.VehicleGroups;
+using RentACar.Domain.Entities;
 using RentACar.Domain.Enums;
 using RentACar.IntegrationTests.Infrastructure;
 
 namespace RentACar.IntegrationTests;
 
 /// <summary>
-/// Tarife matrisi ÇÖZÜMLEME (para-etkili fiyat okuma). BAĞIMSIZ ORACLE: elle kurulmuş senaryolar —
-/// WEB/Merkez/EKO Gün3=90 → 3 gün toplam 270; spesifik joker'i yener; kademe-clamp (10 gün→Gün7);
-/// yalnız Onaylı; tarih penceresi; en-dar-pencere kırıcısı; cross-tenant izole.
+/// Rate matrix resolution (a price read that affects money). INDEPENDENT ORACLE: hand-built scenarios. WEB/Merkez/EKO
+/// Gun3=90 → 3 days total 270; specific beats wildcard; tier (10 days, no weekly → Gun7; same rule as the engine);
+/// approved only; date window; narrowest-window tie-break; cross-tenant isolation.
 /// </summary>
 [Collection("postgres")]
 public sealed class RateMatrisCozumlemeTests(PostgresFixture fx)
@@ -66,8 +70,66 @@ public sealed class RateMatrisCozumlemeTests(PostgresFixture fx)
 
         Assert.Equal(100m, (await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 1)))!.GunlukFiyat);  // 1→Gün1
         Assert.Equal(70m, (await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 10)))!.GunlukFiyat);  // 10→Gün7
-        Assert.Null(await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 3)));                        // Gün3 null → yok
+        Assert.Equal(100m, (await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 3)))!.GunlukFiyat);  // Gun3 empty → nearest lower tier (Gun1), like the engine
         Assert.Null(await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 0)));                        // 0 gün → null
+    }
+
+    /// <summary>The on-screen query must show the daily rate that will be written to the rental. Expected values come by hand from the tariff.</summary>
+    [Theory]
+    [InlineData(1, 100)]
+    [InlineData(3, 100)]   // Gun3 empty → Gun1
+    [InlineData(7, 70)]
+    [InlineData(8, 60)]    // 8-29 days → weekly
+    [InlineData(29, 60)]
+    [InlineData(30, 50)]   // 30+ days → monthly
+    [InlineData(45, 50)]
+    public async Task Query_and_quote_engine_give_the_same_daily_rate(int days, int expected)
+    {
+        using var host = new TestHost(fx.AppConnectionString);
+        using var scope = host.ScopeFor(Guid.NewGuid());
+        var sp = scope.ServiceProvider;
+        await sp.GetRequiredService<VehicleGroupService>().CreateAsync(new VehicleGroupInput { Kod = "EKO", Ad = "Ekonomik" });
+        var input = T("EKO-STD", group: "EKO", g1: 100, g7: 70);
+        input.GunHaftalik = 60;
+        input.GunAylik = 50;
+        await sp.GetRequiredService<RateMatrixService>().CreateAsync(input);
+
+        var query = await sp.GetRequiredService<RateMatrixService>().ResolveAsync(new RateMatrisSorgu(null, null, "EKO", D, days));
+        var quote = await sp.GetRequiredService<RentalQuoteEngine>().QuoteAsync(
+            new QuoteRequest { AracGrupKod = "EKO", BasTar = D, BitTar = D.AddDays(days) });
+
+        Assert.Equal(expected, query!.GunlukFiyat);
+        Assert.Equal((decimal)expected * days, query.ToplamFiyat);
+        Assert.Equal(expected, quote.GunlukUcret);
+    }
+
+    [Fact]
+    public async Task Query_also_drops_rows_whose_maximum_duration_is_exceeded()
+    {
+        using var host = new TestHost(fx.AppConnectionString);
+        using var scope = host.ScopeFor(Guid.NewGuid());
+        var svc = scope.ServiceProvider.GetRequiredService<RateMatrixService>();
+        var limited = T("SHORT", "WEB", g1: 40, g7: 40);
+        limited.KiraSuresi = 5;
+        await svc.CreateAsync(limited);
+        await svc.CreateAsync(T("GENEL", null, g1: 90, g7: 90));
+
+        Assert.Equal("SHORT", (await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 5)))!.Kod);   // limit is inclusive
+        Assert.Equal("GENEL", (await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 6)))!.Kod);
+    }
+
+    [Fact]
+    public void Potential_revenue_rate_is_unaffected_by_the_query_change()
+    {
+        RateMatrix Row(string code, decimal? g1, decimal? g7, int? maxDays = null) => new()
+        {
+            Kod = code, Ad = code, AracGrupKod = "EKO", Aktif = true, OnayDurumu = TariffApprovalStatus.Onayli,
+            Gun1 = g1, Gun7 = g7, KiraSuresi = maxDays
+        };
+
+        // A row with a maximum duration still counts; a row without Gun7 does not (the report shows "Hesaplanmadı").
+        Assert.Equal(70m, PotentialRevenueCalculation.DailyTariff([Row("A", 100, 70, maxDays: 5)], "EKO", null, D));
+        Assert.Null(PotentialRevenueCalculation.DailyTariff([Row("B", 100, null)], "EKO", null, D));
     }
 
     [Fact]
@@ -85,18 +147,27 @@ public sealed class RateMatrisCozumlemeTests(PostgresFixture fx)
         Assert.Null(await svc.ResolveAsync(new RateMatrisSorgu("ACENTA", null, null, new(2026, 10, 1, 0, 0, 0, TimeSpan.Zero), 3))); // dışında
     }
 
-    [Fact]
-    public async Task En_dar_pencere_kirici()
+    /// <summary>Two rows for the same scope: the quote engine takes the lower Kod, whatever the validity window or creation
+    /// order, and the price query must show the same row (it used to show 1,500 while the engine wrote 1,000).</summary>
+    [Theory]
+    [InlineData("A-GENERAL", "B-SUMMER", 1000)]
+    [InlineData("B-GENERAL", "A-SUMMER", 1500)]
+    public async Task Query_and_quote_engine_pick_the_same_row_when_two_match(string generalCode, string summerCode, int expected)
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());
-        var svc = scope.ServiceProvider.GetRequiredService<RateMatrixService>();
-        await svc.CreateAsync(T("ACIK", "WEB", g3: 95));                                        // açık pencere
-        await svc.CreateAsync(T("DAR", "WEB", g3: 88, start: D.AddDays(-5), bit: D.AddDays(5)));  // dar, tarihi kapsar
+        var sp = scope.ServiceProvider;
+        await sp.GetRequiredService<VehicleGroupService>().CreateAsync(new VehicleGroupInput { Kod = "EKO", Ad = "Ekonomik" });
+        var svc = sp.GetRequiredService<RateMatrixService>();
+        await svc.CreateAsync(T(generalCode, group: "EKO", g1: 1000));
+        await svc.CreateAsync(T(summerCode, group: "EKO", g1: 1500, start: D.AddDays(-30), bit: D.AddDays(30)));
 
-        var s = await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 3));
-        Assert.Equal("DAR", s!.Kod);          // aynı spesifiklik → en dar pencere kazandı
-        Assert.Equal(88m, s.GunlukFiyat);
+        var query = await svc.ResolveAsync(new RateMatrisSorgu(null, null, "EKO", D, 3));
+        var quote = await sp.GetRequiredService<RentalQuoteEngine>().QuoteAsync(
+            new QuoteRequest { AracGrupKod = "EKO", BasTar = D, BitTar = D.AddDays(3) });
+
+        Assert.Equal(expected, query!.GunlukFiyat);
+        Assert.Equal(expected, quote.GunlukUcret);
     }
 
     [Fact]

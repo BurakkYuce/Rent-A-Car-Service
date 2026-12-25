@@ -26,15 +26,16 @@ public sealed class NoopEmailSender : IEmailSender
 
 public sealed class StubWhatsAppService : IWhatsAppService
 {
+    // Never report fake success: with true, the daily summary was recorded as sent without being sent.
     public Task<bool> SendTemplateAsync(
         string phone, string templateName, IReadOnlyDictionary<string, string> parameters, CancellationToken ct = default)
-        => Task.FromResult(true);
+        => Task.FromResult(false);
 }
 
 public sealed class StubGoogleCalendarService : IGoogleCalendarService
 {
     public Task<string?> CreateEventAsync(CalendarEvent ev, CancellationToken ct = default)
-        => Task.FromResult<string?>("stub-event-" + Guid.NewGuid().ToString("N"));
+        => Task.FromResult<string?>(null);
 }
 
 public sealed class StubEInvoiceService : IEInvoiceService

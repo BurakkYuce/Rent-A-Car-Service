@@ -31,7 +31,7 @@ kalıcı kararlar için `docs/KARARLAR.md`, son durum için `docs/roadmap/DEVIR.
 | Defter (çift taraflı), dengeli küme | `Infrastructure/Persistence/Repositories/LedgerPoster.cs`, `LedgerSet.cs`, `Domain/Entities/AccountLedgerEntry.cs` |
 | Fatura, iade, KDV | `Application/Finance/InvoiceService.cs`, `VatMath.cs`, `Infrastructure/.../InvoiceRepository.cs` |
 | e-Fatura / e-Arşiv (kuyruk, UBL, durum) | `Application/EInvoicing/`, `Infrastructure/Persistence/EDocumentDispatcher.cs`, `EDocumentQueue.cs`; açık işler PR #394 yorumu |
-| Kasa/banka, tahsilat, virman | `Application/Finance/CashService.cs`, `DepositService.cs` |
+| Kasa/banka, tahsilat, virman | `Application/Finance/CashService.cs`, `DepositService.cs`; uç kuralları (iki API ortak) `CashEntryRules.cs`, `MoneyInputRules.cs` |
 | Belge numarası, boşluksuz sıra | `Infrastructure/Persistence/DocumentNoGenerator.cs`, `SequenceAllocator.cs`, `Domain/Common/DocumentNo*.cs` |
 | Kira hesabı, dönüş, uzatma | `Application/Bookings/RentalService.cs`, `RentalCalculationService.cs`, `ReturnMath.cs`, `BookingMath.cs` |
 | Rezervasyon, teklif, takvim | `Application/Bookings/ReservationService.cs`, `QuotationService.cs`, `CalendarService.cs` |

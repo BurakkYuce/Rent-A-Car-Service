@@ -24,7 +24,7 @@ namespace RentACar.Web.Common;
 public static class IdempotencyHeader
 {
     /// <summary>Başlık adı (IETF draft-ietf-httpapi-idempotency-key-header).</summary>
-    public const string Name = "Idempotency-Key";
+    public const string Name = OperationKeyDeriver.HeaderName;
 
     /// <summary>Öncelik kuralıyla seçilmiş anahtar (deterministik ▸ başlıktan türetilen ▸ null).</summary>
     public static Guid? Key(HttpContext ctx, Guid? deterministic = null)
@@ -37,8 +37,7 @@ public static class IdempotencyHeader
     /// <c>/api/ui</c> para uçları bunu kullanır.
     /// </summary>
     public static Guid RequiredKey(HttpContext ctx, Guid? deterministic = null)
-        => Key(ctx, deterministic)
-           ?? throw new ValidationException("Idempotency-Key başlığı zorunlu (para işlemi çift gönderim koruması).", Name);
+        => OperationKeyDeriver.Require(Key(ctx, deterministic));
 
     /// <summary>
     /// Yalnız başlıktan türetilen anahtar; başlık yoksa <c>null</c>. Kimliksiz istekte başlık varsa
@@ -46,22 +45,8 @@ public static class IdempotencyHeader
     /// istekte türetmek tüm anonimleri tek ad alanında toplardı).
     /// </summary>
     public static Guid? DeriveFromHeader(HttpContext ctx)
-    {
-        if (!ctx.Request.Headers.TryGetValue(Name, out var values)) return null;
-        if (values.Count != 1)
-            throw new ValidationException("Idempotency-Key başlığı tek değer olmalı.", Name);
-        var value = values[0];
-        if (!OperationKeyDeriver.IsValid(value))
-            throw new ValidationException(
-                $"Idempotency-Key geçersiz: {OperationKeyDeriver.MinLength}-{OperationKeyDeriver.MaxLength} " +
-                "karakter, yalnız görünür ASCII olmalı.", Name);
-
-        var tenant = ClaimGuid(ctx, IdentityClaims.TenantId);
-        var user = ClaimGuid(ctx, IdentityClaims.UserId);
-        if (tenant is null || user is null)
-            throw new InvalidOperationException("Idempotency-Key kimliksiz istekte türetilemez (tenant/kullanıcı claim'i yok).");
-        return OperationKeyDeriver.Derive(tenant.Value, user.Value, value!);
-    }
+        => OperationKeyDeriver.DeriveFromHeader(
+            ctx.Request.Headers[Name], ClaimGuid(ctx, IdentityClaims.TenantId), ClaimGuid(ctx, IdentityClaims.UserId));
 
     private static Guid? ClaimGuid(HttpContext ctx, string tip)
         => Guid.TryParse(ctx.User.FindFirst(tip)?.Value, out var g) && g != Guid.Empty ? g : null;

@@ -35,14 +35,12 @@ public static class PotentialRevenueCalculation
     {
         if (rows.Count == 0 || string.IsNullOrWhiteSpace(groupCode)) return null;
 
-        // Gün-7 kademesiyle sorulur: uzun-dönem kademesi tanımsız tarifelerde motorun düştüğü kademe budur.
-        var result = RateMatrixResolution.Resolve(rows,
+        // Only rows with Gun7 qualify: it is the tier the engine falls back to when no long-term tier is defined.
+        // KiraSuresi (maximum duration) is deliberately ignored: potential revenue is a list price, not a rental.
+        var winner = RateMatrixResolution.Select(rows.Where(r => r.Gun7 is not null),
             new RateMatrisSorgu(Kanal: null, Sube: branch, AracGrupKod: groupCode, Tarih: date, GunSayisi: 7));
-        if (result is null) return null;
-
-        var winner = rows.FirstOrDefault(r => r.Id == result.Id);
         // Uzun-dönem kademesi tanımlıysa o kazanır (motor 30+ günde AYNI önceliği uygular).
-        var daily = (winner?.GunAylik ?? winner?.GunHaftalik) ?? result.GunlukFiyat;
+        var daily = winner?.GunAylik ?? winner?.GunHaftalik ?? winner?.Gun7;
         return daily > 0m ? daily : null;
     }
 

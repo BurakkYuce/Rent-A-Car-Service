@@ -74,7 +74,7 @@ public sealed class VehicleSaleRepository(IDbContextFactory<AppDbContext> factor
             await using var db = await _factory.CreateDbContextAsync(ct);
             await using var tx = await db.Database.BeginTransactionAsync(ct);
 
-            // Araç satırı ÖNCE kilitlenir: aynı araca eşzamanlı kira açma bu satışı, satış da o kirayı görür.
+            // Lock the vehicle row FIRST: a concurrent rental creation sees this sale and the sale sees that rental.
             await VehicleCommitmentQueries.LockVehicleAsync(db, sale.VehicleId, ct);
             sale.No = await DocumentNoGenerator.GenerateAsync(db, db.TenantId, DocumentNoType.AracSatis, ct);
             foreach (var entry in entries)

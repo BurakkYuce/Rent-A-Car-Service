@@ -49,7 +49,7 @@ public static partial class ReportApi
         var vat = f.KdvDahil == true ? VatStatus.KdvDahil : VatStatus.Kdvsiz;
         var d = await reports.GetProfitabilityAsync(p.FromUtc, p.ToUtc, F(f.Sube), F(f.Grup), F(f.Plaka), F(f.Kaynak),
             F(f.Sipp), vat, ct);
-        var mask = await CustomerMask.LoadAsync(dbf, null, ct);
+        var mask = await dbf.LoadCustomerMaskAsync(null, ct);
         var rows = d.Satirlar.Select(r => r.CariAd is null ? r : r with { CariAd = mask.Name(r.CariAd) }).ToList();
         var summary = new ProfitabilitySummary(d.ToplamGelir, d.ToplamGider, d.ToplamNetKar, vat == VatStatus.KdvDahil,
             d.ToplamPotansiyelGelir, d.ToplamReferansMaliyet, d.ToplamHesaplananKdv);
@@ -122,7 +122,7 @@ public static partial class ReportApi
             Bas = p.FromUtc, Bit = p.ToUtc, Ara = F(ara), PersonelId = personelId, Ofis = F(ofis),
             RezKaynagi = F(kaynak), SistemKalemleriniGizle = sistemGizle == true,
         }, ct);
-        var mask = await CustomerMask.LoadAsync(dbf, null, ct);
+        var mask = await dbf.LoadCustomerMaskAsync(null, ct);
         var rows = rowList.Select(r => r with { MusteriAd = mask.Name(r.MusteriAd) }).ToList();
         var summary = new AddOnDetailSummary(rows.Count, rows.Sum(r => r.Net), rows.Sum(r => r.Kdv), rows.Sum(r => r.Brut));
         return TypedResults.Ok(new ReportResult<AddOnDetailSummary, EkHizmetDetayRow>(p.ToDto(), summary,

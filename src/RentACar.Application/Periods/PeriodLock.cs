@@ -31,6 +31,17 @@ public static class PeriodLock
     public static DateOnly LocalDay(DateTimeOffset instant)
         => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, Zone).DateTime);
 
+    /// <summary>Adds calendar months in Istanbul time. Adding them to the UTC instant turns "1 March + 1 month" into 29 March,
+    /// because 1 March 00:00 is still 28 February in UTC.</summary>
+    public static DateTimeOffset AddLocalMonths(DateTimeOffset instant, int months)
+    {
+        var local = TimeZoneInfo.ConvertTime(instant, Zone).DateTime.AddMonths(months);
+        return new DateTimeOffset(local, Zone.GetUtcOffset(local)).ToUniversalTime();
+    }
+
+    /// <summary>Whole Istanbul calendar days from <paramref name="from"/> to <paramref name="to"/> (same day = 0).</summary>
+    public static int DaysBetween(DateTimeOffset from, DateTimeOffset to) => LocalDay(to).DayNumber - LocalDay(from).DayNumber;
+
     /// <summary>Kapanış gününün SON anı (İstanbul gün sonu − 1 tick), UTC — kapanış fişi bu ana kadarki bakiyeyi kapatır.</summary>
     public static DateTimeOffset DayEndUtc(DateOnly day)
     {

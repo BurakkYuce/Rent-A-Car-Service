@@ -3267,6 +3267,22 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ConvertReservationRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -36905,6 +36921,15 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "ConvertReservationRequest": {
+        "type": "object",
+        "properties": {
+          "riskOnay": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

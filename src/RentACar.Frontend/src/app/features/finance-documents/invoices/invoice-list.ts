@@ -21,6 +21,7 @@ import { type UnsavedChangesOwner, pageLeaveGuard } from '@core/form/unsaved-cha
 import { ConfirmService } from '@core/feedback/confirm-service';
 import { ToastService } from '@core/feedback/toast-service';
 import { translationFunction } from '@core/i18n/translation';
+import { DUGME_IZINLERI } from '@core/session/button-permissions';
 import { genelGosterilir } from '@core/session/session-interceptor';
 import { SessionService } from '@core/session/session-service';
 import { FetchPolicy } from '@core/data/fetch-policy';
@@ -166,10 +167,18 @@ export class InvoiceList implements UnsavedChangesOwner {
     bit: new FormControl<string | null>(null),
   });
 
-  protected readonly export = computed<DisaAktarma>(() => ({
-    yol: '/listeler/export/faturalar',
-    bicimler: ['excel', 'csv', 'pdf'],
-  }));
+  protected readonly canOpenPdf = computed(() =>
+    this.session.hasPermissions(DUGME_IZINLERI.faturaPdf.izinler),
+  );
+
+  protected readonly export = computed<DisaAktarma | null>(() =>
+    this.session.hasPermissions(DUGME_IZINLERI.kiraDisaAktar.izinler)
+      ? {
+          yol: '/listeler/export/faturalar',
+          bicimler: ['excel', 'csv', 'pdf'],
+        }
+      : null,
+  );
 
   // ---- toplu faturalama (yapısal: her kira tekil kesim yolundan; ikinci gönderim yeni belge üretmez)
   protected readonly batchOpen = signal(false);

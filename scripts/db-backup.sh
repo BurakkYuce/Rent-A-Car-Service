@@ -6,8 +6,8 @@
 #
 # Kullanım (cron/systemd-timer, günlük):
 #   sudo -u postgres env RACAR_BACKUP_DIR=/var/backups/racar ./db-backup.sh
-# Bağlantı: yerel soket + postgres (peer) — parola gerekmez. racar_owner ile yedek ALINAMAZ: tablolarda
-# FORCE ROW LEVEL SECURITY var, pg_dump "query would be affected by row-level security policy" ile durur.
+# Connection: local socket + postgres (peer), no password. racar_owner cannot take the backup: the tables use
+# FORCE ROW LEVEL SECURITY and pg_dump stops with "query would be affected by row-level security policy".
 set -euo pipefail
 
 DB="${RACAR_DB:-racar}"
@@ -23,7 +23,7 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 FILE="$DIR/racar-$STAMP.dump"
 
 echo "[yedek] $DB → $FILE"
-# Önce .yarim adına: yarıda kalan döküm "en son yedek" gibi görünmesin (dogrula.sh ve tatbikat *.dump arar).
+# Write to .yarim first: an interrupted dump must not look like the latest backup (dogrula.sh and the drill look for *.dump).
 trap 'rm -f "$FILE.yarim"' EXIT
 pg_dump -h "$PG_HOST" -p "$PG_PORT" -U "$PG_USER" -Fc --no-password -f "$FILE.yarim" "$DB"
 

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using RentACar.Application.Customers;
 using RentACar.Application.Finance;
 using RentACar.Application.IncomingEInvoices;
 using RentACar.Application.Reporting;
@@ -151,7 +152,8 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
         return await db.Customers.AsNoTracking()
             .Select(c => new CariKartDto(
                 c.Id, c.CepTel, c.Email, c.BankaAdi, c.Doviz,
-                c.OzelCariTip, c.Sinif, c.Tip == CustomerType.Kurumsal, c.Pasif, c.VergiNo))
+                c.OzelCariTip, c.Sinif, c.Tip == CustomerType.Kurumsal, c.Pasif, c.VergiNo,
+                c.AnonimAd, c.AnonimTelefon, c.AnonimMail))
             .ToListAsync(ct);
     }
 
@@ -240,13 +242,16 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
             if (!string.IsNullOrWhiteSpace(filter.Ara))
             {
                 var a = filter.Ara.Trim();
+                // KVKK: an anonymized customer is found only by the visible label, never by the real name.
+                var label = CustomerAnonymity.NameLabel.Contains(a, StringComparison.OrdinalIgnoreCase);
                 // Plaka DB'de normalize ("34AA01"); kullanıcı boşluklu yazabilir → iki biçim de denenir.
                 var searchPlate = a.ToUpperInvariant().Replace(" ", string.Empty);
                 q = q.Where(x => EF.Functions.ILike(x.r.SozlesmeNo, $"%{a}%")
                               || (x.v != null && EF.Functions.ILike(x.v.Plaka, $"%{searchPlate}%"))
-                              || (x.c != null && x.c.Unvan != null && EF.Functions.ILike(x.c.Unvan, $"%{a}%"))
-                              || (x.c != null && x.c.Ad != null && EF.Functions.ILike(x.c.Ad, $"%{a}%"))
-                              || (x.c != null && x.c.Soyad != null && EF.Functions.ILike(x.c.Soyad, $"%{a}%")));
+                              || (x.c != null && (x.c.AnonimAd ? label
+                                  : (x.c.Unvan != null && EF.Functions.ILike(x.c.Unvan, $"%{a}%"))
+                                    || (x.c.Ad != null && EF.Functions.ILike(x.c.Ad, $"%{a}%"))
+                                    || (x.c.Soyad != null && EF.Functions.ILike(x.c.Soyad, $"%{a}%")))));
             }
         }
 
@@ -369,13 +374,16 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
             if (!string.IsNullOrWhiteSpace(filter.Ara))
             {
                 var a2 = filter.Ara.Trim();
+                // KVKK: an anonymized customer is found only by the visible label, never by the real name.
+                var label = CustomerAnonymity.NameLabel.Contains(a2, StringComparison.OrdinalIgnoreCase);
                 var searchPlate = a2.ToUpperInvariant().Replace(" ", string.Empty);
                 q = q.Where(x => EF.Functions.ILike(x.a.Ad, $"%{a2}%")
                               || EF.Functions.ILike(x.r.SozlesmeNo, $"%{a2}%")
                               || (x.v != null && EF.Functions.ILike(x.v.Plaka, $"%{searchPlate}%"))
-                              || (x.c != null && x.c.Unvan != null && EF.Functions.ILike(x.c.Unvan, $"%{a2}%"))
-                              || (x.c != null && x.c.Ad != null && EF.Functions.ILike(x.c.Ad, $"%{a2}%"))
-                              || (x.c != null && x.c.Soyad != null && EF.Functions.ILike(x.c.Soyad, $"%{a2}%")));
+                              || (x.c != null && (x.c.AnonimAd ? label
+                                  : (x.c.Unvan != null && EF.Functions.ILike(x.c.Unvan, $"%{a2}%"))
+                                    || (x.c.Ad != null && EF.Functions.ILike(x.c.Ad, $"%{a2}%"))
+                                    || (x.c.Soyad != null && EF.Functions.ILike(x.c.Soyad, $"%{a2}%")))));
             }
         }
 
@@ -682,7 +690,7 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
         // İade faturası net toplamı DÜŞÜRÜR (mutabakat: fatura vs tahsilat doğru netleşsin).
         decimal invoiceTotal = invoices.Sum(f => f.GenelToplam * f.Kur * (f.IadeMi ? -1m : 1m));
 
-        // Tahsilat: ters kayıt ve ters alınmış orijinal hariç; base = Amount × Rate.
+        // Collections without reversals and reversed originals; base = Amount × Rate.
         var tq = SharedQueries.ValidCollections(db);
         if (from is { } tf) tq = tq.Where(c => c.Tarih >= tf);
         if (to is { } tt) tq = tq.Where(c => c.Tarih <= tt);
@@ -931,11 +939,28 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
         var custIds = rentals.Select(r => r.MusteriId).Distinct().ToList();
         var vehIds = rentals.Select(r => r.VehicleId).Distinct().ToList();
         // PII çözülmez: DisplayName girdileri düz-metin kolonlardan gelir (şifreli alanlara dokunulmaz).
-        var custName = (await db.Customers.AsNoTracking().Where(c => custIds.Contains(c.Id)).ToListAsync(ct))
-            .ToDictionary(c => c.Id, c => c.DisplayName);
+        var customers = (await db.Customers.AsNoTracking().Where(c => custIds.Contains(c.Id)).ToListAsync(ct))
+            .ToDictionary(c => c.Id);
         var plate = (await db.Vehicles.AsNoTracking().Where(v => vehIds.Contains(v.Id))
             .Select(v => new { v.Id, v.Plaka }).ToListAsync(ct))
             .ToDictionary(v => v.Id, v => v.Plaka);
+
+        if (!string.IsNullOrWhiteSpace(f.Q))
+        {
+            // Serbest metin bellek-içi (kira listesindeki desen) — cari adı düz-metin kolonlardan
+            // türetildiği için SQL'e itilmez. Plaka DB'de BOŞLUKSUZ saklanır: "34 AA 11" yazan da
+            // bulsun diye terim ayrıca harf/rakama indirgenip denenir (yalnız GENİŞLETİR).
+            // KVKK: an anonymized customer is found only by the visible label, never by the real name.
+            var t = f.Q.Trim();
+            var plateTerm = new string(t.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
+            rentals = rentals.Where(r =>
+                (customers.TryGetValue(r.MusteriId, out var c)
+                    && CustomerAnonymity.Name(c.DisplayName, c.AnonimAd).Contains(t, StringComparison.OrdinalIgnoreCase))
+                || r.SozlesmeNo.Contains(t, StringComparison.OrdinalIgnoreCase)
+                || (plate.TryGetValue(r.VehicleId, out var p)
+                    && (p.Contains(t, StringComparison.OrdinalIgnoreCase)
+                        || (plateTerm.Length > 0 && p.Contains(plateTerm, StringComparison.OrdinalIgnoreCase))))).ToList();
+        }
 
         var rows = rentals.Select(r =>
         {
@@ -943,25 +968,12 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
             return new KiraFaturaDurumRow(
                 r.Id, r.SozlesmeNo,
                 plate.GetValueOrDefault(r.VehicleId) ?? "(bilinmeyen araç)",
-                custName.GetValueOrDefault(r.MusteriId) ?? "(bilinmeyen cari)",
+                customers.GetValueOrDefault(r.MusteriId)?.DisplayName ?? "(bilinmeyen cari)",
                 r.BasTar, r.BitTar, r.Durum.ToString(),
                 a > 0, a, amount.GetValueOrDefault(r.Id), r.CikisOfisi);
         });
 
         if (f.Faturalanan is { } fd) rows = rows.Where(r => r.Faturalanan == fd);
-        if (!string.IsNullOrWhiteSpace(f.Q))
-        {
-            // Serbest metin bellek-içi (kira listesindeki desen) — cari adı düz-metin kolonlardan
-            // türetildiği için SQL'e itilmez. Plaka DB'de BOŞLUKSUZ saklanır: "34 AA 11" yazan da
-            // bulsun diye terim ayrıca harf/rakama indirgenip denenir (yalnız GENİŞLETİR).
-            var t = f.Q.Trim();
-            var plateTerm = new string(t.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
-            rows = rows.Where(r =>
-                r.Cari.Contains(t, StringComparison.OrdinalIgnoreCase)
-                || r.SozlesmeNo.Contains(t, StringComparison.OrdinalIgnoreCase)
-                || r.Plaka.Contains(t, StringComparison.OrdinalIgnoreCase)
-                || (plateTerm.Length > 0 && r.Plaka.Contains(plateTerm, StringComparison.OrdinalIgnoreCase)));
-        }
 
         // Faturalanmamışlar önce (raporun amacı onlar), sonra en yeni kira.
         return rows
@@ -1934,7 +1946,7 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
         };
         var expenses = expenseRaw
             .Select(e => new AracLedgerGiderRow(
-                e.EntryDateUtc.UtcDateTime.Year, ExpenseCategoryOf(e.SourceType, e.SourceId), e.A * e.R))
+                TenantDay.Day(e.EntryDateUtc).Year, ExpenseCategoryOf(e.SourceType, e.SourceId), e.A * e.R))
             .ToList();
 
         // ---- GELİR (defterden): GetKarlilikRowsAsync atıf kurallarının araç-scope'lu birebir kopyası
@@ -2006,7 +2018,7 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
             .Select(e => new { e, K = RevenueSource(e.SourceType, e.SourceId) })
             .Where(x => x.K != null)
             .Select(x => new AracLedgerGelirRow(
-                x.e.EntryDateUtc.UtcDateTime.Year, x.K!,
+                TenantDay.Day(x.e.EntryDateUtc).Year, x.K!,
                 (x.e.Direction == LedgerDirection.Credit ? 1m : -1m) * x.e.A * x.e.R))
             .ToList();
         // Ömür-boyu (pencereden bağımsız) toplamlar — KPI/amortisman paydaları bunlardan.
@@ -2031,14 +2043,14 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
         foreach (var p in policies)
             events.Add(new AracOlayRow(p.Baslangic,
                 p.Tip == InsuranceType.Kasko ? "Kasko" : "Trafik Sigortası",
-                $"Poliçe {p.PoliceNo ?? "-"} ({p.Firma ?? "-"}) — bitiş {p.Bitis:dd.MM.yyyy}" + (p.Odendi ? "" : " — ÖDENMEDİ"),
+                $"Poliçe {p.PoliceNo ?? "-"} ({p.Firma ?? "-"}) — bitiş {TenantDay.Day(p.Bitis):dd.MM.yyyy}" + (p.Odendi ? "" : " — ÖDENMEDİ"),
                 p.Prim + p.ZeyilPrim, p.Odendi));
         foreach (var m in mtvs)
             events.Add(new AracOlayRow(m.Vade, "MTV",
                 $"Dönem {m.Donem}" + (m.Odendi ? "" : " — ÖDENMEDİ"), m.Tutar, m.Odendi));
         foreach (var i in inspections)
             events.Add(new AracOlayRow(i.MuayeneTarihi, "Muayene",
-                $"Geçerlilik {i.Bitis:dd.MM.yyyy}" + (i.Odendi ? "" : " — ÖDENMEDİ"), i.Ucret + i.Ceza, i.Odendi));
+                $"Geçerlilik {TenantDay.Day(i.Bitis):dd.MM.yyyy}" + (i.Odendi ? "" : " — ÖDENMEDİ"), i.Ucret + i.Ceza, i.Odendi));
         foreach (var s in serviceRecords)
             events.Add(new AracOlayRow(s.GirisTarihi, $"Servis ({s.Tip})",
                 $"{s.No} — km {s.GirisKm}→{(s.CikisKm?.ToString() ?? "-")} ({s.Durum})"
@@ -2060,7 +2072,7 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
                 s.Durum == SaleStatus.Tamamlandi));
         foreach (var r in rentals)
             events.Add(new AracOlayRow(r.BasTar, "Kira",
-                $"{r.SozlesmeNo} — {r.BasTar:dd.MM.yyyy} → {(r.GercekDonusTar ?? r.BitTar):dd.MM.yyyy} ({r.Durum})"
+                $"{r.SozlesmeNo} — {TenantDay.Day(r.BasTar):dd.MM.yyyy} → {TenantDay.Day(r.GercekDonusTar ?? r.BitTar):dd.MM.yyyy} ({r.Durum})"
                 + (invoicedRentals.Contains(r.Id) ? "" : " — faturalanmamış"),
                 r.GenelToplam, invoicedRentals.Contains(r.Id)));
         if (from is { } of) events.RemoveAll(o => o.Tarih < of);

@@ -13,7 +13,7 @@ kısa kurallardır; genel bağlam kökteki `CLAUDE.md` ve `docs/roadmap/` altın
 - **`any` yasak.** Bilinmeyen veri `unknown` + daraltma.
 - **Türkçe güvenli metin:** ham `toLowerCase()`/`toUpperCase()`, argümansız `toLocale*Case()` ve
   `lowercase`/`uppercase`/`titlecase` pipe'ları yasak ("I/ı", "İ/i" bozulur, arama kaçar).
-  `@core/text/tr-normalize` (`trKucukHarf`, `trBuyukHarf`, `trNormalize`) kullanın.
+  `@core/text/tr-normalize` (`trLowerCase`, `trUpperCase`, `trNormalize`) kullanın.
 - **Yalnız göreli URL:** `src/` içinde `http(s)://` ile başlayan metin yasak. XSRF header'ı yalnız
   göreli URL'lere eklenir; CSP `connect-src 'self'`. **Tek istisna — harici paylaşım (F4.3b):**
   `src/app/shared/external-links.ts` içinde YALNIZ `https://wa.me/` ve Gmail taslak kökü
@@ -59,11 +59,11 @@ kısa kurallardır; genel bağlam kökteki `CLAUDE.md` ve `docs/roadmap/` altın
 - **Font:** IBM Plex Sans 400/500/600 (`--rc-font`) + IBM Plex Sans Condensed 600 yalnız plaka
   (`--rc-font-plaka`); self-host woff2 (`src/styles/fonts/`, kaynak `@fontsource/*` devDependency,
   latin + latin-ext; ğ/Ğ/ş/Ş/İ/₺ latin-ext'te, ı/ç/ö/ü latin'de). Sayılar global `tabular-nums`.
-- **Biçim:** `@core/format/format` (`paraBicimle` → `1.234,56 ₺`, yarım kuruş sıfırdan uzağa;
-  `tarihBicimle` → `dd.MM.yyyy`; `tarihSaatBicimle` İstanbul saatiyle) ve pipe'ları `para`, `sayi`,
+- **Biçim:** `@core/format/format` (`formatMoney` → `1.234,56 ₺`, yarım kuruş sıfırdan uzağa;
+  `tarihBicimle` → `dd.MM.yyyy`; `formatDateTime` İstanbul saatiyle) ve pipe'ları `para`, `sayi`,
   `tarih`, `tarihSaat` (`@shared/format/format-pipe`). `LOCALE_ID = 'tr'`. Kendi `toFixed`/`Intl`
   biçimi yazılmaz.
-- **i18n:** Transloco, tek dil tr. Şablonda `'anahtar' | transloco`, TS'te tipli `ceviriFonksiyonu()`
+- **i18n:** Transloco, tek dil tr. Şablonda `'anahtar' | transloco`, TS'te tipli `translationFunction()`
   (anahtar birliği TÜM dosyalardan). Sözlük ikiye bölünür (çekirdek eki "rota bazlı tembel çeviri"):
   - **Çekirdek** `src/i18n/tr.json` — ilk pakete gömülü; YALNIZ kabuk/core/shared ya da birden çok
     özelliğin ortak metni (`form`, `tablo`, `kabuk`, `oturum`, `geriBildirim`…).
@@ -72,7 +72,7 @@ kısa kurallardır; genel bağlam kökteki `CLAUDE.md` ve `docs/roadmap/` altın
     anahtar → blok eşlemesi TEK yerde: `scripts/i18n-tipleri.mjs` `BLOK_HARITASI`.
   - **Yeni faz/özellik:** (1) `BLOK_HARITASI`'na `<ustAnahtar>: '<blok>'`; (2) metinleri
     `src/i18n/bloklar/<blok>.json`'a (üst düzey anahtar altında) yaz — `tr.json`'a yazılırsa `npm run i18n:tipler`
-    taşır; (3) rotaya `canActivate: [ceviriBlogu('<blok>')]` ya da rota dizisine `ceviriBloguyla('<blok>', [...])`
+    taşır; (3) rotaya `canActivate: [ceviriBlogu('<blok>')]` ya da rota dizisine `withTranslationBlock('<blok>', [...])`
     (ör. `rental-form.routes.ts`); başka özelliğin bloğunu kullanan sayfa onu da listeler; (4) `npm run i18n:tipler`.
     Bloğu yüklemeyen rotada anahtar eksik anahtar gibi görünür (geliştirmede `EKSİK: …`) — e2e yakalar.
   - Birim testleri rotadan geçmez: `src/test-providers.ts` (üretilir, `angular.json` `test.providersFile`)
@@ -94,37 +94,38 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
   deneme yok (`mukerrer`'de kayıt yeniden yüklenir, yeni anahtarla tekrar gönderilmez).
 - **Store verisi yalnız `TemelStore<T, P>`** (`@core/data/base-store`): dört durum
   `bos | yukleniyor | hazir | hata`; `switchMap` ile son istek kazanır; hata ASLA boş liste değildir
-  ("Kayıt bulunamadı" için `kayitYok(durum)`). `features/**/store/**` ve `*.store.ts` içinde ham
+  ("Kayıt bulunamadı" için `noRecord(durum)`). `features/**/store/**` ve `*.store.ts` içinde ham
   `.subscribe(` lint'le yasak.
 - **Ne zaman yüklenir:** sayfanın `providers`'ında `FetchPolicy` (`ilk | sorgu | baglam | elle`);
-  bağlam `OTURUM_BAGLAMI` (F3.3: `OturumServisi.baglam`).
-- **Liste sorgusu:** `listeTanimi({ filtreler, siralanabilir, varsayilanSirala })` + sayfada
-  `listeSorgusuUrlSenkronu(tanim)`. URL tek doğruluk kaynağı; bozuk parametre varsayılana düşer,
+  bağlam `SESSION_CONTEXT` (F3.3: `SessionService.context`).
+- **Liste sorgusu:** `listDefinition({ filtreler, siralanabilir, varsayilanSirala })` + sayfada
+  `listQueryUrlSync(tanim)`. URL tek doğruluk kaynağı; bozuk parametre varsayılana düşer,
   `boyut` 1..200, `sirala` beyaz listeden. Yazarken `{ yaziyor: true }` (replaceUrl).
 - Katlanır filtre: `<rc-katlanir-filtre>` (`@shared/collapsible-filter`); kap stilsiz, aç/kapa düğmesi `rc-dugme`.
-- İlk gerçek liste ekranı: `features/rentals/rental-list` (F4.2) — `listeTanimi` + URL senkronu + üç
-  `FetchPolicy` bağı (liste, özet, öneriler) + `TahsilatAnahtar`'lı "Tahsil Et" (`collect-panel.ts`). Yeni liste
+- İlk gerçek liste ekranı: `features/rentals/rental-list` (F4.2) — `listDefinition` + URL senkronu + üç
+  `FetchPolicy` bağı (liste, özet, öneriler) + `CollectionAttempt`'lı "Tahsil Et" (`collect-panel.ts`). Yeni liste
   ekranı bu kablolamayı örnek alır.
 
 ## Oturum ve geri bildirim (F3.3)
 
-- **Oturum:** `OturumServisi` (`@core/session/session-service`) — `ben()` (üretilen `BenYaniti`), `girisYapildi()`,
-  `izinVar('FinanceWrite')`, `baglam()` (= `OTURUM_BAGLAMI`), `girisYap`, `cikisYap` (tam temizlik: kayıtlı
-  temizleyiciler + `rc.*` localStorage/sessionStorage, `rc.tema` hariç), `temizlikKaydet(fn)` (sekmeler, önbellekler
-  çıkışta silinsin diye buraya kaydolur). Rotalar: `canMatch: [oturumGuard]` ya da `[izinGuard('FinanceWrite')]`
-  (`@core/session/session-guard`); `/giris` `misafirGuard`. Dönüş adresi yalnız uygulama içi (`guvenliDonusAdresi`).
-- **Hatalar `kod`'a göre** (`oturumInterceptor`, `provideApiIstemcisi(oturumInterceptor)`): `oturum_yok` → yerinde
+- **Oturum:** `SessionService` (`@core/session/session-service`) — `ben()` (üretilen `MeResponse`), `loggedIn()`,
+  `izinVar('FinanceWrite')`, `context()` (= `SESSION_CONTEXT`), `login`, `logout` (tam temizlik: kayıtlı
+  temizleyiciler + `rc.*` localStorage/sessionStorage, `rc.tema` hariç), `registerCleanup(fn)` (sekmeler, önbellekler
+  çıkışta silinsin diye buraya kaydolur). Kimlik (kiracı|kullanıcı) sayfa açıkken değişirse — başka pencerede başka
+  kullanıcı girdi — sayfa Panel'e TAM yenilenir (`adopt`); aynı kimlikte hiçbir şey sıfırlanmaz. Rotalar: `canMatch: [sessionGuard]` ya da `[permissionGuard('FinanceWrite')]`
+  (`@core/session/session-guard`); `/giris` `guestGuard`. Dönüş adresi yalnız uygulama içi (`safeReturnUrl`).
+- **Hatalar `kod`'a göre** (`sessionInterceptor`, `provideApiClient(sessionInterceptor)`): `oturum_yok` → yerinde
   yeniden giriş diyaloğu + AYNI isteğin taze XSRF ile tekrarı (sayfadan gidilmez); `xsrf_gecersiz` → belirteç
   yenilenip BİR kez tekrar; `yetki_yok`/`pilot_degil`/alansız `cakisma` → uyarı bandı; `mukerrer` → tekrar YOK,
-  `MUKERRERDE_YENILE` çağrılır + bilgi toast'u; `cok_istek` → uyarı toast'u; 5xx/ağ → hata toast'u;
-  `kiraci_kapali` → giriş sayfası. İstek bayrakları: `istekBaglami({ sessiz, yenidenGirisYok, mukerrerdeYenile })`
+  `REFRESH_ON_DUPLICATE` çağrılır + bilgi toast'u; `cok_istek` → uyarı toast'u; 5xx/ağ → hata toast'u;
+  `kiraci_kapali` → giriş sayfası. İstek bayrakları: `requestContext({ sessiz, yenidenGirisYok, mukerrerdeYenile })`
   (`@core/session/request-context`) → `ApiIstemcisi` `context`.
-- **Form hatası:** F3.6 `formGonderimi` alanları kontrollere yazar; interceptor'ın sayfa düzeyinde gösterdiği
-  kodlar (`genelGosterilir`: `yetki_yok`, `pilot_degil`, `mukerrer`, `cok_istek`, 5xx, ağ, `kiraci_kapali`) forma ikinci kez yazılmaz. `ONAY_ISTEMI` (kaydedilmemiş değişiklik) = CDK onay diyaloğu
-  (`cdkOnayIstemi`). Form değerlerine hiçbir dalda dokunulmaz.
-- **Geri bildirim:** `ToastServisi` (6 durum: `basari|bilgi|uyari|hata|notr|bekleme`; hata/uyarı `role="alert"`,
-  diğerleri `role="status"`; `bekleme` → `bitir`), `UyariBandiServisi.goster({ tur, mesaj, kod?, kalici? })`,
-  `await OnayServisi.sor({ baslik, mesaj, tehlikeli? })` → `boolean` (CDK, odak kilidi, Esc = vazgeç).
+- **Form hatası:** F3.6 `formSubmission` alanları kontrollere yazar; interceptor'ın sayfa düzeyinde gösterdiği
+  kodlar (`genelGosterilir`: `yetki_yok`, `pilot_degil`, `mukerrer`, `cok_istek`, 5xx, ağ, `kiraci_kapali`) forma ikinci kez yazılmaz. `CONFIRM_PROMPT` (kaydedilmemiş değişiklik) = CDK onay diyaloğu
+  (`cdkConfirmPrompt`). Form değerlerine hiçbir dalda dokunulmaz.
+- **Geri bildirim:** `ToastService` (6 durum: `basari|bilgi|uyari|hata|notr|bekleme`; hata/uyarı `role="alert"`,
+  diğerleri `role="status"`; `wait` → `finish`), `WarningBannerService.show({ tur, mesaj, kod?, kalici? })`,
+  `await ConfirmService.ask({ baslik, mesaj, tehlikeli? })` → `boolean` (CDK, odak kilidi, Esc = vazgeç).
   CDK diyalog tembel yüklenir. Genel sınıflar (`src/styles/_geri-bildirim.scss`): `rc-diyalog*`,
   `rc-dugme--tehlike`, `rc-form-mesaji(--hata|--uyari)`; alan/girdi sınıfları F3.6 `_form.scss`'te.
 - `?bilgi=` → başarı toast'u, `?hata=` → hata bandı; bir kez gösterilip URL'den silinir. Yeni sürüm: `index.html`'deki
@@ -140,7 +141,7 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
 - **Kontroller** (`@shared/form/...`, hepsi CVA): `rc-metin-girdisi`, `rc-metin-alani`, `rc-sayi-girdisi`
   (`number`), `rc-para-girdisi` (değer invariant METİN `"1234.56"`, görüntü `1.234,56`; JSON sayısı da
   yazılabilir; programatik değer yarım kuruş sıfırdan uzağa yuvarlanır), `rc-secim` (yerel select), `rc-arama-secim` (CDK
-  overlay + listbox; kaynak `sunucuSecimKaynagi('musteri')` → `/api/ui/v1/secim/*`, `limit ≤ 20`,
+  overlay + listbox; kaynak `serverSelectionSource('musteri')` → `/api/ui/v1/secim/*`, `limit ≤ 20`,
   gecikmeli, değer seçilen öğe `{ id, etiket, … }`), `rc-onay-kutusu`, `rc-anahtar`, `rc-radyo-grubu`,
   `rc-tarih-secici` (değer takvim günü `"2026-09-22"`, `aralik` ile `{ baslangic, bitis }` + hazır
   aralıklar), `rc-tarih-saat-secici` (değer UTC anı; İstanbul saatiyle gösterilir). Tarih günü `Date`
@@ -151,41 +152,41 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
   (F4.4; eski `odaktaSec` seçeneği kalktı): yazılan önceden dolu tutarın sonuna eklenmez, yerine geçer.
 - **Alan:** her kontrol `<rc-alan etiket="…" ipucu="…">` içinde: etiket `for`, zorunlu `*` (doğrulayıcıdan),
   hata yuvası, `aria-invalid`/`aria-describedby`/`aria-required`. Radyo grubunda `grup`.
-- **Gönderim yalnız `formGonderimi()`** (`@shared/form/form-submission`): çift tık tek istek, istemci
-  doğrulaması geçmezse istek gitmez, `Idempotency-Key` kuralı `GonderimKilidi`'nde (mantıksal gönderim
+- **Gönderim yalnız `formSubmission()`** (`@shared/form/form-submission`): çift tık tek istek, istemci
+  doğrulaması geçmezse istek gitmez, `Idempotency-Key` kuralı `SubmitLock`'ta (mantıksal gönderim
   başına anahtar, yeniden denemede aynı, her 2xx ve `mukerrer` sonrası yeni; deterministik sunucu
   anahtarı `deterministikAnahtar` ile dokunulmadan önce gelir), hata alanlara (`alanlar`), değerler
   korunur, 2xx'te form `pristine`.
 - **Seç veya yaz:** `<rc-metin-girdisi liste="dl-kimlik">` + sayfada `<datalist id="dl-kimlik">` (serbest
   metin de kabul; Blazor ComboBox konvansiyonu).
-- **Kaydedilmemiş değişiklik:** sayfa `KaydedilmemisDegisiklikSahibi` uygular, rotaya
-  `canDeactivate: [kaydedilmemisDegisiklikGuard]`, kurucuda `sayfaTerkKorumasi(() => form.dirty)`.
+- **Kaydedilmemiş değişiklik:** sayfa `UnsavedChangesOwner` uygular, rotaya
+  `canDeactivate: [unsavedChangesGuard]`, kurucuda `pageLeaveGuard(() => form.dirty)`.
 - **Yerleşim:** `rc-sekmeli-form` + `rcSekmePaneli` (derin bağlantı `#sekme=…`, gizli sekmedeki hatalı
-  alana geçip odaklanır: `ilkGecersizeGit()`) + `rcYanPanel` (sabit yan panel); `rc-tanim-crud`
-  (`TanimAlani[]` + `TanimKaynagi`, REST için `restTanimKaynagi('/api/ui/v1/…')`); form ızgarası
+  alana geçip odaklanır: `goToFirstInvalid()`) + `rcYanPanel` (sabit yan panel); `rc-tanim-crud`
+  (`TanimAlani[]` + `DefinitionSource`, REST için `restDefinitionSource('/api/ui/v1/…')`); form ızgarası
   `.rc-form-izgara`. Yazdırma: `_yazdir.scss` (gizli sekmeler başlığıyla basılır, `.rc-yazdirma-gizle`).
 - Vitrin: `/app/vitrin/form`, `/app/vitrin/tanim` (e2e bunların üstünde).
 
 ## Kira formu (F4.3)
 
 - `features/rental-form/`: TEK bileşen iki rotada (`/kiralar/yeni`, `/kiralar/:id`) + `/kiralar/:id/yazdir`
-  (sunucu PDF ucuna tam sayfa). Durum/eylemler `KiraFormuDurumu`'nda (sayfa `providers`), saf kurallar
+  (sunucu PDF ucuna tam sayfa). Durum/eylemler `RentalFormState`'te (sayfa `providers`), saf kurallar
   `rental-form-model.ts`'te (sorgu sözleşmesi `?varac&vfrom&vto&vgrup&musteriId`, `#sekme=…&alt=…`,
   gövdeler: POST whitelist, PUT 58 alanın HEPSİ). Tutar formülü YOK — `hesapla` / `donus-hesapla`.
-- Hızlı Giriş alanları AYNA: aynı `FormControl` iki girdiye bağlanamaz → `form.ayna` + `aynalariBagla`.
-  Formu sıfırlarken YALNIZ `formuSifirla` (ayna değerleriyle birlikte; düz `reset` aynayı null'layıp
+- Hızlı Giriş alanları AYNA: aynı `FormControl` iki girdiye bağlanamaz → `form.ayna` + `bindMirrors`.
+  Formu sıfırlarken YALNIZ `resetForm` (ayna değerleriyle birlikte; düz `reset` aynayı null'layıp
   kanoniği siler — e2e yakaladı).
 - **İyimser eşzamanlılık:** detaydaki `kira.surum` PUT'a zorunlu gider; bayatsa 409 `cakisma` → güncel kayıt
-  okunur ve KİRLİ forma birleştirilir (`sunucuDegerleriniBirlestir`: dokunulmayan alan sunucu değerine çekilir,
+  okunur ve KİRLİ forma birleştirilir (`mergeServerValues`: dokunulmayan alan sunucu değerine çekilir,
   dokunulan korunur, ikisi de değiştiyse alan işaretlenir). İşlem sonrası ve sekmeye dönüşte de aynı yol.
   Dokunulmayan provizyon tarihi sunucunun orijinal anıyla geri gider (gün yuvarlaması yok).
 - Sayfada `<form>` yok (iç içe form + Enter'la yanlış gönderim olmasın); mini işlemler düğmeyle.
-- Sabit yan paneldeki finans paneli (F4.4) `finans-paneli/`: tembel parça (`rc-kira-finans-yuvasi` dinamik
-  `import()`; `@defer` ilk pakete ~7 kB defer çalışma zamanı ekliyordu), durum/eylemler `KiraFinansDurumu`'nda.
+- Sabit yan paneldeki finans paneli (F4.4) `finance-panel/`: tembel parça (`rc-kira-finans-yuvasi` dinamik
+  `import()`; `@defer` ilk pakete ~7 kB defer çalışma zamanı ekliyordu), durum/eylemler `RentalFinanceState`'te.
   Para kuralları `docs/api/idempotency-envanteri.md` "SPA uygulaması" (tahsilat satır kopyası, 409 `mukerrerBasligi`).
 - **F4.3b parite ekleri:**
   - Müşteri sekmesi cari özeti `GET /kiralar/{id}/musteri-ozet`. Müşteri PII'sinin TEK sunucu kuralı
-    `MusteriGorunumu` (özet + detay taraf adı + paylaşım barı + hazır mesaj): TC kimlik HİÇ dönmez (Blazor gibi
+    `CustomerView` (özet + detay taraf adı + paylaşım barı + hazır mesaj): TC kimlik HİÇ dönmez (Blazor gibi
     "şifreli — cari kartında"); ehliyet/pasaport numarası yalnız sunucuda maskeli (≥ 8 → son 4, 5–7 → son 2, ≤ 4
     tamamen yıldız; maske istemcide YAPILMAZ); KVKK `Anonim*` bayrakları grubu boşaltır (`AnonimAd` → özette
     `ad: null`, detayda "Anonim müşteri", mesajda "Sayın müşterimiz"; tel/e-posta paylaşım ön-doldurmasında da `null`).
@@ -195,7 +196,7 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
     geçici etiket kalır; kayıt yalnız kimlikle).
   - Ek hizmet matrisi `GET /kiralar/ek-hizmet-katalogu` (birim net + KDV yalnız gösterim; satır tutarı `hesapla`'dan).
     Katalog kesikse (`toplam > ogeler`) listede olmayan tanım sunucu aramasıyla (`q`) eklenir.
-  - Kaynak / özel kod datalist önerileri yazılanla `q` ile sunucuda aranır (`oneriAramasi`, 250 ms).
+  - Kaynak / özel kod datalist önerileri yazılanla `q` ile sunucuda aranır (`suggestionSearch`, 250 ms).
   - Paylaş barı (`rc-kf-paylas-bari`): hazır metin sunucudan (`paylasim.mesaj`), link varsa kendi kökünden eklenir;
     bağlantılar `@shared/external-links`.
 
@@ -223,22 +224,22 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
 
 ## Kabuk ve sekmeli çalışma alanı (F3.2)
 
-- **Rotalar:** `/giris` kabuk DIŞINDA; geri kalan her şey `canMatch: [oturumGuard]` olan kabuk rotasının
+- **Rotalar:** `/giris` kabuk DIŞINDA; geri kalan her şey `canMatch: [sessionGuard]` olan kabuk rotasının
   (`shell/shell.routes.ts`, tembel) çocuğu. **Sayfa eklemek = `src/app/pages.ts`'e satır:** `title`
   zorunlu (`'<Ad> — RentACar'` → belge başlığı + sekme etiketi), `loadComponent`, kirli form varsa
-  `canDeactivate: [kaydedilmemisDegisiklikGuard]`, izin varsa `canMatch: [izinGuard(...)]`. Kayıt sayfası
+  `canDeactivate: [unsavedChangesGuard]`, izin varsa `canMatch: [permissionGuard(...)]`. Kayıt sayfası
   yol parametresi olarak YALNIZ `:id` kullanır (`kiralar/:id`); başka parametreli sayfa yenilemede geri gelmez.
 - **Kök, 404, izin reddi:** kök (`/app/`) → `/panel`; bilinmeyen adres → kabuğun `**` 404 sayfası
-  (`shell/not-found`, adres korunur, sekme açmaz); `izinGuard`/`anyPermissionGuard` reddi → uyarı bandı + `/panel`
+  (`shell/not-found`, adres korunur, sekme açmaz); `permissionGuard`/`anyPermissionGuard` reddi → uyarı bandı + `/panel`
   (sunucunun `?hata=yetki_yok` hedefiyle aynı). Yer tutucu sayfa yok; vitrin rotaları gizli (bağlantısız) kalır —
   CI e2e/görsel kapıları onları üretim derlemesinde koşar. Veri istemeyen e2e sayfası: `/app/vitrin`.
 - **Menü:** `GET /api/ui/v1/menu`'den (`MenuStore` + `FetchPolicy`, 5 dk'da bir ve bağlam değişince tazelenir).
   İstemci SÜZMEZ (izin/modül sunucuda). `sahip: 'spa'` → router (`rota` router yolu; `/app` öneki de kabul),
   diğer her sahip → **tam sayfa** (`/app` dışı Blazor adresi). Blazor'a geçmeden önce TÜM sekmelerdeki
-  kaydedilmemiş değişiklik tek soruyla sorulur (`SekmeServisi.ayrilmaOnayi`), onaydan sonra `beforeunload`
-  ikinci kez sormaz (`SayfaTerki`). Faz kesişinde (F5+) menü kaydında `sahip` `spa` olunca öğe kendiliğinden
+  kaydedilmemiş değişiklik tek soruyla sorulur (`TabService.confirmLeave`), onaydan sonra `beforeunload`
+  ikinci kez sormaz (`PageLeave`). Faz kesişinde (F5+) menü kaydında `sahip` `spa` olunca öğe kendiliğinden
   SPA'ya döner — kabukta kod değişmez. Etkin sayfa: en uzun `/`-sınırlı önek, `aria-current="page"`, grubu açılır.
-- **Ctrl+K / ⌘K:** komut paleti (tembel parça, CDK diyaloğu). Arama `trAramaAnahtari` (`@core/text/tr-normalize`:
+- **Ctrl+K / ⌘K:** komut paleti (tembel parça, CDK diyaloğu). Arama `trSearchKey` (`@core/text/tr-normalize`:
   `İş` = `iş` = `is`, `Işık` = `isik`). **CDK'yı dinamik `import('@angular/cdk/overlay')` ile ALMAYIN**: dinamik
   içe aktarılan modülün tüm dışa aktarımları canlı sayılır, `core.mjs` ve rxjs'in paylaşılan kısmı ilk pakete
   şişer (+12 kB ölçüldü). CDK tembel modülün içinde STATİK içe aktarılır, kabuk o modülü dinamik yükler.
@@ -255,19 +256,19 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
   bantta yeniden boyanır).
 - **Sekmeler** (`@core/tabs` ilk pakette küçük çekirdek + `shell/tabs` tembel): her kabuk sayfası (desen +
   yol parametreleri; sorgu/fragment HARİÇ) bir sekme. Başka sekmeye geçince bileşen YOK EDİLMEZ
-  (`SekmeRotaStratejisi`, `RouteReuseStrategy`): form, kaydırma, sayfa store'u yaşar. Bu yüzden
-  `kaydedilmemisDegisiklikGuard` sekme DEĞİŞİMİNDE sormaz, sekme KAPATILIRKEN sorar (arka plandaki kirli sekme
+  (`TabRouteStrategy`, `RouteReuseStrategy`): form, kaydırma, sayfa store'u yaşar. Bu yüzden
+  `unsavedChangesGuard` sekme DEĞİŞİMİNDE sormaz, sekme KAPATILIRKEN sorar (arka plandaki kirli sekme
   için de). En fazla 10 sekme: doluyken en uzun süredir kullanılmayan TEMİZ sekme kapanır (bilgi toast'u),
   hepsi kirliyse gezinme durur (uyarı). Tek seferlik akış `data: { sekme: false }` ile sekme dışı kalır.
 - **KVKK:** `localStorage['rc.sekmeler']` = yalnız `[{ rota: '/kiralar/:id', id: '…' }]`. Sorgu, filtre, form
-  değeri, müşteri adı ASLA yazılmaz; sayfanın verdiği etiket (`sekmeBaglami().etiketAyarla('Kira 2026…')`)
-  yalnız bellekte. Çıkışta `OturumServisi.temizlikKaydet` ile sekmeler + arka plandaki bileşenler silinir.
-- **FetchPolicy + sekme:** `aktif` verilmezse sayfanın sekmesi görünür mü (`sekmeBaglami().aktif`); arka plandaki
+  değeri, müşteri adı ASLA yazılmaz; sayfanın verdiği etiket (`tabContext().etiketAyarla('Kira 2026…')`)
+  yalnız bellekte. Çıkışta `SessionService.registerCleanup` ile sekmeler + arka plandaki bileşenler silinir.
+- **FetchPolicy + sekme:** `aktif` verilmezse sayfanın sekmesi görünür mü (`tabContext().aktif`); arka plandaki
   sekme yüklemez, değişiklik biriktirir, öne gelince tek yükleme. `sekmeyeDonunce: 'yenile'` her dönüşte
   yeniden yükler (canlı pano, rozetli liste); form sayfası varsayılanda (`degisirse`) kalır.
 - Sayfa kendi `<main>`'ini açmaz (kabukta var); sayfa başlığı `h1`. Sayfa yüksekliği `100vh` değil (kabuk üst
   çubuğu + sekme çubuğu ≈ 5 rem).
-- e2e: `oturumAc` menüyü de sahteler (`e2e/common.ts` `MENU`); Blazor ekranı `page.route('**/<yol>')` ile sahte
+- e2e: `logIn` menüyü de sahteler (`e2e/common.ts` `MENU`); Blazor ekranı `page.route('**/<yol>')` ile sahte
   HTML. `e2e/shell.spec.ts` menü/etkin sayfa/Ctrl+K/390 px çekmece/sekmeler.
 
 ## Vitrin ve kontroller (F3.7)
@@ -276,8 +277,8 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
   Yeni çekirdek parçası = vitrinde sayfa + `pages.ts` satırı + dizine bağlantı + `e2e/showcase-pages.ts`
   satırı. Liste uygulamadan türetilmez; `e2e/showcase.spec.ts` dizinin bu listeyle birebir olduğunu denetler.
 - **Her vitrin sayfası (CI `e2e` işi):** açık + koyu temada axe ciddi/kritik 0 ve konsol hatası yok; 320/390/768
-  (dokunmatik öykünme) ve 1440 px'te gövde yatay taşması 0 (`scripts/mobil-tasma.mjs`'in SPA karşılığı, suçlu
-  elemanı raporlar); görsel regresyon açık/koyu × 320/390/768/1440, tam sayfa (`e2e/visual.spec.ts`).
+  (dokunmatik öykünme) ve 1440 px'te gövde yatay taşması 0 (`measureOverflow`, suçlu elemanı
+  raporlar); görsel regresyon açık/koyu × 320/390/768/1440, tam sayfa (`e2e/visual.spec.ts`).
 - **Görsel tabanlar** `e2e/gorsel-tabanlari/` YALNIZ `mcr.microsoft.com/playwright:v<@playwright/test>-noble`
   imajında, linux/amd64 üretilir (macOS çizimi farklı; `gorsel` projesi Linux dışında atlanır). CI `e2e` işi
   bu imajın içinde koşar. Doğrula `npm run e2e:gorsel`, güncelle `npm run e2e:gorsel:guncelle` (ikisi de
@@ -292,9 +293,9 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
 
 ## Paket bütçesi
 
-- İlk paket (production) ≈ 372,5 kB ham / 110 kB aktarım (tembel çeviriden önce 395 / 117): Angular çatısı
+- İlk paket (production) ≈ 403 kB ham / 116 kB aktarım (2026-12 ölçümü): Angular çatısı
   ~302 kB (core 138, router 73, common+http 42, rxjs 22, transloco 14, platform-browser 13) ve uygulama çekirdeği
-  ile CSS. Bütçe `angular.json`'da uyarı **392 kB** (≈ ölçüm + 20), hata **430 kB** (gerekçe dosyada yorum
+  ile CSS. Bütçe `angular.json`'da uyarı **410 kB**, hata **430 kB** (gerekçe dosyada yorum
   olarak). Uyarı aşılırsa eşiği yükseltmeden önce ilk pakete neyin girdiğini ölçün.
 - İlk pakete yalnız her ekranda gereken çekirdek girer. Sayfa/özellik, CDK, diyaloglar, komut paleti,
   sekme makinesi, tablo motoru tembel. **İkon kaydı** (`icon-registry.ts`, ~10 kB) de tembel: `<rc-ikon>` ilk
@@ -313,7 +314,7 @@ npm run format:check   # Prettier
 npm run lint           # ESLint (uyarı da hata) + üretilen dosyalar güncel mi + kontrast tablosu
 npm run typecheck      # ngc (strictTemplates) + spec + e2e tsc
 npm test               # Vitest, @angular/build:unit-test, tek koşu
-npm run build          # (önce tipler) production, dist/rentacar-frontend/browser, bütçeler 300kB / 600kB
+npm run build          # (önce tipler) production, dist/rentacar-frontend/browser, bütçeler angular.json'da
 npm run e2e            # build + Playwright (chromium projesi) /app/ altında, üretim CSP'siyle + axe + taşma
 npm run e2e:gorsel     # build + görsel regresyon Docker'da (CI imajı); güncelleme: e2e:gorsel:guncelle
 ```
@@ -329,8 +330,8 @@ durumunda `test-results/` — iz, gerçek/fark PNG'leri — artifact). Yerelde i
 - `npm run tipler` → `src/app/core/api/generated/ui-v1.ts` (openapi-typescript, sabit sürüm; Prettier'dan
   geçer). **Üretilen dosya commit'lenir ve elle düzenlenmez**; ESLint onu yok sayar. `prebuild`/`prewatch`
   her derlemede yeniden üretir.
-- Kod tipleri **doğrudan üretilen dosyadan değil** `@core/api/ui-types`'nden alır (`BenYaniti`,
-  `MenuYaniti`…). Özellik kendi takma adlarını kendi klasöründe `Sema<'KiraDetayYaniti'>` ile kurar
+- Kod tipleri **doğrudan üretilen dosyadan değil** `@core/api/ui-types`'nden alır (`MeResponse`,
+  `MenuResponse`…). Özellik kendi takma adlarını kendi klasöründe `Schema<'KiraDetayYaniti'>` ile kurar
   (ör. `features/rental-form/rental-types.ts`). API'de alan adı/tipi değişirse: .NET testi JSON'u güncelletir → `npm run tipler` →
   kullanan kod `typecheck`'te kırılır. JSON değişip tipler üretilmezse CI `tipler:kontrol` kırmızı.
 - API değiştiğinde akış: `RACAR_OPENAPI_GUNCELLE=1 dotnet test --filter UiApiOpenApiTests` →

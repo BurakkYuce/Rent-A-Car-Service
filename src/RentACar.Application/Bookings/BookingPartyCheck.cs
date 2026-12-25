@@ -15,14 +15,17 @@ namespace RentACar.Application.Bookings;
 /// </summary>
 public static class BookingPartyCheck
 {
-    /// <summary>Önce müşteri, sonra araç denetlenir; bulunan müşteri döner (risk limiti gibi sonraki kurallar için).</summary>
+    /// <summary>Önce müşteri, sonra araç denetlenir; bulunan müşteri döner (risk limiti gibi sonraki kurallar için).
+    /// A sold vehicle is refused, except <paramref name="currentVehicleId"/>: a booking made before the sale stays editable.</summary>
     public static async Task<Customer> RequireAsync(
-        ICustomerRepository customers, IVehicleRepository vehicles, Guid customerId, Guid vehicleId, CancellationToken ct)
+        ICustomerRepository customers, IVehicleRepository vehicles, Guid customerId, Guid vehicleId, CancellationToken ct,
+        Guid? currentVehicleId = null)
     {
         var customer = (customerId == Guid.Empty ? null : await customers.FindAsync(customerId, ct))
             ?? throw new ValidationException("Müşteri bulunamadı.", "musteriId");
-        if (vehicleId == Guid.Empty || await vehicles.FindAsync(vehicleId, ct) is null)
-            throw new ValidationException("Araç bulunamadı.", "vehicleId");
+        var vehicle = (vehicleId == Guid.Empty ? null : await vehicles.FindAsync(vehicleId, ct))
+            ?? throw new ValidationException("Araç bulunamadı.", "vehicleId");
+        if (vehicleId != currentVehicleId) VehicleStatusRule.EnsureNotSold(vehicle.Durum);
         return customer;
     }
 }

@@ -27,8 +27,9 @@ public sealed class CashRequest
     /// belirtilmemiş (defterde AccountRef null).</summary>
     public Guid? HesapId { get; set; }
 
-    public CashInput ToInput() => new()
+    public CashInput ToInput(Guid operationKey) => new()
     {
+        IslemAnahtari = operationKey,
         CariId = CariId, RentalId = RentalId, Tutar = Tutar, Doviz = Doviz, Kur = Kur,
         Tarih = Tarih, Aciklama = Aciklama, Hesap = Hesap, HesapId = HesapId
     };

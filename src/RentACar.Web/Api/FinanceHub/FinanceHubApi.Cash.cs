@@ -120,11 +120,7 @@ public static partial class FinanceHubApi
         Guid id, CashService cash, RentalService rentals, RentACar.Domain.Common.ICurrentUser user, CancellationToken ct)
     {
         if (await cash.GetAsync(id, ct) is not { } tx) return F5Shared.NotFound("Kasa işlemi bulunamadı.");
-        if (tx.RentalId is { } rentalId) await FinanceOpsApi.IsRentalInScopeAsync(rentals, rentalId, ct);
-        // L4b: kirasız kasa işleminin şubesi yok (kasa/banka hesabı şubeye bağlı değil). Şubeye bağlı kullanıcı
-        // yalnız kendi şubesinin kirasına bağlı işlemi ters alabilir; kiracı geneli kasa işlemi kapsam dışıdır.
-        else if (!BranchScope.EffectiveFilter(user).Unrestricted)
-            throw new NoPermissionException("Kiraya bağlı olmayan kasa işlemini yalnız şube kısıtı olmayan kullanıcı ters alabilir.");
+        await CashEntryRules.RequireReversalInScopeAsync(tx, rentals, user, ct);
         return TypedResults.Ok(new CashOperationResult(await cash.ReverseAsync(id, ct)));
     }
 

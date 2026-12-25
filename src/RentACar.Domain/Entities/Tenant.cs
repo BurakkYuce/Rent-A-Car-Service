@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 namespace RentACar.Domain.Entities;
 
 /// <summary>
@@ -45,4 +47,8 @@ public class Tenant
     public DateTimeOffset? KapanisTarihiUtc { get; set; }
 
     public DateTimeOffset? UpdatedAtUtc { get; set; }
+
+    /// <summary>Single rule for "is this company operating": active AND not closed. Login and every per-tenant background
+    /// job share it, so a company that cannot log in gets no invoices and its customers get no messages.</summary>
+    public static readonly Expression<Func<Tenant, bool>> IsOpen = t => t.IsActive && t.KapanisTarihiUtc == null;
 }

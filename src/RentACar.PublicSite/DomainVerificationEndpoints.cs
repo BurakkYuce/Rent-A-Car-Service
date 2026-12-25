@@ -1,11 +1,9 @@
 namespace RentACar.PublicSite;
 
 /// <summary>
-/// PR-5: Caddy `on_demand_tls` ask-endpoint'i — sertifika çıkarmadan/yenilemeden ÖNCE bu host
-/// `TenantDomains`'te kayıtlı mı sorar (Kind/Status FARK ETMEZ — `PendingVerification` de "bilinen"
-/// sayılır, aksi halde yeni eklenen bir özel domain'in İLK ACME denemesi bile 404 alır ve asla kendi
-/// kendini doğrulayamaz — bkz. PublicTenantResolver). Guard-free/anonim — Caddy içeriden (127.0.0.1)
-/// çağırır, kimlik doğrulaması yok.
+/// Caddy `on_demand_tls` ask endpoint: before issuing or renewing a certificate Caddy asks whether the host is VERIFIED
+/// (`Active`) in `TenantDomains`. Pending or expired records get 404: ownership is proven by DNS TXT, not by the
+/// certificate (see DomainAskCache). Anonymous, no guard: Caddy calls it locally (127.0.0.1).
 /// </summary>
 public static class DomainVerificationEndpoints
 {

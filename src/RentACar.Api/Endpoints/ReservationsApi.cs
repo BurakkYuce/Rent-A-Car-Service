@@ -6,7 +6,7 @@ using RentACar.Application.Bookings;
 namespace RentACar.Api.Endpoints;
 
 /// <summary>Rezervasyon JSON API + durum geçişleri (onayla/iptal/kiraya çevir). Geçersiz geçiş →
-/// 400 (hata zarfı); çakışma → 409. Yazma OperationsWrite; tenant izolasyonu JWT→RLS.</summary>
+/// 400 (hata zarfı); çakışma → 409. Okuma ve yazma OperationsWrite (web ile aynı), iptal OperationsDelete; tenant izolasyonu JWT→RLS.</summary>
 public static class ReservationsApi
 {
     public static IEndpointRouteBuilder MapReservationsApi(this IEndpointRouteBuilder app)
@@ -14,12 +14,14 @@ public static class ReservationsApi
         var grp = app.MapGroup("/api/v1/reservations").WithTags("Reservations").RequireAuthorization();
 
         grp.MapGet("/", async (ReservationService svc, CancellationToken ct) =>
-            Results.Ok((await svc.ListAsync(ct)).Select(ReservationResponse.From)));
+            Results.Ok((await svc.ListAsync(ct)).Select(ReservationResponse.From)))
+            .RequirePermission(Permission.OperationsWrite);
 
         grp.MapGet("/{id:guid}", async (Guid id, ReservationService svc, CancellationToken ct) =>
             await svc.GetAsync(id, ct) is { } r
                 ? Results.Ok(ReservationResponse.From(r))
-                : NotFound());
+                : NotFound())
+            .RequirePermission(Permission.OperationsWrite);
 
         grp.MapPost("/", async (BookingRequest req, ReservationService svc, CancellationToken ct) =>
         {
@@ -34,16 +36,19 @@ public static class ReservationsApi
 
         grp.MapPost("/{id:guid}/cancel", async (Guid id, ReservationService svc, CancellationToken ct) =>
             await svc.CancelAsync(id, ct) ? Results.Ok(ReservationResponse.From((await svc.GetAsync(id, ct))!)) : NotFound())
-            .RequirePermission(Permission.OperationsWrite);
+            .RequirePermission(Permission.OperationsDelete);
 
-        grp.MapPost("/{id:guid}/convert", async (Guid id, ReservationService svc, CancellationToken ct) =>
+        grp.MapPost("/{id:guid}/convert", async (Guid id, ConvertReservationRequest? req, ReservationService svc, CancellationToken ct) =>
         {
-            var rentalId = await svc.ConvertToRentalAsync(id, ct);
+            var rentalId = await svc.ConvertToRentalAsync(id, req?.RiskOnay ?? false, ct);
             return Results.Created($"/api/v1/rentals/{rentalId}", new { rentalId });
         }).RequirePermission(Permission.OperationsWrite);
 
         return app;
     }
+
+    /// <summary>Optional body: manager/admin approval when the customer is over the risk limit.</summary>
+    public sealed record ConvertReservationRequest(bool RiskOnay = false);
 
     private static IResult NotFound()
         => Results.Json(new ApiError("not_found", "Rezervasyon bulunamadı."), statusCode: StatusCodes.Status404NotFound);

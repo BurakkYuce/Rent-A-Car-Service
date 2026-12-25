@@ -3249,7 +3249,11 @@ export interface paths {
         };
         cookie?: never;
       };
-      requestBody?: never;
+      requestBody?: {
+        content: {
+          'application/json': null | components['schemas']['ConvertReservationRequest'];
+        };
+      };
       responses: {
         /** @description OK */
         200: {
@@ -25516,6 +25520,10 @@ export interface components {
       hedef: string;
       /** Format: double */
       sonuc: number | string;
+    };
+    ConvertReservationRequest: {
+      /** @default false */
+      riskOnay: boolean;
     };
     CostInputDto: {
       /** Format: double */

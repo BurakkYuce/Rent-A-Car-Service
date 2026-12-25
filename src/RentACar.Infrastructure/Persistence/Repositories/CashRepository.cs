@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using RentACar.Application.Common;
+using RentACar.Application.Customers;
 using RentACar.Application.Finance;
 using RentACar.Domain.Entities;
 using RentACar.Domain.Enums;
@@ -58,14 +59,14 @@ public sealed class CashRepository(IDbContextFactory<AppDbContext> factory) : IC
 
         var customerIds = transactions.Select(t => t.CariId).Distinct().ToList();
         var customers = (await db.Customers.AsNoTracking().Where(c => customerIds.Contains(c.Id))
-                .Select(c => new { c.Id, c.Tip, c.Unvan, c.Ad, c.Soyad, c.OzelKod }).ToListAsync(ct))
+                .Select(c => new { c.Id, c.Tip, c.Unvan, c.Ad, c.Soyad, c.OzelKod, c.AnonimAd }).ToListAsync(ct))
             .ToDictionary(c => c.Id, c => (
                 Ad: new Customer { Tip = c.Tip, Unvan = c.Unvan, Ad = c.Ad, Soyad = c.Soyad }.DisplayName,
-                Kod: c.OzelKod));
+                Kod: c.OzelKod, Anonymous: c.AnonimAd));
 
         IEnumerable<NakitIslemSatirDto> rows = transactions.Select(t =>
         {
-            var c = customers.TryGetValue(t.CariId, out var v) ? v : (Ad: "—", Kod: (string?)null);
+            var c = customers.TryGetValue(t.CariId, out var v) ? v : (Ad: "—", Kod: (string?)null, Anonymous: false);
             return new NakitIslemSatirDto(t, c.Ad, c.Kod);
         });
 
@@ -74,7 +75,9 @@ public sealed class CashRepository(IDbContextFactory<AppDbContext> factory) : IC
             var a = f.Ara.Trim();
             rows = rows.Where(x =>
                 x.Islem.No.Contains(a, StringComparison.OrdinalIgnoreCase)
-                || x.CariAd.Contains(a, StringComparison.OrdinalIgnoreCase)
+                // KVKK: an anonymized customer is found only by the visible label, never by the real name.
+                || CustomerAnonymity.Name(x.CariAd, customers.TryGetValue(x.Islem.CariId, out var c) && c.Anonymous)
+                    .Contains(a, StringComparison.OrdinalIgnoreCase)
                 || (x.CariKod?.Contains(a, StringComparison.OrdinalIgnoreCase) ?? false)
                 || (x.Islem.Aciklama?.Contains(a, StringComparison.OrdinalIgnoreCase) ?? false));
         }
@@ -330,16 +333,23 @@ public sealed class CashRepository(IDbContextFactory<AppDbContext> factory) : IC
 
     public async Task PostDepositTransactionAsync(
         Guid customerId, bool shouldCheck, DepozitoIrat? auditTrail,
-        IReadOnlyList<AccountLedgerEntry> entries, CancellationToken ct = default)
+        IReadOnlyList<AccountLedgerEntry> entries, bool rateGiven, CancellationToken ct = default)
     {
         // Dengelilik guard (PostAsync deseni).
         var debit = entries.Where(e => e.Direction == LedgerDirection.Debit).Sum(e => e.Amount.AmountInBase);
         var credit = entries.Where(e => e.Direction == LedgerDirection.Credit).Sum(e => e.Amount.AmountInBase);
         if (debit != credit)
             throw new ValidationException($"Defter dengesiz: borç {debit} ≠ alacak {credit}.");
+        var requested = entries[0].Amount;
+        void SetRate(decimal rate)
+        {
+            foreach (var e in entries) e.Amount = e.Amount with { Rate = rate };
+            if (auditTrail is not null) auditTrail.Kur = rate;
+        }
 
         await PgRetry.RunAsync(async () =>
         {
+            SetRate(requested.Rate); // a retry must not keep the rate of the failed attempt
             await using var db = await _factory.CreateDbContextAsync(ct);
             await using var dbTx = await db.Database.BeginTransactionAsync(ct);
 
@@ -360,6 +370,15 @@ public sealed class CashRepository(IDbContextFactory<AppDbContext> factory) : IC
             // Adversarial MEDIUM-1: sessiz başarı YALNIZ içerik birebir aynıysa (cari, hesap, tutar, döviz,
             // kur; irat'ta ayrıca kira atfı). Aynı anahtar başka cari/tutarla → 409 (önceden sessizce hiçbir
             // şey yazmadan "tamam" dönüyordu).
+            // Without a typed rate a resend is compared at the saved rate (the daily rate may have changed meanwhile).
+            if (!rateGiven)
+            {
+                var (sourceType, sourceId) = (entries[0].SourceType, entries[0].SourceId);
+                var savedRate = await db.AccountLedgerEntries.AsNoTracking()
+                    .Where(e => e.SourceType == sourceType && e.SourceId == sourceId)
+                    .Select(e => (decimal?)e.Amount.Rate).FirstOrDefaultAsync(ct);
+                if (savedRate is { } saved) SetRate(saved);
+            }
             if (await DepositExistsAsync(db, entries, auditTrail, ct))
             {
                 await dbTx.RollbackAsync(ct);
@@ -370,14 +389,29 @@ public sealed class CashRepository(IDbContextFactory<AppDbContext> factory) : IC
             {
                 var rows = await db.AccountLedgerEntries.AsNoTracking()
                     .Where(e => e.AccountType == LedgerAccountType.Depozito && e.AccountRef == customerId)
-                    .Select(e => new { e.Direction, A = e.Amount.Amount, R = e.Amount.Rate })
                     .ToListAsync(ct);
-                var kept = rows.Sum(r => r.Direction == LedgerDirection.Credit ? r.A * r.R : -(r.A * r.R));
-                var outflow = entries
+                var kept = -rows.Sum(e => e.SignedBase);
+                var (heldAmount, bookedRate) = requested.Currency == "TRY" ? (0m, 0m) : DepositHoldings.Held(rows, requested.Currency);
+                // Nothing held in this currency (e.g. refunding a EUR deposit in TRY): only the TRY-value check below applies.
+                if (heldAmount > 0m)
+                {
+                    if (requested.Amount > heldAmount)
+                        throw new ValidationException(
+                            $"İşlem tutarı ({requested.Amount:0.####} {requested.Currency}) tutulan depozitoyu ({heldAmount:0.####} {requested.Currency}) aşamaz.", "tutar");
+                    if (rateGiven && decimal.Round(requested.Rate, 6) != bookedRate)
+                        throw new ValidationException(
+                            $"Bu depozito {bookedRate:0.######} kurundan tutuluyor; iade, mahsup ve irat aynı kurdan yazılır. Kur alanını boş bırakın.", "kur");
+                    SetRate(bookedRate);
+                }
+                if (entries[0].Amount.Rate <= 0m) // no daily rate and nothing held in this currency
+                    throw new ValidationException($"{requested.Currency} için kur bulunamadı; kur alanını doldurun.", "kur");
+                // Compared in cents, like the balance on the screen: the shown amount must be refundable.
+                kept = RoundToCents(kept);
+                var outflow = RoundToCents(entries
                     .Where(e => e.AccountType == LedgerAccountType.Depozito && e.Direction == LedgerDirection.Debit)
-                    .Sum(e => e.Amount.AmountInBase);
+                    .Sum(e => e.Amount.AmountInBase));
                 if (outflow > kept)
-                    throw new ValidationException($"İşlem tutarı ({outflow}) tutulan depozitoyu ({kept}) aşamaz.");
+                    throw new ValidationException($"İşlem tutarı ({outflow:0.##} TL) tutulan depozitoyu ({kept:0.##} TL) aşamaz.", "tutar");
             }
 
             if (auditTrail is not null)
@@ -534,8 +568,11 @@ public sealed class CashRepository(IDbContextFactory<AppDbContext> factory) : IC
             .Where(e => e.AccountType == LedgerAccountType.Depozito && e.AccountRef == customerId)
             .Select(e => new { e.Direction, e.Amount })
             .ToListAsync(ct);
-        return rows.Sum(r => r.Direction == LedgerDirection.Credit ? r.Amount.AmountInBase : -r.Amount.AmountInBase);
+        return RoundToCents(rows.Sum(r => r.Direction == LedgerDirection.Credit ? r.Amount.AmountInBase : -r.Amount.AmountInBase));
     }
+
+    /// <summary>Hides the sub-cent remainder left by rounding the average rate to 6 decimals.</summary>
+    private static decimal RoundToCents(decimal amount) => decimal.Round(amount, 2, MidpointRounding.AwayFromZero);
 
     public async Task<Dictionary<Guid, decimal>> GetDepositBalancesAsync(CancellationToken ct = default)
     {
@@ -546,7 +583,7 @@ public sealed class CashRepository(IDbContextFactory<AppDbContext> factory) : IC
             .Select(e => new { e.AccountRef, e.Direction, e.Amount })
             .ToListAsync(ct);
         return rows.GroupBy(r => r.AccountRef!.Value)
-            .Select(g => (g.Key, Bakiye: g.Sum(r => r.Direction == LedgerDirection.Credit ? r.Amount.AmountInBase : -r.Amount.AmountInBase)))
+            .Select(g => (g.Key, Bakiye: RoundToCents(g.Sum(r => r.Direction == LedgerDirection.Credit ? r.Amount.AmountInBase : -r.Amount.AmountInBase))))
             .Where(x => x.Bakiye != 0m)
             .ToDictionary(x => x.Key, x => x.Bakiye);
     }

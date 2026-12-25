@@ -224,7 +224,7 @@ public sealed class FleetRentalService(
     /// <summary>F5.1 adversarial M2 — savunmacı vade: sınırdan önce yazılmış bozuk bir satır (ör. BasTar 9999) takvim
     /// taşmasında tüm listeyi 500'e düşürmesin; taşan vade takvimin son anına kırpılır (tutarlar etkilenmez).</summary>
     private static DateTimeOffset Due(DateTimeOffset start, int month)
-        => start <= DateTimeOffset.MaxValue.AddMonths(-month) ? start.AddMonths(month) : DateTimeOffset.MaxValue;
+        => start <= DateTimeOffset.MaxValue.AddMonths(-month - 1) ? Periods.PeriodLock.AddLocalMonths(start, month) : DateTimeOffset.MaxValue;
 
     private static decimal Round(decimal x) => Math.Round(x, 2, MidpointRounding.AwayFromZero);
 }

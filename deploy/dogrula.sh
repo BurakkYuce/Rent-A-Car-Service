@@ -51,7 +51,7 @@ if sudo -u postgres psql -tAc "select rolbypassrls or rolsuper from pg_roles whe
 else
     ok "racar_app NOBYPASSRLS"
 fi
-# Üç platform tablosu bilinçli RLS'siz (kiracı henüz bilinmeden okunurlar) — liste ModelGuardTests ile aynı.
+# Three platform tables have no RLS on purpose (read before the tenant is known); same list as ModelGuardTests.
 RLSSIZ=$(sudo -u postgres psql -d racar -tAc \
     "select count(*) from pg_tables t join pg_class c on c.relname=t.tablename
      where t.schemaname='public' and not c.relrowsecurity
@@ -93,8 +93,8 @@ else
         for h in content-security-policy x-content-type-options x-frame-options referrer-policy strict-transport-security; do
             grep -qi "^$h:" <<<"$BASLIK" && ok "başlık: $h" || kotu "başlık EKSİK: $h"
         done
-        # Belirteçsiz yazma reddedilmeli. Çıkış ucu: gövde istemez, oturumsuz çağrıda yan etkisi yoktur;
-        # CSRF kapalı olsaydı 204 dönerdi. (Ortam yanlışsa yukarıdaki HSTS başlığı eksik çıkar.)
+        # A write without the token must be refused. Logout needs no body and has no side effect without a session;
+        # with CSRF off it would answer 204. (A wrong environment shows up as the missing HSTS header above.)
         KOD=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST -H 'Content-Length: 0' "https://$DOMAIN/api/ui/v1/oturum/cikis" 2>/dev/null || true)
         [[ "$KOD" == "400" ]] && ok "CSRF koruması aktif (token'sız POST → 400)" \
             || kotu "Token'sız POST → ${KOD:-000} (400 bekleniyordu) — CSRF koruması çalışmıyor olabilir"

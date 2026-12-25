@@ -68,6 +68,7 @@ public static class DependencyInjection
         services.AddScoped<CancelReasonService>();
         services.AddScoped<ReservationSourceService>();
         services.AddScoped<ReservationSourceRuleService>(); // FAZ-49: kaynak kural matrisi tüketimi
+        services.AddScoped<TenantBookingRules>();
         services.AddScoped<RentACar.Application.VehicleSegments.VehicleSegmentService>();
         services.AddScoped<RentACar.Application.VehicleTypes.VehicleTypeService>();
         services.AddScoped<RentACar.Application.VehicleOwners.VehicleOwnerService>();

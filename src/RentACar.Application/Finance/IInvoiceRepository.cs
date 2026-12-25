@@ -2,10 +2,17 @@ using RentACar.Domain.Entities;
 
 namespace RentACar.Application.Finance;
 
+/// <summary>Pickup branch of the rental an invoice belongs to.</summary>
+public sealed record InvoiceBranch(Guid InvoiceId, Guid? SubeId, string? Office);
+
 public interface IInvoiceRepository
 {
     Task<IReadOnlyList<Invoice>> ListAsync(CancellationToken ct = default);
     Task<Invoice?> FindAsync(Guid id, CancellationToken ct = default);
+
+    /// <summary>Branch of each invoice through its rental: <c>RentalId</c>, else a difference invoice's <c>KaynakKiraId</c>, else the
+    /// same two of a refund's source invoice. Invoices without a rental (manual) are absent from the result.</summary>
+    Task<IReadOnlyList<InvoiceBranch>> ListBranchesAsync(IReadOnlyCollection<Guid> invoiceIds, CancellationToken ct = default);
 
     /// <summary>FAZ-54 — süzgeçli fatura listesi; cari/araç künyesi çözümlenmiş (PII çözülmez).</summary>
     Task<IReadOnlyList<InvoiceRow>> SearchAsync(InvoiceFilter? filter = null, CancellationToken ct = default);

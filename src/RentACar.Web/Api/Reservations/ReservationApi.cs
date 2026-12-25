@@ -267,18 +267,22 @@ public static class ReservationApi
     }
 
     /// <summary>Kiraya çevir — yeni kira kimliği + sözleşme no (SPA kira formuna gider). Rezervasyonun fiyat taahhüdü
-    /// yeniden fiyatlanmadan kiraya taşınır (servis kuralı).</summary>
+    /// yeniden fiyatlanmadan kiraya taşınır (servis kuralı). Optional body: over the customer risk limit the answer is
+    /// 400 <c>errors.riskOnay</c>; a manager/admin resends with <c>riskOnay: true</c>.</summary>
     private static async Task<Results<Ok<KirayaCevirYaniti>, ProblemHttpResult>> ConvertToRental(
-        Guid id, ReservationService rezervasyonlar, RentalService kiralar, CancellationToken ct)
+        Guid id, ConvertReservationRequest? request, ReservationService rezervasyonlar, RentalService kiralar, CancellationToken ct)
     {
         if (await rezervasyonlar.GetAsync(id, ct) is null) return NotFoundProblem();
-        var rentalId = await rezervasyonlar.ConvertToRentalAsync(id, ct);
+        var rentalId = await rezervasyonlar.ConvertToRentalAsync(id, request?.RiskOnay ?? false, ct);
         var no = (await kiralar.GetAsync(rentalId, ct))?.SozlesmeNo ?? "";
         return TypedResults.Ok(new KirayaCevirYaniti(rentalId, no));
     }
 }
 
 // ---------------------------------------------------------------- istek gövdeleri
+
+/// <summary>Approval for <c>POST /rezervasyonlar/{id}/kiraya-cevir</c>; no body means not approved.</summary>
+public sealed record ConvertReservationRequest(bool RiskOnay = false);
 
 /// <summary>
 /// Rezervasyon alanları (<c>POST /rezervasyonlar</c>). Alan kümesi <see cref="ReservationService"/>'in yazdığı alanlarla

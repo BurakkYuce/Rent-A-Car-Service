@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RentACar.Application.Authorization;
+using RentACar.Application.Customers;
 using RentACar.Application.Reporting;
 using RentACar.Domain.Enums;
 using RentACar.Infrastructure.Persistence;
@@ -25,7 +26,7 @@ public static class ReportExportEndpoints
             // Ad kümesi tabanlı maske tembel yüklenir (adı olmayan raporlar ek sorgu yapmaz).
             var ct = req.HttpContext.RequestAborted;
             CustomerMask? nameMask = null;
-            async Task<CustomerMask> NameMask() => nameMask ??= await CustomerMask.LoadAsync(dbf, null, ct);
+            async Task<CustomerMask> NameMask() => nameMask ??= await dbf.LoadCustomerMaskAsync(null, ct);
 
             // Tarihler EKRANLA AYNI kuralla çözülür (Api/Reports/ReportPeriod): bağlantılar yyyy-MM-dd İSTANBUL günü
             // taşır. Eskiden FormParse.Date sunucunun yerel saatinde gece yarısına çeviriyordu → +03 sunucuda gün bir
@@ -179,7 +180,7 @@ public static class ReportExportEndpoints
         {
             s.Plaka, s.Sube, s.Grup, s.Segment, s.Gelir, s.Gider, s.NetKar,
             s.HesaplananKdv, s.GelirKdvDahil,
-            s.Sipp, s.Otopark, s.RezKaynagi, MaskName(mask, s.CariAd), s.CariBakiye,
+            s.Sipp, s.Otopark, s.RezKaynagi, mask.NameOrNull(s.CariAd), s.CariBakiye,
             s.DolulukYuzde, s.RevPacd, s.Adr,
             s.ReferansAylikMaliyet, s.ReferansFiloYonetimMaliyeti, s.ReferansToplamMaliyet, s.PotansiyelGelir
         }).ToList();
@@ -239,17 +240,17 @@ public static class ReportExportEndpoints
                     "Tutar", "Döviz", "Borç", "Alacak", "Yürüyen Bakiye" },
             lines.Select(l => new object?[]
             { DG(l.Tarih), l.SourceType, names.GetValueOrDefault(l.HesapId ?? Guid.Empty, "—"),
-              MaskName(mask, l.CariAd), l.BelgeNo, l.Sube, l.Kanal,
+              mask.NameOrNull(l.CariAd), l.BelgeNo, l.Sube, l.Kanal,
               l.Aciklama, l.Native, l.Doviz, l.Borc, l.Alacak, l.YuruyenBakiye }).ToList());
 
-    /// <summary>Export tarihi = YEREL gün+saat (ekranla aynı). Bkz. ListExportCatalog.DG.</summary>
-    private static string DG(DateTimeOffset d) => d.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
+    /// <summary>Istanbul date and time, same as the screen. See <see cref="ExportDate"/>.</summary>
+    private static string DG(DateTimeOffset d) => ExportDate.Text(d, "yyyy-MM-dd HH:mm");
 
     /// <summary>Ekranla (ReportApi.Customer) aynı: ad, telefon ve e-posta carinin kendi anonimlik bayraklarıyla.</summary>
     private static async Task<Table> AccountBalance(
         IDbContextFactory<AppDbContext> dbf, CancellationToken ct, IReadOnlyList<CariBalanceDto> rows)
     {
-        var mask = await CustomerMask.LoadAsync(dbf, rows.Select(c => c.CariId), ct);
+        var mask = await dbf.LoadCustomerMaskAsync(rows.Select(c => c.CariId), ct);
         return new("Cari Bakiye",
             new[] { "Cari", "Telefon", "Mail Adresi", "Banka", "Döviz", "Borç", "Alacak", "Bakiye" },
             rows.Select(c => new object?[]
@@ -260,7 +261,6 @@ public static class ReportExportEndpoints
     }
 
     /// <summary>Kimliksiz satırdaki cari adı: boşsa boş kalır, anonim carinin adıysa sabit etiket.</summary>
-    private static string? MaskName(CustomerMask mask, string? name) => name is null ? null : mask.Name(name);
 
     /// <summary>FAZ-27 — pivot: ilk kolon kırılım, sonra aylar, en sonda toplam. Ay kolonları
     /// VERİDEN değil pencereden gelir; boş ay da kolon olarak yazılır (ekranla aynı küme).</summary>
@@ -292,7 +292,7 @@ public static class ReportExportEndpoints
     private static async Task<Table> Aging(
         IDbContextFactory<AppDbContext> dbf, CancellationToken ct, IReadOnlyList<AgingRowDto> rows)
     {
-        var mask = await CustomerMask.LoadAsync(dbf, rows.Select(a => a.CariId), ct);
+        var mask = await dbf.LoadCustomerMaskAsync(rows.Select(a => a.CariId), ct);
         return new("Yaşlandırma", new[] { "Cari", "0-30", "31-60", "61-90", "90+", "Toplam" },
             rows.Select(a => new object?[] { mask.Name(a.CariId, a.Ad), a.B0_30, a.B31_60, a.B61_90, a.B90Plus, a.Toplam })
                 .ToList());
@@ -325,7 +325,7 @@ public static class ReportExportEndpoints
     private static Table InvoicePeriod(IReadOnlyList<FaturaDonemRow> rows, CustomerMask mask)
         => new("Fatura Dönem", new[] { "No", "Tarih", "Vade", "Cari", "Toplam", "Durum", "İade" },
             rows.Select(r => new object?[]
-            { r.No, r.Tarih, r.VadeTarihi, MaskName(mask, r.Cari), r.GenelToplam, r.Durum, r.IadeMi ? "Evet" : "Hayır" }).ToList());
+            { r.No, r.Tarih, r.VadeTarihi, mask.NameOrNull(r.Cari), r.GenelToplam, r.Durum, r.IadeMi ? "Evet" : "Hayır" }).ToList());
 
     /// <summary>FAZ-53 — kira faturalama durumu. Tarihler ekrandakiyle AYNI biçimde (belge günü).</summary>
     private static Table RentalInvoiceStatus(IReadOnlyList<KiraFaturaDurumRow> rows, CustomerMask mask)
@@ -334,7 +334,7 @@ public static class ReportExportEndpoints
                     "Çıkış Ofisi", "Faturalanan", "Fatura Adet", "Faturalanan Tutar" },
             rows.Select(r => new object?[]
             {
-                r.SozlesmeNo, r.Plaka, MaskName(mask, r.Cari),
+                r.SozlesmeNo, r.Plaka, mask.NameOrNull(r.Cari),
                 ExportDate.Day(r.BasTar), ExportDate.Day(r.BitTar), r.Durum,
                 r.Ofis, r.Faturalanan ? "Evet" : "Hayır", r.FaturaAdet, r.FaturalananTutar
             }).ToList());
@@ -363,7 +363,7 @@ public static class ReportExportEndpoints
     {
         var list = rows.Select(r => new object?[]
         {
-            r.Plaka, r.Sipp, r.Grup, r.AracSahibi, r.CikisOfisi, r.SozlesmeNo, MaskName(mask, r.Musteri),
+            r.Plaka, r.Sipp, r.Grup, r.AracSahibi, r.CikisOfisi, r.SozlesmeNo, mask.NameOrNull(r.Musteri),
             ExportDate.Day(r.BasTar), ExportDate.Day(r.BitTar), r.Gun,
             r.GunlukKira, r.GunlukHizmet, r.GunlukToplam
         }).ToList();
@@ -421,7 +421,7 @@ public static class ReportExportEndpoints
     {
         var rows = d.Satirlar.Select(r => new object?[]
         {
-            r.Tur, r.No, ExportDate.Day(r.Tarih), MaskName(mask, r.Cari), r.Durum,
+            r.Tur, r.No, ExportDate.Day(r.Tarih), mask.NameOrNull(r.Cari), r.Durum,
             r.Net20, r.Kdv20, r.Net10, r.Kdv10, r.Net1, r.Kdv1, r.Net0,
             r.DigerNet, r.DigerKdv, r.ToplamNet, r.ToplamKdv
         }).ToList();

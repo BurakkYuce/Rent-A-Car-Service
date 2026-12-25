@@ -247,7 +247,7 @@ public sealed class FleetStatusTests(PostgresFixture fx)
     /// Oracle elle: 7 Ocak → 10 Ocak arası 3 gündür.
     /// </summary>
     [Theory]
-    [InlineData("2026-01-07T23:30:00Z", "2026-01-10T00:30:00Z", 3)]
+    [InlineData("2026-01-07T23:30:00+03:00", "2026-01-10T00:30:00+03:00", 3)]
     [InlineData("2026-01-10T08:00:00Z", "2026-01-10T20:00:00Z", 0)]
     [InlineData("2026-01-12T08:00:00Z", "2026-01-10T20:00:00Z", -2)]
     public void KalanGun_takvim_gunu_farkidir(string now, string end, int expected)

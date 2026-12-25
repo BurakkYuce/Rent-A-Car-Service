@@ -248,7 +248,7 @@ public sealed class RegulationService(IRegulationRepository repository, ICurrent
             var cap = remaining + penalty;
             var amount = CheckAmount(g.Tutar, cap, "Muayene");
             var money = new Money(amount, currencyUnit, resolvedRate);
-            var desc = $"Muayene ödeme {rec.MuayeneTarihi.LocalDateTime:dd.MM.yyyy} (#{order})"
+            var desc = $"Muayene ödeme {PeriodLock.LocalDay(rec.MuayeneTarihi):dd.MM.yyyy} (#{order})"
                 + (penalty > 0m ? $" (+ceza {penalty})" : "");
             var row = new MuayeneOdeme
             {

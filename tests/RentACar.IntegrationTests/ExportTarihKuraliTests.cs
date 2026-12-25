@@ -5,7 +5,7 @@ using RentACar.Web.Reports;
 namespace RentACar.IntegrationTests;
 
 /// <summary>
-/// Export tarih kuralı — <b>YEREL TAKVİM GÜNÜ</b> (<see cref="ExportDate"/>). DB gerektirmez.
+/// Export and PDF date rule: <b>Istanbul calendar day</b> (<see cref="ExportDate"/>). Needs no DB.
 ///
 /// <para><b>Neden bu test var:</b> tarih alanları forma yerel gün olarak girilir ve
 /// <c>FormParse.Date</c> UTC'ye çevirir (01.03 00:00 +03 → 28.02 21:00 UTC). Export'lar bir dönem
@@ -54,12 +54,43 @@ public sealed class ExportTarihKuraliTests
         Assert.Null(ExportDate.Day(null, Istanbul));
     }
 
+    [Fact]
+    public void Text_converts_day_and_time_to_the_zone()
+    {
+        var stamp = new DateTimeOffset(2026, 2, 28, 21, 30, 0, TimeSpan.Zero);
+        Assert.Equal("01.03.2026 00:30", ExportDate.Text(stamp, "dd.MM.yyyy HH:mm", Istanbul));
+        // Istanbul is also the default: production runs in UTC and the server zone must not be used.
+        Assert.Equal("01.03.2026 00:30", ExportDate.Text(stamp, "dd.MM.yyyy HH:mm"));
+        Assert.Equal("2026-03-01", ExportDate.Day(stamp));
+        Assert.Equal(new DateTime(2026, 3, 1, 0, 30, 0), ExportDate.Cell(stamp));
+    }
+
     /// <summary>
-    /// Katalogların kuralı GERÇEKTEN kullandığı: aynı damga hem katalogdan hem kuraldan geçirilir.
-    /// Biri ham UTC'ye dönerse (regresyon) bu iddia, yerel dilim UTC olmayan her makinede kırılır.
+    /// PDF text cannot be read back in a test, so the rule is locked in the source: no line may use the server's time zone
+    /// (<c>LocalDateTime</c>, <c>TimeZoneInfo.Local</c>, <c>DateTime.Now/Today</c>). Production runs in UTC, where
+    /// those print the Istanbul day one day early.
     /// </summary>
     [Fact]
-    public void Katalog_ciktisi_kuralla_AYNI_gunu_yazar()
+    public void Server_code_never_uses_the_machine_time_zone()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(root!.FullName, "RentACar.slnx"))) root = root.Parent;
+
+        var findings = new[] { "RentACar.Domain", "RentACar.Application", "RentACar.Infrastructure", "RentACar.Web" }
+            .SelectMany(p => Directory.EnumerateFiles(Path.Combine(root.FullName, "src", p), "*.cs", SearchOption.AllDirectories))
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+            .SelectMany(f => File.ReadLines(f).Select((line, i) => (f, i, line)))
+            .Where(x => !x.line.TrimStart().StartsWith("//", StringComparison.Ordinal)
+                && System.Text.RegularExpressions.Regex.IsMatch(x.line, @"\.LocalDateTime\b|\.ToLocalTime\(|TimeZoneInfo\.Local\b|\bDateTime(Offset)?\.(Now|Today)\b"))
+            .Select(x => $"{Path.GetRelativePath(root.FullName, x.f)}:{x.i + 1}  {x.line.Trim()}")
+            .ToList();
+
+        Assert.True(findings.Count == 0, "Dates that depend on the server time zone:\n  " + string.Join("\n  ", findings));
+    }
+
+    /// <summary>Catalogs really use the rule; the expected day is written by hand.</summary>
+    [Fact]
+    public void Catalog_output_shows_the_Istanbul_day()
     {
         var stamp = new DateTimeOffset(2026, 2, 28, 21, 0, 0, TimeSpan.Zero);
         var vehicle = new Vehicle
@@ -73,8 +104,7 @@ public sealed class ExportTarihKuraliTests
         var purchaseIdx = t.Headers.ToList().IndexOf("Alım Tarihi");
         Assert.True(registrationIdx >= 0 && purchaseIdx >= 0);
 
-        var expected = ExportDate.Day(stamp);   // üretim yolu = makinenin yerel dilimi
-        Assert.Equal(expected, t.Rows[0][registrationIdx]);
-        Assert.Equal(expected, t.Rows[0][purchaseIdx]);
+        Assert.Equal("2026-03-01", t.Rows[0][registrationIdx]);
+        Assert.Equal("2026-03-01", t.Rows[0][purchaseIdx]);
     }
 }

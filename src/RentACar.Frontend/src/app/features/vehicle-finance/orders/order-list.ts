@@ -19,6 +19,7 @@ import { ApiIstemcisi } from '@core/api/api-client';
 import { ConfirmService } from '@core/feedback/confirm-service';
 import { ToastService } from '@core/feedback/toast-service';
 import { translationFunction } from '@core/i18n/translation';
+import { DUGME_IZINLERI } from '@core/session/button-permissions';
 import { SessionService } from '@core/session/session-service';
 import { genelGosterilir } from '@core/session/session-interceptor';
 import { FetchPolicy } from '@core/data/fetch-policy';
@@ -126,11 +127,15 @@ export class OrderList {
     bit: new FormControl<string | null>(null),
   });
 
-  protected readonly export = computed<DisaAktarma>(() => ({
-    yol: '/listeler/export/arac-siparisleri',
-    parametreler: exportParameters(this.query.sorgu().filtreler, ORDER_EXPORT_NAMES),
-    bicimler: ['excel', 'csv', 'pdf'],
-  }));
+  protected readonly export = computed<DisaAktarma | null>(() =>
+    this.session.hasPermissions(DUGME_IZINLERI.kiraDisaAktar.izinler)
+      ? {
+          yol: '/listeler/export/arac-siparisleri',
+          parametreler: exportParameters(this.query.sorgu().filtreler, ORDER_EXPORT_NAMES),
+          bicimler: ['excel', 'csv', 'pdf'],
+        }
+      : null,
+  );
 
   constructor() {
     const policy = inject(FetchPolicy);

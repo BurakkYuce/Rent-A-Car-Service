@@ -20,6 +20,7 @@ import { type UnsavedChangesOwner, pageLeaveGuard } from '@core/form/unsaved-cha
 import { ConfirmService } from '@core/feedback/confirm-service';
 import { ToastService } from '@core/feedback/toast-service';
 import { translationFunction } from '@core/i18n/translation';
+import { DUGME_IZINLERI } from '@core/session/button-permissions';
 import { genelGosterilir } from '@core/session/session-interceptor';
 import { SessionService } from '@core/session/session-service';
 import { FetchPolicy } from '@core/data/fetch-policy';
@@ -126,10 +127,14 @@ export class PenaltyList implements UnsavedChangesOwner {
     islemSube: new FormControl<string | null>(null, Validators.maxLength(128)),
   });
 
-  protected readonly export = computed<DisaAktarma>(() => ({
-    yol: '/listeler/export/cezalar',
-    bicimler: ['excel', 'csv', 'pdf'],
-  }));
+  protected readonly export = computed<DisaAktarma | null>(() =>
+    this.session.hasPermissions(DUGME_IZINLERI.kiraDisaAktar.izinler)
+      ? {
+          yol: '/listeler/export/cezalar',
+          bicimler: ['excel', 'csv', 'pdf'],
+        }
+      : null,
+  );
 
   private readonly dirtyForms = new Set<string>();
 

@@ -25,25 +25,22 @@ namespace RentACar.Web.Api.FinanceDocuments;
 public static partial class InvoiceUiApi
 {
     private static async Task<Results<Ok<EDocumentDto>, ProblemHttpResult>> QueueEDocument(
-        Guid id, InvoiceService invoices, EDocumentService edocs, ICurrentUser user, IDbContextFactory<AppDbContext> dbf,
-        CancellationToken ct)
+        Guid id, InvoiceService invoices, EDocumentService edocs, CancellationToken ct)
     {
         var inv = await invoices.GetAsync(id, ct);
         if (inv is null) return F5Shared.NotFound("Fatura bulunamadı.");
-        await using (var db = await dbf.CreateDbContextAsync(ct))
-            RequireInScope(user, (await InvoiceBranchesAsync(db, [inv], ct))[inv.Id]);
+        await invoices.RequireInScopeAsync(id, ct);
         await edocs.QueueAsync(id, ct);
         return TypedResults.Ok(await EDocumentOfAsync(inv, edocs, ct));
     }
 
     private static async Task<Results<Ok<EDocumentDto>, ProblemHttpResult>> CancelEDocument(
-        Guid id, EDocumentCancelRequest req, InvoiceService invoices, EDocumentService edocs, ICurrentUser user,
-        IDbContextFactory<AppDbContext> dbf, CancellationToken ct)
+        Guid id, EDocumentCancelRequest req, InvoiceService invoices, EDocumentService edocs,
+        CancellationToken ct)
     {
         var inv = await invoices.GetAsync(id, ct);
         if (inv is null) return F5Shared.NotFound("Fatura bulunamadı.");
-        await using (var db = await dbf.CreateDbContextAsync(ct))
-            RequireInScope(user, (await InvoiceBranchesAsync(db, [inv], ct))[inv.Id]);
+        await invoices.RequireInScopeAsync(id, ct);
         Text(req.Gerekce, EDocumentService.ReasonMaxLength, "gerekce");
         await edocs.CancelAsync(id, req.Gerekce, ct);
         return TypedResults.Ok(await EDocumentOfAsync(inv, edocs, ct));
