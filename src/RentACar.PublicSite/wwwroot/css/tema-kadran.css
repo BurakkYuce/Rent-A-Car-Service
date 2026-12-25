@@ -359,7 +359,7 @@ a.kd-mini:hover { text-decoration: underline; }
 
 /* ------------------------------------------------- PHOTO SCREEN AND LAMPS */
 .kd-screen { position: relative; display: block; overflow: hidden; aspect-ratio: 3 / 2; border: 3px solid var(--scene-dial); border-radius: var(--radius-m); background: var(--scene-dial); color: var(--glow); }
-.kd-screen img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 7px; }
+.kd-screen img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 7px; }
 .kd-screen svg { width: 100%; height: 100%; }
 .kd-badge { position: absolute; inset: auto 0 0; margin: 0; padding: .2rem .5rem; background: var(--scene-dial); color: var(--glow); font-size: .875rem; font-weight: 600; text-align: center; }
 .kd-lamps { display: flex; flex-wrap: wrap; gap: .15rem .85rem; margin: 0; padding: 0; list-style: none; line-height: 1.3; }
@@ -437,7 +437,7 @@ a.kd-mini:hover { text-decoration: underline; }
 
 /* ----------------------------------------------------------- RESULTS TABLE */
 .kd-listbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; }
-.sonuc-ozet { margin: 0; }
+.sonuc-ozet { margin: 0; padding-block: .5rem; }
 .sonuc-ozet strong { font: 800 1.25rem/1.2 var(--font-display); }
 .fleet-filter { margin: 0; border: 2px solid var(--line-strong); border-radius: var(--btn-radius); }
 .fleet-filter > summary { min-height: 44px; list-style-position: inside; }
@@ -543,8 +543,9 @@ a.kd-mini:hover { text-decoration: underline; }
 /* Questions: every line has a lamp that lights when the answer is open. */
 .sss-liste, .sss { border-color: var(--line-strong); }
 .sss > summary { font-size: 1.125rem; font-weight: 700; }
-.sss > summary::after, .sss[open] > summary::after { content: ""; width: 20px; height: 20px; border: 3px solid var(--mark); border-radius: 50%; }
-.sss[open] > summary::after { background: var(--accent); }
+/* Plus and minus, as on the volume knob. */
+.sss > summary::after, .sss[open] > summary::after { content: ""; flex: none; width: 20px; height: 20px; --bar: linear-gradient(var(--mark), var(--mark)); background: var(--bar) 50% / 100% 4px no-repeat, var(--bar) 50% / 4px 100% no-repeat; }
+.sss[open] > summary::after { background: var(--bar) 50% / 100% 4px no-repeat; }
 .yazilar { gap: var(--space-3) var(--space-4); }
 .yazi { border: 0; border-top: 3px solid var(--mark); border-radius: 0; background: none; }
 .yazi .foto-yok { display: none; }
@@ -610,6 +611,9 @@ a.kd-mini:hover { text-decoration: underline; }
 .kd-one-dial { --r: 74cqw; --rn: calc(var(--r) * .72); --num: clamp(1.125rem, 6.2cqw, 2.25rem); --lab-max: 30cqw; --lab: .9375rem; --top: 8px; position: relative; height: calc(var(--r) * .62 + 2.75rem); overflow: clip; isolation: isolate; border-radius: var(--radius-l) var(--radius-l) 0 0; background: var(--scene-dial); }
 /* Four or more rates share the arc: smaller, so that they do not touch. */
 .kd-one-dial:has(li:nth-child(4)) { --num: clamp(.9375rem, 4.4cqw, 1.625rem); --lab: .8125rem; --lab-max: 19cqw; }
+/* Prices with kuruş ("₺2.133,33") are half as long again; the outer one must stay on the face. */
+.kd-one-dial-long { --num: clamp(.875rem, 4.3cqw, 1.5rem); }
+.kd-one-dial .kd-stops li { left: calc(50% + var(--x) * var(--rn) * .92); }
 .kd-one-dial .kd-dial::before { inset: auto 0 0; height: 0; }
 .kd-one-rates .arama { border-radius: 0 0 var(--radius-l) var(--radius-l); clip-path: inset(0 -2px -2px); }
 .kd-one-terms { margin-top: var(--space-3); }
@@ -632,7 +636,7 @@ main > .wrap + .bolum-kontrast { margin-top: var(--space-5); }
 .talep-form legend { float: left; margin: 0; padding: 0 0 .4rem; color: var(--glow); font-size: 1.25rem; font-weight: 800; border-bottom: 1px solid var(--line); }
 .talep-form .btn-genis { min-height: 58px; font-size: 1.25rem; }
 .ozet-kart { border: 0; border-radius: var(--radius-l); box-shadow: 0 0 0 2px var(--face-mark); }
-.ozet-kart img { object-fit: contain; background: var(--scene-dial); }
+.ozet-kart img { background: var(--scene-dial); }
 .ozet-kart p { margin-block: .25rem; }
 .ozet-kart a { display: inline-flex; align-items: center; min-height: 44px; }
 .ozet-kart .stay-total { display: grid; gap: .35rem; justify-content: start; }
@@ -641,7 +645,7 @@ main > .wrap + .bolum-kontrast { margin-top: var(--space-5); }
   .ozet-kart img { aspect-ratio: 4 / 3; }
   .ozet-kart h2 { font-size: 1.125rem; }
 }
-@media (max-width: 640px) { .talep-form .iki-sutun:has([type="date"], [type="time"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 360px) and (max-width: 640px) { .talep-form .iki-sutun:has([type="date"], [type="time"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Request received: engine running. The start button is lit, the lamps are off. */
 .onay-isaret { width: 104px; height: 104px; margin-top: 1rem; border: 6px solid var(--scene-dial); background: var(--accent); box-shadow: inset 0 0 0 5px var(--accent), inset 0 0 0 7px var(--accent-ink), 0 0 0 3px var(--face-mark); }

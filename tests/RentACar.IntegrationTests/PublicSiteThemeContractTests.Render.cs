@@ -350,7 +350,7 @@ public sealed partial class PublicSiteThemeContractTests
         Assert.DoesNotContain("role=\"status\"", browse);
 
         var search = WebUtility.HtmlDecode(await client.GetStringAsync($"/musaitlik?bas={Day(30)}&bit={Day(33)}"));
-        Assert.Contains("Bu tarihlerde müsait araç yok", search);
+        Assert.Contains("Şu anda sitede yayınlanmış araç yok", search); // other dates would not help
         Assert.Contains("role=\"status\"", search);
         Assert.Contains("href=\"/iletisim\"", search);
 

@@ -2,17 +2,15 @@
 
 @* Theme "otopark": welcome area, printed by OtoparkHome (it is not a slot of its own).
 
-   The entrance of the car park. The lane runs down the left edge of the screen, headline and search form lie next to it and
-   the first cars stand in three deep bays that open towards them, the price painted on the ground at the mouth. The first
-   car turns its roof over to its photo once it has parked, the others do so on hover, focus or while scrolling (OtoparkRoof).
+   The entrance of the car park. Headline and search form lie on the left and the first cars stand in three deep bays that open
+   towards them, the price painted on the ground at the mouth. Once parked, the cars turn their roofs over to their photos, one
+   after the other (OtoparkRoof).
    Fewer cars: fewer and larger bays. No car: the bays stay empty and carry only the painted parking sign.
 
    Phones: headline and form, then the same bays one below the other; the first one is on the first screen. The form comes
    first in the document and is usable in the first frame; no movement hides or delays text, prices or form. *@
 
 <section class="op-lot op-lot-@_bays.Count" style="--digits:@_digits" aria-labelledby="welcome-title">
-    <div class="op-entry" aria-hidden="true"><span class="op-drive"><OtoparkCar Body="cabrio" Paint="yellow" /></span></div>
-
     <div class="op-welcome">
         <h1 id="welcome-title" class="@TitleSize">@Model.Welcome.Title</h1>
         @if (Model.Welcome.Subtitle is { } subtitle) { <p class="op-sub">@subtitle</p> }
@@ -34,7 +32,7 @@
                             <span>günlük, @(b.Card.KdvDahil ? "KDV dahil" : "KDV hariç")</span>
                         </span>
                         <OtoparkRoof Name="@b.Card.Baslik" Slug="@b.Card.Slug" Features="b.Card.AllFeatures" PhotoId="b.Card.CoverPhotoId"
-                                     Turn="@(i == 0 ? "auto" : "hover")" Eager="@(i == 0)" />
+                                     Turn="auto" Eager="@(i == 0)" />
                     </a>
                 </li>
             }

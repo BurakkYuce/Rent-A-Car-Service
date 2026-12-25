@@ -129,7 +129,7 @@
     --danger: var(--p-red-300); --ok: var(--p-green-300);
     /* Most logos are dark lettering on transparent: in the dark they stand on the light scheme's ground. */
     --logo-plate: var(--day-bg);
-    --beam: .5;
+    --beam: .4;
   }
 }
 
@@ -172,7 +172,7 @@ main :is(p, li, dd) > a:only-child:not(.btn, .uf-link) { padding-block: .75rem; 
 .uf-car-glass { fill: var(--scene-road); }
 .uf-car-bag { fill: var(--scene-lamp); stroke: var(--scene-road); stroke-width: 2; }
 .uf-car-light { fill: var(--scene-line); }
-.uf-beam { fill: var(--scene-lamp); opacity: var(--beam, 0); }
+.uf-beam { fill: color-mix(in oklab, var(--scene-lamp) 45%, var(--scene-line)); opacity: var(--beam, 0); }
 
 /* ---- Road ---- */
 .uf-band { position: relative; height: var(--band); margin-top: -1px; background: var(--from); }
@@ -193,7 +193,7 @@ main :is(p, li, dd) > a:only-child:not(.btn, .uf-link) { padding-block: .75rem; 
 .uf-leg:not(.uf-left) > .uf-band .uf-road { transform: scaleX(-1); }
 .uf-car { position: absolute; z-index: 3; width: 48px; height: 24px; }
 .uf-car svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.uf-lit { --beam: .5; }
+.uf-lit { --beam: .4; }
 
 /* ---- A section of the home page ---- */
 .uf-leg, .uf-footer { position: relative; overflow-x: clip; background-color: var(--ground); color: var(--ground-ink); }
@@ -492,7 +492,7 @@ main :is(p, li, dd) > a:only-child:not(.btn, .uf-link) { padding-block: .75rem; 
 .uf-at-search { --at: 20%; }
 .uf-at-car { --sky: var(--scene-noon); --sky-ink: var(--scene-noon-ink); }
 .uf-at-form { --sky: var(--scene-sunset); --sky-ink: var(--scene-sunset-ink); }
-.uf-at-done { --sky: var(--scene-night); --sky-ink: var(--scene-night-ink); --beam: .5; --logo-plate: var(--day-bg); }
+.uf-at-done { --sky: var(--scene-night); --sky-ink: var(--scene-night-ink); --beam: .4; --logo-plate: var(--day-bg); }
 .uf-at-done .uf-brand img { padding: .3rem .5rem; }
 .uf-at-search .uf-vista { --at: 22%; }
 .uf-at-car .uf-vista { --at: 42%; }

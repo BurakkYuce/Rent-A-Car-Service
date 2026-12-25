@@ -5,7 +5,9 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using RentACar.Application.Bookings;
 using RentACar.Application.Branches;
+using RentACar.Application.Customers;
 using RentACar.Application.SiteContent;
 using RentACar.Application.SiteDesign;
 using RentACar.Application.Vehicles;
@@ -170,6 +172,29 @@ public sealed class PublicSiteVisitorFlowTests(PostgresFixture fx)
         Assert.DoesNotContain("araç müsait", html);
         Assert.Contains($"/araclar/{slug}", html); // the fleet stays on the page
         Assert.DoesNotContain("₺4.500", WebUtility.HtmlDecode(await client.GetStringAsync($"/araclar/{slug}?{stay}")));
+    }
+
+    [Fact]
+    public async Task Search_with_every_car_taken_advises_other_dates()
+    {
+        var tenant = await SeedTenantAsync();
+        using var host = new TestHost(fx.AppConnectionString);
+        await SeedCarAsync(host, tenant);
+        using (var s = host.ScopeFor(tenant))
+        {
+            var sp = s.ServiceProvider;
+            var customer = await sp.GetRequiredService<CustomerService>().CreateAsync(new CustomerInput { Tip = CustomerType.Bireysel, Ad = "Ada", Soyad = "M" });
+            var car = (await sp.GetRequiredService<VehicleService>().ListAsync()).Single().Id;
+            await sp.GetRequiredService<ReservationService>().CreateAsync(new BookingInput
+            {
+                MusteriId = customer, VehicleId = car, GunlukUcret = 1500m,
+                BasTar = DateTimeOffset.UtcNow.AddDays(9), BitTar = DateTimeOffset.UtcNow.AddDays(15),
+            });
+        }
+        using var factory = new PublicSiteFactory(fx, tenant);
+        var html = WebUtility.HtmlDecode(await factory.Client().GetStringAsync($"/musaitlik?bas={Iso(Day(11))}&bit={Iso(Day(13))}"));
+        Assert.Contains("Bu tarihlerde müsait araç yok", html);
+        Assert.DoesNotContain("Şu anda sitede yayınlanmış araç yok", html);
     }
 
     [Fact]

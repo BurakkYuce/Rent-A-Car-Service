@@ -3,7 +3,7 @@
 @* Theme "otopark": Home slot. FIXED signature (Components/Themes/README.md): Model (HomeModel).
 
    Entrance (OtoparkHero), then the sections in the COMPANY'S order. All of them are places on ONE painted floor, joined by the
-   driving lane at the head of each section (OtoparkLane): bays, zebra crossing, rule signs, directory board, information
+   crossing at the head of each section (OtoparkLane): bays, zebra crossing, rule signs, directory board, information
    pillar, posters on columns, exit barrier. No wrapper element: sections are direct children of <main>. *@
 
 <OtoparkHero Model="Model" TodayHours="@_today" />
@@ -21,7 +21,7 @@
             </section>
             break;
         case SiteSectionKind.Fleet:
-            <section class="bolum op-zone" id="@s.Id" aria-labelledby="@s.TitleId">
+            <section class="bolum op-zone @(Model.Fleet.Cards.Count <= OtoparkHero.BayCount ? "op-recount" : null)" id="@s.Id" aria-labelledby="@s.TitleId">
                 <OtoparkLane Index="lane" />
                 <div class="wrap">
                     <SectionHead Section="s" />
@@ -174,14 +174,13 @@
         var day = SiteDate.TodayDayOfWeek;
         _facts = SiteFactsText.Lines(Model.Branding?.Facts);
         _rating = SiteFactsText.Rating(Model.Branding?.Facts);
-        // The entrance shows the first cars already: the fleet goes on with the others. A small fleet starts over, those
-        // cars as drawings, so no photo stands on the page twice.
+        // The entrance shows the first cars already: the fleet goes on with the others. When it showed them all, the section
+        // starts over with the same bay numbers, the cars as drawings, so no photo stands on the page twice.
         var cards = Model.Fleet.Cards;
         var rest = cards.Skip(OtoparkHero.BayCount).ToList();
         _fleet = Model.Fleet with
         {
-            Cards = rest.Count >= OtoparkHero.BayCount ? rest
-                : [.. rest, .. cards.Take(OtoparkHero.BayCount).Select(c => c with { CoverPhotoId = null })],
+            Cards = rest.Count > 0 ? rest : [.. cards.Select(c => c with { CoverPhotoId = null })],
         };
 
         var branches = BranchOffices.Ordered(Model.Branches).ToList();

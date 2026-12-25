@@ -99,6 +99,11 @@
     private string? _closed;
     /// <summary>Free cars at the other branches when the chosen one has none.</summary>
     private int _elsewhere;
+    /// <summary>The company has no listing at all: other dates would not help.</summary>
+    private bool _noListing;
+
+    private static readonly FleetEmptyState NoListing = new("Şu anda sitede yayınlanmış araç yok",
+        "Filomuz hakkında bilgi almak için bize ulaşın.", [new("/iletisim", "İletişim bilgileri")]);
 
     private string? ChosenBranch => _branches.FirstOrDefault(b => b == Branch);
     private string AllBranchesHref => QueryHelpers.AddQueryString("/musaitlik", new Dictionary<string, string?>
@@ -170,6 +175,7 @@
                 // PR-20: sonuç yoksa bile üç çıkış yolu: tarihi değiştir (form yukarıda), tüm filoyu gör, ya da
                 // doğrudan ulaş. Metin bir vaat içermez — yalnız durumu söyler.
                 Empty = all.Count > 0 ? FilteredOut(filter, live: true)
+                    : _noListing ? NoListing with { Live = true }
                     : _elsewhere > 0 ? new FleetEmptyState($"{ChosenBranch} şubesinde bu tarihlerde müsait araç yok",
                         $"Aynı tarihlerde diğer şubelerimizde {_elsewhere} araç müsait.",
                         [new(AllBranchesHref, "Bütün şubelerdeki araçları göster"), new("/iletisim", "Bize ulaşın")], Live: true)
@@ -192,8 +198,7 @@
             Filter = fleetFilter,
             Summary = new FleetSummary($"Filoda {fleet.Count} araç",
                 "Günlük fiyatlar aşağıda. Tarih girerseniz o aralıkta gerçekten boşta olanları ve toplam tutarı gösteririz."),
-            Empty = allFleet.Count > 0 ? FilteredOut(fleetFilter, live: false) : new FleetEmptyState("Şu anda sitede yayınlanmış araç yok",
-                "Filomuz hakkında bilgi almak için bize ulaşın.", [new("/iletisim", "İletişim bilgileri")]),
+            Empty = allFleet.Count > 0 ? FilteredOut(fleetFilter, live: false) : NoListing,
         };
     }
 
@@ -272,6 +277,7 @@
                 string.IsNullOrWhiteSpace(Branch) ? null : Branch);
             if (results.Count == 0 && ChosenBranch is not null)
                 _elsewhere = (await Showcase.SearchAvailabilityAsync(_start.Value.ToUniversalTime(), _end.Value.ToUniversalTime(), null)).Count;
+            _noListing = results.Count == 0 && _elsewhere == 0 && (await Showcase.ListShowcaseGroupsAsync()).Count == 0;
             _closed = BranchOffices.ClosedNotice(branches, Branch, SiteDate.Stay(Start, End, StartTime, EndTime));
             _requestedAvailable = !string.IsNullOrWhiteSpace(Listing) && results.Any(r => r.Slug == Listing);
             if (!string.IsNullOrWhiteSpace(Listing) && !_requestedAvailable)

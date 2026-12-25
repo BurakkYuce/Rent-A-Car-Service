@@ -59,7 +59,7 @@
 
     <section class="kd-one-rates" aria-labelledby="rates-title">
         <h2 id="rates-title">Günlük fiyat</h2>
-        <div class="kd-one-dial">
+        <div class="kd-one-dial @(Model.Rates.Any(r => PriceText.Tl(r.Amount).Length > 7) ? "kd-one-dial-long" : null)">
             <KadranDial At="_needle">
                 <ul class="kd-stops">
                     @for (var i = 0; i < Model.Rates.Count; i++)

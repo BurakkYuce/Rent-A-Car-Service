@@ -253,6 +253,8 @@ input, select, textarea, [id] { scroll-margin-top: 110px; }
 @media (prefers-reduced-motion: no-preference) {
   .op-roof-auto :is(img, .op-roof-car) { animation: op-roof-photo .6s .35s cubic-bezier(.6, 0, .4, 1) backwards; }
   .op-roof-auto .op-roof-car { visibility: visible; animation-name: op-roof-car; animation-fill-mode: both; }
+  .op-bay:nth-child(2) .op-roof-auto > * { animation-delay: .75s; }
+  .op-bay:nth-child(3) .op-roof-auto > * { animation-delay: 1.15s; }
   .op-bay .op-roof { animation: op-park .9s cubic-bezier(.2, .7, .2, 1) backwards; }
   .op-bay:nth-child(2) .op-roof { animation-delay: .12s; }
   .op-bay:nth-child(3) .op-roof { animation-delay: .24s; }
@@ -263,16 +265,11 @@ input, select, textarea, [id] { scroll-margin-top: 110px; }
   @keyframes op-roof-car { from { transform: rotateX(0deg); } 49.9% { opacity: 1; } 50% { opacity: 0; } to { transform: rotateX(-180deg); opacity: 0; } }
   /* --turned: 1 shows the drawing, 0 the photo. Scrolling only switches it, the turn itself is a transition: a roof never
      rests half way. */
-  :is(.op-roof-hover, .op-roof-scroll) > * { transition: transform .65s cubic-bezier(.6, 0, .4, 1), opacity 0s .325s; }
-  :is(.op-roof-hover, .op-roof-scroll) img { transform: rotateX(calc(var(--turned) * 180deg)); opacity: calc(1 - var(--turned)); }
-  :is(.op-roof-hover, .op-roof-scroll) .op-roof-car { visibility: visible; transform: rotateX(calc((var(--turned) - 1) * 180deg)); opacity: var(--turned); }
-  @media (hover: hover) {
-    .op-roof-hover { --turned: 1; }
-    :is(a:hover, a:focus-visible) > .op-roof-hover { --turned: 0; }
-  }
+  .op-roof-scroll > * { transition: transform .65s cubic-bezier(.6, 0, .4, 1), opacity 0s .325s; }
+  .op-roof-scroll img { transform: rotateX(calc(var(--turned) * 180deg)); opacity: calc(1 - var(--turned)); }
+  .op-roof-scroll .op-roof-car { visibility: visible; transform: rotateX(calc((var(--turned) - 1) * 180deg)); opacity: var(--turned); }
   @supports (animation-timeline: view()) {
     .op-card .op-roof-scroll { animation: op-turn steps(1) both; animation-timeline: view(); animation-range: cover 26% cover 27%; }
-    @media (hover: none) { .op-bay .op-roof-hover { animation: op-turn steps(1) both; animation-timeline: view(); animation-range: cover 26% cover 27%; } }
   }
   @keyframes op-turn { from { --turned: 1; } to { --turned: 0; } }
 }
@@ -314,8 +311,7 @@ input, select, textarea, [id] { scroll-margin-top: 110px; }
 
 /* ---- The entrance (welcome area) ----
    --bh: height of a bay, --u: pixels per centimetre of car, --ph: height of the photo. Phones first. */
-.op-lot { --bh: 150px; --u: min(.36px, .088vw); --ph: min(128px, 29vw); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); view-timeline: --zone block; }
-.op-entry { display: none; }
+.op-lot { --bh: 150px; --u: min(.36px, .088vw); --ph: min(128px, 29vw); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
 .op-welcome { padding: var(--space-2) var(--gutter) var(--space-2); }
 .op-welcome h1 { margin: 0; line-height: .9; }
 .op-title-l { font-size: clamp(3.4rem, 17vw, 7rem); }
@@ -375,61 +371,13 @@ input, select, textarea, [id] { scroll-margin-top: 110px; }
   .op-billboard { padding: 0; } .op-billboard img { width: 100%; aspect-ratio: 5 / 2; }
 }
 
-/* ---- The lane (OtoparkLane). Phones: a crossing at the head of every section. ---- */
-.op-zone { position: relative; isolation: isolate; view-timeline: --zone block; padding-top: calc(var(--lane) + var(--space-4)); }
+/* ---- The lane (OtoparkLane): a crossing with arrows at the head of every section, every second one the other way. ---- */
 .page { --lane: 78px; }
+.op-zone { position: relative; isolation: isolate; padding-top: calc(var(--lane) + var(--space-4)); }
 .op-road { position: absolute; z-index: -1; inset: 0 0 auto; height: var(--lane); background: var(--tar); border-block: var(--w) solid var(--paint); pointer-events: none; }
 .op-road-back { transform: scaleX(-1); }
-.op-road-in { display: none; }
 .op-road-arrows { position: absolute; inset: 0 var(--gutter); background: var(--paint); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 40'%3E%3Cpath d='M60 16h96V6l44 14-44 14V24H60z'/%3E%3C/svg%3E") 0 50% / auto 30px space no-repeat; mask-repeat: space no-repeat; }
-.op-drive { --u: .25px; position: absolute; inset: 0; container-type: size; }
-.op-drive .op-car { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) translate(34cqw, 50cqh) rotate(90deg); filter: drop-shadow(4px 4px 0 var(--shade)); }
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .op-road .op-car { animation: op-cross linear both; animation-timeline: --zone; animation-range: cover 0% cover 100vh; }
-  }
-}
-@keyframes op-cross { from { transform: translate(-50%, -50%) translate(-20cqw, 50cqh) rotate(90deg); } to { transform: translate(-50%, -50%) translate(120cqw, 50cqh) rotate(90deg); } }
-
-/* Wide screens: the lane goes on down one side to the next section. */
-@media (min-width: 1100px) {
-  .page { --lane: 100px; }
-  .page[data-page="home"] .op-lot { padding-left: max(140px, 50% - 556px); }
-  .page[data-page="home"] .op-billboard { margin-left: 0; border-top: 0; margin-block: var(--space-3) 0; margin-right: max(140px, 50% - 556px); }
-  .page[data-page="home"] .op-billboard img { border: var(--w) solid var(--paint); border-bottom: 0; }
-  .page[data-page="home"] main .wrap { max-width: min(1112px, 100% - 280px); padding-inline: 0; }
-  .op-zone { padding-block: calc(var(--lane) + 4.5rem) 5.5rem; }
-  .op-road, .op-entry { --edge: max(16px, 50% - 556px - 124px); }
-  .op-entry { display: block; position: absolute; top: 0; bottom: 0; left: var(--edge); width: var(--lane); background: var(--tar); border: solid var(--paint); border-width: 0 var(--w); }
-  .op-road { inset: 0 var(--edge); height: auto; background: none; border: 0; }
-  /* Outer edge with the bend at the far end, inner edge, and the bend where the lane of the section above comes in. */
-  .op-road::before, .op-road::after, .op-road-in { content: ""; display: block; position: absolute; border: 0 solid var(--paint); }
-  .op-road::before { inset: 0 0 0 calc(var(--lane) - var(--w)); background: var(--tar); border-width: var(--w) var(--w) 0 0; border-top-right-radius: var(--lane); }
-  .op-road::after { inset: calc(var(--lane) - var(--w)) calc(var(--lane) - var(--w)) 0; background: var(--speck) var(--floor); border-width: var(--w) var(--w) 0 0; border-top-right-radius: 30px; }
-  .op-road-in { top: 0; left: 0; width: calc(var(--lane) - var(--w)); height: var(--lane); background: var(--tar); border-width: 0 0 var(--w) var(--w); border-bottom-left-radius: var(--lane); }
-  .op-road-arrows { z-index: 1; inset: 0 calc(1.6 * var(--lane)) auto; height: var(--lane); mask-size: auto 40px; }
-  .op-drive { --u: .33px; z-index: 2; }
-  .op-road .op-drive .op-car { transform: translate(-50%, -50%) translate(30cqw, calc(var(--lane) / 2)) rotate(90deg); }
-  .op-entry .op-car { transform: translate(-50%, -50%) translate(50cqw, 45cqh) rotate(180deg); }
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) {
-      /* The car keeps to the middle of the screen: it takes over where a section passes it and hands over at its end.
-         Only one car is on the whole page: the others wait unseen. */
-      .op-road .op-drive .op-car { animation: op-drive linear both, op-shift linear both; animation-timeline: --zone; animation-range: cover 50vh cover calc(100% - 50vh); }
-      .op-entry .op-car { animation: op-enter linear both, op-leave linear both; animation-timeline: --zone; animation-range: exit -80px cover calc(100% - 50vh); }
-    }
-  }
-}
-@keyframes op-shift { from { opacity: 0; } .2%, 99.8% { opacity: 1; } to { opacity: 0; } }
-@keyframes op-leave { 99.8% { opacity: 1; } to { opacity: 0; } }
-@keyframes op-enter { from { transform: translate(-50%, -50%) translate(50cqw, 90px) rotate(180deg); } to { transform: translate(-50%, -50%) translate(50cqw, 100cqh) rotate(180deg); } }
-@keyframes op-drive {
-  from { transform: translate(-50%, -50%) translate(calc(var(--lane) / 2), 0px) rotate(180deg); }
-  7% { transform: translate(-50%, -50%) translate(var(--lane), calc(var(--lane) / 2)) rotate(90deg); }
-  42% { transform: translate(-50%, -50%) translate(calc(100cqw - var(--lane)), calc(var(--lane) / 2)) rotate(90deg); }
-  50% { transform: translate(-50%, -50%) translate(calc(100cqw - var(--lane) / 2), calc(var(--lane) * 1.1)) rotate(180deg); }
-  to { transform: translate(-50%, -50%) translate(calc(100cqw - var(--lane) / 2), 100cqh) rotate(180deg); }
-}
+@media (min-width: 900px) { .page { --lane: 100px; } .op-zone { padding-block: calc(var(--lane) + 4.5rem) 5.5rem; } .op-road-arrows { mask-size: auto 40px; } }
 
 .hata-kod + h1 { font-size: min(var(--step-4), 11vw); overflow-wrap: normal; }
 @media (min-width: 900px) { .hata-kod + h1 { font-size: min(5rem, 5.4vw); } .sayfa-ust:has(.hata-kod) .giris { max-width: 24rem; } }
@@ -499,6 +447,7 @@ input, select, textarea, [id] { scroll-margin-top: 110px; }
 /* The number painted into the corner of a bay. */
 .op-bays, .op-cards { list-style: none; }
 .op-rows > li, .op-bay, .op-grid > li { counter-increment: bay; }
+.op-recount { counter-reset: bay; }
 .op-rows .op-card-photo::before, .op-bay > a::before, .op-grid .op-card::before {
   content: counter(bay); content: counter(bay) / ""; position: absolute; z-index: 1; left: 0; top: 0; min-width: 2.1rem; padding: .3rem .4rem .35rem;
   background: var(--paint); color: var(--floor); font: 900 1.375rem/1 var(--font-display); text-align: center;
@@ -580,7 +529,7 @@ input, select, textarea, [id] { scroll-margin-top: 110px; }
 
 /* The rating is painted as large as the floor allows. */
 .op-reviews { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2) var(--space-4); align-items: end; }
-.op-rating { margin: 0; font: 900 clamp(13rem, 58vw, 34rem)/.78 var(--font-paint); font-variant-numeric: tabular-nums; color: var(--paint); }
+.op-rating { margin: 0; padding-bottom: .14em; font: 900 clamp(13rem, 58vw, 34rem)/.78 var(--font-paint); font-variant-numeric: tabular-nums; color: var(--paint); }
 .op-rating-count { font: 900 var(--step-1)/1.1 var(--font-display); }
 .op-reviews p:last-child { margin: 0; }
 @media (min-width: 900px) { .op-reviews { grid-template-columns: auto minmax(0, 1fr); } .op-rating { font-size: min(34rem, 36vw); } }
@@ -595,6 +544,7 @@ input, select, textarea, [id] { scroll-margin-top: 110px; }
 .op-board p { margin: 0; }
 .op-open { margin-top: .25rem !important; font-weight: 700; }
 .op-board-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+@media (max-width: 359px) { .op-board > li { grid-template-columns: 52px minmax(0, 1fr); column-gap: .8rem; padding: 1rem; } .op-board > li::before { width: 52px; height: 52px; font-size: 2.6rem; } }
 .op-board-actions a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
 @media (min-width: 900px) {
   .op-board > li { grid-template-columns: 112px minmax(0, 4fr) minmax(0, 5fr) auto; align-items: center; gap: var(--space-3); padding: 1.5rem 1.75rem; }
@@ -635,7 +585,7 @@ input, select, textarea, [id] { scroll-margin-top: 110px; }
 .cta-bant::after { --open: -8deg; left: calc(var(--post) + 33px); right: 16px; top: 78px; height: 28px; background: var(--hazard); border: 4px solid var(--accent-ink); transform-origin: 0 50%; transform: rotate(var(--open)); }
 .op-zone:has(> .op-road-back) + .cta-bant::before { left: auto; right: var(--post); }
 .op-zone:has(> .op-road-back) + .cta-bant::after { --open: 8deg; left: 16px; right: calc(var(--post) + 33px); transform-origin: 100% 50%; }
-.cta-bant h2 { color: inherit; font-size: var(--step-5); margin-bottom: .5rem; }
+.cta-bant h2 { color: inherit; font-size: var(--step-5); line-height: 1.05; margin-bottom: .5rem; }
 .cta-bant p { color: inherit; font-size: 1.1875rem; }
 .cta-bant .btn-ters, .cta-bant .btn-ters:hover { background: linear-gradient(var(--btn-cover), var(--btn-cover)) var(--btn-bg); color: var(--btn-ink); border-color: var(--btn-edge); }
 .cta-bant .btn-ters-cizgi, .cta-bant .btn-ters-cizgi:hover { border-color: currentColor; color: inherit; }
@@ -765,6 +715,7 @@ input, select, textarea, [id] { scroll-margin-top: 110px; }
 .op-machine .stay-total { padding-block: .5rem; border-bottom: 4px solid var(--ink); }
 .op-machine .stay-total strong { font: 900 3.75rem/.9 var(--font-display); }
 .op-machine .tarife-tablo td strong, .op-machine .tarife-tablo tr:first-child td strong { font: 900 1.875rem/1 var(--font-display); text-decoration: none; }
+@media (max-width: 359px) { .op-machine { padding: 1rem; } .op-machine .tarife-tablo td strong, .op-machine .tarife-tablo tr:first-child td strong { font-size: 1.5rem; } }
 @media (min-width: 960px) {
   .op-detail .detay { grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); grid-template-areas: "bas bas" "kapak panel" "galeri panel" "rules panel"; grid-template-rows: auto auto auto minmax(0, 1fr); }
   .op-detail .detay-bas { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-4); }
