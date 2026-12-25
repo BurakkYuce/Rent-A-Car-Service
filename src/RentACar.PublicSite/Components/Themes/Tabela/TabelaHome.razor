@@ -2,10 +2,10 @@
 
 @* Theme "tabela": Home slot. FIXED signature (Components/Themes/README.md): Model (HomeModel).
 
-   The gantry (TabelaHero), then the sections in the COMPANY'S order. Each kind uses the sign that means the same on the
-   road: a temporary notice is yellow, terms are regulatory signs, branches are direction boards on one post, a rating is a
-   blue service sign. The steps (HowItWorks), questions, posts and the closing sign use the shared markup and get their look
-   from tema-tabela.css. No wrapper element: sections are direct children of <main>. *@
+   The hero (TabelaHero), then the sections in the COMPANY'S order. Each kind uses the sign that means the same on the road: a
+   notice is a yellow roadworks board, the fleet is the road itself, terms are regulatory signs, branches are direction boards
+   on one post, a rating is a blue service sign. The steps (HowItWorks), questions, posts and the closing sign use the shared
+   markup and get their look from tema-tabela.css. No wrapper element: sections are direct children of <main>. *@
 
 <TabelaHero Model="Model" TodayHours="@_today" />
 
@@ -14,14 +14,12 @@
     switch (s.Kind)
     {
         case SiteSectionKind.Announcement:
-            <section class="bolum" id="@s.Id" aria-labelledby="@s.TitleId">
-                <div class="wrap">
-                    <div class="tb-sign tb-temporary"><SectionHead Section="s" /></div>
-                </div>
+            <section class="bolum tb-roadworks" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap"><SectionHead Section="s" /></div>
             </section>
             break;
         case SiteSectionKind.Fleet:
-            <section class="bolum" id="@s.Id" aria-labelledby="@s.TitleId">
+            <section class="bolum tb-fleet" id="@s.Id" aria-labelledby="@s.TitleId">
                 <div class="wrap">
                     <SectionHead Section="s" />
                     <ThemedFleet Model="Model.Fleet" />
@@ -49,7 +47,7 @@
                         <div class="tb-about-scene">
                             @if (s.Image is { } image)
                             {
-                                <SectionImage Image="image" Class="section-image" Sizes="(min-width: 900px) 560px, 100vw" />
+                                <SectionImage Image="image" Class="section-image" Sizes="(min-width: 900px) 560px, 75vw" />
                             }
                             @if (Founded is { } year)
                             {
@@ -62,9 +60,9 @@
             </section>
             break;
         case SiteSectionKind.Reviews when Model.Branding?.Facts is { } facts:
-            <section class="bolum" id="@s.Id" aria-labelledby="@s.TitleId">
+            <section class="bolum tb-service" id="@s.Id" aria-labelledby="@s.TitleId">
                 <div class="wrap">
-                    <div class="tb-sign tb-service">
+                    <div class="tb-service-board">
                         <p class="tb-service-face">
                             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7.1-6.3-3.5-6.3 3.5L7 14.1 1.8 9.2l7.1-.9z" /></svg>
                             <strong>@_rating</strong><span class="gorunmez"> puan</span>
