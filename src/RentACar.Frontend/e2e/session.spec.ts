@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 import {
   BEN,
@@ -297,4 +297,74 @@ test('onay diyaloğu: odak kilidi, Esc = vazgeç; onay = true', async ({ page })
   await page.getByRole('button', { name: 'Onay iste' }).click();
   await dialog.getByRole('button', { name: 'Onayla' }).click();
   await expect(page.getByText('Onaylandı.')).toBeVisible();
+});
+
+// ---------------------------------------------------------------- başka pencerede başka kullanıcı
+
+/** Aynı tarayıcının iki penceresi: `ben` yanıtı ortak çerezin sahibidir. Para ekranı AÇILMAZ (kanal yine dinlenmeli). */
+async function twoWindows(context: BrowserContext, next: object) {
+  let owner: object | null = BEN;
+  const open = async (): Promise<Page> => {
+    const page = await context.newPage();
+    await fakeMenu(page);
+    await writeXsrf(page, 'belirtec');
+    await page.route('**/api/ui/v1/oturum/ben', (route) =>
+      owner
+        ? route.fulfill({ json: owner })
+        : problem(route, 401, 'oturum_yok', 'Oturum açık değil.'),
+    );
+    await page.route('**/api/ui/v1/oturum/cikis', (route) => {
+      owner = null;
+      return route.fulfill({ status: 204 });
+    });
+    await page.route('**/api/ui/v1/oturum/xsrf', (route) => route.fulfill({ status: 204 }));
+    await page.route('**/api/ui/v1/oturum/giris', (route) => {
+      owner = next;
+      return route.fulfill({ json: next });
+    });
+    return page;
+  };
+  const first = await open();
+  await first.goto('/app/vitrin/form');
+  await first.getByRole('link', { name: 'Geri bildirim', exact: true }).click(); // ikinci sekme; ilki arkada yaşar
+  await first.getByLabel('Plaka').fill('34 ESKI 001');
+  await expect(first.locator('rc-sekme-cubugu')).toContainText('Form vitrini');
+
+  const second = await open();
+  await second.goto('/app/vitrin');
+  await second.getByRole('button', { name: 'Çıkış yap' }).click();
+  await second.getByLabel('Firma kodu').fill('pilot');
+  await second.getByLabel('Kullanıcı adı').fill('biri');
+  await second.getByLabel('Parola').fill('rastgele-e2e-parolasi');
+  await second.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(second.getByLabel('Parola')).toHaveCount(0);
+  return first;
+}
+
+test('başka pencerede BAŞKA kullanıcı girince: ilk pencere Panel’e yenilenir; eski sekme, form ve ad kalmaz', async ({
+  context,
+}) => {
+  const first = await twoWindows(context, {
+    ...BEN,
+    kullanici: { ...BEN.kullanici, id: 'baska-kullanici', adSoyad: 'Mehmet Kaya' },
+  });
+  await expect(first.locator('rc-uyari-bandi')).toContainText(
+    'Oturum başka bir kullanıcıya geçti; önceki kullanıcının açık sekmeleri',
+  );
+  await expect(first).toHaveURL(/\/app\/panel$/);
+  await expect(first.getByText('Mehmet Kaya')).toBeVisible();
+  await expect(first.getByText('Ayşe Yılmaz')).toHaveCount(0);
+  await expect(first.locator('rc-sekme-cubugu')).not.toContainText('Form vitrini');
+  await first.goto(SHOWCASE);
+  await expect(first.getByLabel('Plaka')).not.toHaveValue('34 ESKI 001');
+});
+
+test('başka pencerede çıkıp AYNI kullanıcı girince: ilk pencerede sekmeler ve kaydedilmemiş form durur', async ({
+  context,
+}) => {
+  const first = await twoWindows(context, BEN);
+  await first.waitForTimeout(500); // olmaması gereken yenileme için süre
+  await expect(first).toHaveURL(/\/app\/vitrin\/geri-bildirim$/);
+  await expect(first.getByLabel('Plaka')).toHaveValue('34 ESKI 001');
+  await expect(first.locator('rc-sekme-cubugu')).toContainText('Form vitrini');
 });

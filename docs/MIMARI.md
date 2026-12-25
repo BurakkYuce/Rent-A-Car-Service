@@ -22,9 +22,9 @@ Ekranlar bu defterin etrafında duruyor.
 | | |
 |---|---|
 | **Hedef** | Çok kiracılı (multi-tenant) SaaS — her kiralama firması aynı kurulumda, verileri birbirinden yalıtılmış |
-| **Durum** | Çekirdek akış uçtan uca çalışıyor; 68 fazlık derinleştirme planının 50'si tamamlandı |
+| **Durum** | Çekirdek akış uçtan uca çalışıyor; 68 fazlık derinleştirme planı ve Angular geçişi tamamlandı, canlıya yayın bekliyor |
 | **Ölçek** | ~2.100 entegrasyon testi, 103 tablo, 183 veritabanı migration'ı, ~150 ekran |
-| **Kalan** | Gerçek dış entegrasyonlar (e-Fatura/GİB, SMS, HGS, banka/POS) — hepsi stub, kimlik bilgisi bekliyor |
+| **Kalan** | Kimlik bilgisi bekleyen dış entegrasyonlar (e-Fatura/GİB, KABİS, canlı HGS, banka/POS) — bölüm 14 |
 
 ---
 
@@ -146,7 +146,7 @@ yazılan bir izolasyon testi hiçbir şey kanıtlamaz.
 Tek bir tablo bütün mali gerçeği tutar: `AccountLedgerEntry`.
 
 ```
-AccountType   : Cari | Kasa | Banka | Gelir | Kdv | Gider | Depozito | DonemSonucu
+AccountType   : Cari | Kasa | Banka | Gelir | Kdv | Gider | Depozito | DonemSonucu | MuhasebeDuzeltmesi
 AccountRef    : hangi varlık (müşteri, araç, kasa hesabı…)
 Direction     : Debit (Borç) | Credit (Alacak)
 Money         : (Tutar, Döviz, Kur) — AmountInBase = Tutar × Kur
@@ -197,8 +197,8 @@ testiyle** kilitlenir — alan uçuk bir değerle doldurulur ve ilgili raporun r
 ## 6. Yetki ve kapsam
 
 **Roller:** Admin · Yönetici · Operatör · Muhasebe
-**İzinler:** `ManageUsers` · `OperationsWrite` · `FinanceWrite` · `ViewReports`
-Eşleme `RolePermissions` matrisinde.
+**İzinler:** `ManageUsers` · `OperationsWrite` · `OperationsDelete` · `FinanceWrite` · `FinanceReverse` · `ViewReports`
+Eşleme `RolePermissions` matrisinde; kullanıcı bazında istisna (izin ver/al) tanımlanabilir.
 
 Yine **iki katman**:
 
@@ -326,7 +326,8 @@ psql -d postgres -f scripts/db-init-roles.sql
 ASPNETCORE_URLS=http://localhost:5220 dotnet run --project src/RentACar.Web
 ```
 
-**Giriş** (`http://localhost:5220/login`) — iki aşamalı: önce firma, sonra kullanıcı.
+**Giriş** (`http://localhost:5220/app/giris`; SPA derlemesi gerekir — `src/RentACar.Frontend/AGENTS.md`) — firma kodu,
+kullanıcı adı ve parola tek formda.
 
 | Firma | Kullanıcı | Rol |
 |---|---|---|
@@ -365,7 +366,7 @@ güvenlik açığı bırakan kısımlardır.
 6. Servis (doğrulama + yetki guard'ı + iş kuralı)
 7. DI kaydı (iki tarafta)
 8. Web: `/api/ui/v1` ucu (`Api/<Modül>/`, izin metadatası, OpenAPI anlık görüntüsü) + SPA ekranı
-   (`src/RentACar.Frontend`, rota `pages.ts`, menü `Api/Menu/MenuKaydi.cs`)
+   (`src/RentACar.Frontend`, rota `pages.ts`, menü `Api/Menu/MenuRegistry.cs`)
 9. Test: CRUD + benzersizlik + **kiracı izolasyonu (`racar_app` ile)** + yetki
 
 ---
@@ -393,9 +394,11 @@ korumaya dönüştü.
 
 | Konu | Durum |
 |---|---|
-| e-Fatura / GİB entegrasyonu | **Stub.** Port hazır; kimlik bilgisi gerekiyor. |
-| SMS, gerçek HGS, banka/POS | **Stub.** Aynı gerekçe. |
-| XML acente/broker entegrasyonu | **Stub.** Aynı gerekçe. |
+| e-Fatura / GİB, KABİS | İç akış ve gönderim kuyruğu hazır, **gerçek adaptör yok**; kimlik bilgisi gerekiyor. |
+| HGS | Geçişler dosyadan içe aktarılıp yansıtılır; canlı sorgu **stub**. |
+| Banka/POS | iyzico adaptörü yazıldı, **para yoluna bağlı değil**; yapılandırılmadıysa stub "yapılandırılmadı" döner. |
+| XML acente/broker entegrasyonu | Yok (port da yok). |
+| SMS, WhatsApp, e-posta | Gerçek (Twilio, firmanın SMTP ayarı); yapılandırma yoksa gönderilmez. |
 | Kaynak sistemle kuruş kalibrasyonu | Fiyat motoru oranlarının canlı sistemle birebir doğrulanması yapılmadı. |
 | Kasa/banka negatif bakiye engeli | **Kasıtlı yok.** Negatif bakiye bir hata değil, gerçek bir durum; yetersiz bakiye guard'ı bilinçli olarak konmadı. |
 | Çok taraflı bakiye (müşteri/firma/acente) | **Eklenmeyecek.** Kira bedeli üç tarafa bölüşülmüyor; kiralayan öder, acente komisyonu ayrıca muhasebeleşir. |
@@ -409,7 +412,6 @@ korumaya dönüştü.
 | Günlük çalışma kuralları, kilitli kararlar | `CLAUDE.md` |
 | Yol haritası, faz sırası (Angular geçişi) | `docs/roadmap/README.md` |
 | Verilmiş kararlar, bilinçli "yapılmaz"lar, açık işler | `docs/KARARLAR.md` |
-| Kaynak sistemle ekran karşılaştırması | `docs/parite/YONETICI-OZETI.md` |
 | Yedekleme / operasyon | `docs/ops/` |
 | Defterin kalbi | `src/RentACar.Application/Finance/CashService.cs` |
 | Fiyat motoru | `src/RentACar.Application/Pricing/RentalQuoteEngine.cs` |

@@ -817,12 +817,13 @@ for (const noChannel of [false, true]) {
     await expect(p1.getByLabel('Parola')).toHaveCount(0);
 
     // Sekme 2: kanal varsa bağlam sekmeler arası düşer; yoksa tekrar düğmesi durur ama basınca sunucu doğrulaması başka
-    // kullanıcıyı görür. İki yolda da eski kullanıcının denemesi gönderilmez, neden açıklanır.
+    // kullanıcıyı görür. İki yolda da eski kullanıcının denemesi gönderilmez; sayfa Panel'e yenilenir, neden açıklanır.
     await p2.bringToFront();
     const retry = form.getByRole('button', { name: 'Aynı işlemi tekrar gönder' });
     if (noChannel) await retry.click();
     await expect(retry).toHaveCount(0);
-    await expect(p2.getByText(/Oturum başka bir kullanıcıya geçti ya da kapandı/)).toBeVisible();
+    await expect(p2.locator('rc-uyari-bandi')).toContainText('Oturum başka bir kullanıcıya geçti');
+    await expect(p2).toHaveURL(/\/app\/panel$/);
     expect(sent).toEqual(['2']);
   });
 }

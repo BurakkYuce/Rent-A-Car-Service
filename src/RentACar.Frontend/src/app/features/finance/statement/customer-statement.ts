@@ -22,6 +22,7 @@ import { type UnsavedChangesOwner, pageLeaveGuard } from '@core/form/unsaved-cha
 import { ConfirmService } from '@core/feedback/confirm-service';
 import { ToastService } from '@core/feedback/toast-service';
 import { translationFunction } from '@core/i18n/translation';
+import { DUGME_IZINLERI } from '@core/session/button-permissions';
 import { genelGosterilir } from '@core/session/session-interceptor';
 import { SessionService } from '@core/session/session-service';
 import { tabContext } from '@core/tabs/tab-state';
@@ -71,6 +72,9 @@ export class CustomerStatementPage implements UnsavedChangesOwner {
   protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
   protected readonly canWrite = computed(() => this.session.izinVar('FinanceWrite'));
   protected readonly canReverse = computed(() => this.session.izinVar('FinanceReverse'));
+  protected readonly canExport = computed(() =>
+    this.session.hasPermissions(DUGME_IZINLERI.kiraDisaAktar.izinler),
+  );
   protected readonly reversing = signal<string | null>(null);
   private readonly gate = new ConfirmGate();
   private readonly forms = viewChildren(CashOperationForm);

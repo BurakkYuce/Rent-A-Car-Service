@@ -9,6 +9,8 @@ import { ToastService } from '@core/feedback/toast-service';
 import { translationFunction } from '@core/i18n/translation';
 import { FetchPolicy } from '@core/data/fetch-policy';
 import { TemelStore } from '@core/data/base-store';
+import { DUGME_IZINLERI } from '@core/session/button-permissions';
+import { SessionService } from '@core/session/session-service';
 import { currencyCode } from '@features/rental-form/finance-panel/finance-model';
 import type { SecenekOgesi } from '@shared/form/controls/option';
 
@@ -52,8 +54,12 @@ const PAGE_SIZE = 50;
 export class CashHub implements UnsavedChangesOwner {
   private readonly api = inject(ApiIstemcisi);
   private readonly toast = inject(ToastService);
+  private readonly session = inject(SessionService);
   private readonly t = translationFunction();
   protected readonly accounts = inject(AccountList);
+  protected readonly canExport = computed(() =>
+    this.session.hasPermissions(DUGME_IZINLERI.kiraDisaAktar.izinler),
+  );
 
   protected readonly summary = new TemelStore(() =>
     this.api.get<CashboxSummary>(financePath('/kasa/ozet')),

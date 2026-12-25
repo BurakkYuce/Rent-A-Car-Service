@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { PendingMoneyAttempts } from '@core/form/money-attempts';
 import { FULL_PAGE_NAVIGATION } from '@core/form/unsaved-changes';
 import type { CeviriAnahtari } from '@core/i18n/translation-keys';
 import { postLoginTarget } from '@core/session/login-error';
@@ -57,6 +58,11 @@ export class LoginPage {
     const reason = this.parameters().get('neden');
     return (reason && REASON_MESSAGE[reason]) || null;
   });
+
+  constructor() {
+    // Kanal girişten ÖNCE kurulur: kimlik değişimi öteki pencerelere duyurulsun (onlar sayfayı yeniler).
+    inject(PendingMoneyAttempts);
+  }
 
   protected entered(): void {
     const target = postLoginTarget(this.parameters().get('returnUrl'));

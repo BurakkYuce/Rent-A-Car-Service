@@ -1,19 +1,20 @@
 # KVKK — Excel/CSV Export'larda Kişisel Veri Notu
 
 > Bu not, RentACar'daki liste/rapor **dışa aktarımlarının (export)** içerdiği kişisel verileri, hukuki dayanağı, erişim
-> kontrolünü ve sorumlulukları özetler. referans sistem paritesi gereği export'lar PII içerir (TC/telefon/maaş); bu bilinçli
+> kontrolünü ve sorumlulukları özetler. Export'lar kişisel veri içerir (ad, telefon, adres; TC ve maaş yalnız personelde); bu bilinçli
 > bir karardır ve aşağıdaki kontrollerle sınırlanmıştır. Sütun tanımları tek yerde (`ListExportCatalog`) → gerektiğinde
 > PII sütunları kaldırılıp "PII'siz mod"a geçmek tek dosyada mümkündür.
 
 ## 1. Hangi export hangi kişisel veriyi içerir
 | Export | Kişisel veri (PII) | Erişim (rol) |
 |---|---|---|
-| **cariler** | TC Kimlik No, Vergi No, telefon, e-posta, il/ilçe | ViewReports |
-| **kiralar / cezalar** | müşteri ad-soyad, plaka | ViewReports |
-| **nakit-işlem / gider / araç-*** | — (ticari/operasyonel; doğrudan kişi verisi az) | ViewReports |
+| **cariler** | ad/ünvan, telefon, e-posta, adres, il/ilçe, Vergi No (yalnız kurumsal). **TC Kimlik YOK** | ViewReports |
+| **rezervasyonlar / hukuk** | müşteri ad-soyad, telefon; hukukta avukat adı ve iletişimi | ViewReports |
+| **kiralar / filo-kiralama / fatura / nakit-işlem / araç sipariş ve kredi** | cari adı; varsa plaka | ViewReports |
+| **ceza / gider / araç satış / BAF** | — (ticari/operasyonel; doğrudan kişi verisi az) | ViewReports |
 | **personel** | **TC Kimlik No, MAAŞ**, sürücü belge no, işe giriş/çıkış | **ManageUsers (yalnız Admin)** |
 
-Plaka, kişiye bağlanabildiği ölçüde kişisel veridir. Personel maaşı **özel nitelikli olmasa da hassas** kabul edilip
+Müşteri adı ve iletişim sütunları carinin `Anonim*` bayraklarına uyar (`CustomerPrivacy`). Plaka, kişiye bağlanabildiği ölçüde kişisel veridir. Personel maaşı **özel nitelikli olmasa da hassas** kabul edilip
 en dar role (ManageUsers) bağlanmıştır; ticari müşteri PII'si ViewReports ile sınırlıdır.
 
 ## 2. Hukuki dayanak (KVKK md. 5/2)
