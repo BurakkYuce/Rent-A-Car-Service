@@ -41,7 +41,7 @@ const MENU_REFRESH_MS = 5 * 60_000;
 const MOBILE_QUERY = '(max-width: 900px)';
 /** Daraltılmış kenar çubuğu (56 px ikon şeridi) kalıcı anahtarı. */
 export const SHELL_NARROW_KEY = 'rc.kabuk.dar';
-/** Okunmamış bildirim rozeti (sunucu `MenuKaydi.RozetOkunmamisBildirim`): üst çubuk zili bu öğeyi açar. */
+/** Okunmamış bildirim rozeti (sunucu `MenuRegistry.BadgeUnreadNotification`): üst çubuk zili bu öğeyi açar. */
 const NOTIFICATION_BADGE = 'okunmamis-bildirim';
 const ROLE_LABELS: Readonly<Record<string, CeviriAnahtari>> = {
   Admin: 'kabuk.rol.Admin',

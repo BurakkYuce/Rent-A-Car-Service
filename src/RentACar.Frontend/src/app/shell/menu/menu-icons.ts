@@ -4,7 +4,7 @@ import type { IkonAdi } from '@shared/icon/icon-registry';
 import type { MenuTarget, MenuKaydi } from './menu-model';
 
 /**
- * Menü grubu → ikon (Yol v2 §5.1). Grup adları sunucu kaydından (`MenuKaydi.cs`) gelir; eşleşme Türkçe-gevşek
+ * Menü grubu → ikon (Yol v2 §5.1). Grup adları sunucu kaydından (`MenuRegistry.cs`) gelir; eşleşme Türkçe-gevşek
  * anahtarla (büyük/küçük harf, İ/ı farkı yok). Bilinmeyen grup genel ikonla çizilir — menü bozulmaz.
  */
 const GROUP_ICONS: ReadonlyMap<string, IkonAdi> = new Map<string, IkonAdi>(
