@@ -12,6 +12,7 @@ namespace RentACar.Application.Finance;
 ///   Al:     Borç Kasa/Banka / Alacak Depozito(cari)   → nakit ↑, yükümlülük ↑
 ///   İade:   Borç Depozito(cari) / Alacak Kasa/Banka    → yükümlülük ↓, nakit ↓ (tutulanı aşamaz)
 ///   Mahsup: Borç Depozito(cari) / Alacak Cari(cari)     → yükümlülüğü cari borcuna mahsup (tutulanı aşamaz)
+/// A foreign-currency deposit leaves in the same currency amount and at the rate it was taken (enforced in the repository, under the customer lock).
 /// Dönem-kilidi + opsiyonel idempotency (IslemAnahtari → deterministik SourceId; çift-submit yutulur).
 /// </summary>
 public sealed class DepositService(
@@ -113,7 +114,7 @@ public sealed class DepositService(
                 Direction = LedgerDirection.Debit, Amount = money, SourceType = "DepozitoIrat", SourceId = sourceId, Description = desc },
             new AccountLedgerEntry { EntryDateUtc = entryDate, AccountType = LedgerAccountType.Gelir, AccountRef = null,
                 Direction = LedgerDirection.Credit, Amount = money, SourceType = "DepozitoIrat", SourceId = sourceId, Description = desc }
-        ], ct);
+        ], rateGiven: exchangeRate is not null, ct);
         return sourceId;
     }
 
@@ -152,7 +153,7 @@ public sealed class DepositService(
                 Direction = LedgerDirection.Debit, Amount = money, SourceType = sourceType, SourceId = sourceId, Description = description },
             new AccountLedgerEntry { EntryDateUtc = entryDate, AccountType = credit, AccountRef = creditRef,
                 Direction = LedgerDirection.Credit, Amount = money, SourceType = sourceType, SourceId = sourceId, Description = description }
-        ], ct);
+        ], rateGiven: exchangeRate is not null, ct);
         return sourceId;
     }
 }

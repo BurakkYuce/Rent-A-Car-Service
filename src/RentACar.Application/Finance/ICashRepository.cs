@@ -83,8 +83,14 @@ public interface ICashRepository
     Task<Dictionary<Guid, decimal>> GetAllocationTotalsAsync(
         IReadOnlyCollection<Guid> ledgerEntryIds, CancellationToken ct = default);
 
+    /// <summary>
+    /// Posts a deposit movement (take/refund/offset/forfeit) under the customer lock. <paramref name="shouldCheck"/> is true
+    /// for outflows: they cannot exceed what is held. A foreign-currency outflow is limited by the held CURRENCY amount and
+    /// is booked at the (average) rate it was taken, so the TRY value reaches zero together with the currency.
+    /// <paramref name="rateGiven"/>: the caller typed a rate; refused when it differs from the booked one.
+    /// </summary>
     Task PostDepositTransactionAsync(Guid customerId, bool shouldCheck, DepozitoIrat? auditTrail,
-        IReadOnlyList<AccountLedgerEntry> entries, CancellationToken ct = default);
+        IReadOnlyList<AccountLedgerEntry> entries, bool rateGiven, CancellationToken ct = default);
 
     /// <summary>Cari hesap ekstresi (kronolojik defter satırları).</summary>
     /// <summary>
