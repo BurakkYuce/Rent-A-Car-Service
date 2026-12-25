@@ -6,7 +6,7 @@ using RentACar.Domain.Enums;
 
 namespace RentACar.Api.Endpoints;
 
-/// <summary>Araç JSON CRUD. Okuma: kimlik doğrulanmış; yazma: OperationsWrite (403). Tenant
+/// <summary>Araç JSON CRUD. Okuma: kimlik doğrulanmış; yazma: OperationsWrite, silme: OperationsDelete (403). Tenant
 /// izolasyonu JWT → ApiIdentity → RLS ile otomatik.</summary>
 public static class VehiclesApi
 {
@@ -44,7 +44,7 @@ public static class VehiclesApi
             await svc.DeleteAsync(id, ct)
                 ? Results.NoContent()
                 : Results.Json(new ApiError("not_found", "Araç bulunamadı."), statusCode: StatusCodes.Status404NotFound))
-            .RequirePermission(Permission.OperationsWrite);
+            .RequirePermission(Permission.OperationsDelete);
 
         return app;
     }

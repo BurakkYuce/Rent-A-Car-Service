@@ -89,7 +89,21 @@ Kural yarış yolunda da geçerli:
 | E38 | `HgsCrossingService.ImportAsync` `Hgs/HgsCrossingService.cs` (`POST /api/ui/v1/hgs/ice-aktar`) | Doğal anahtar: kiracı + plaka + geçiş anı (UTC, saniye) + istasyon anahtarı (giriş›çıkış, Türkçe katlı) + tutar — `IX_HgsGecisleri_DogalAnahtar` (unique); yazım kiracı-kapsamlı danışma kilidi (`hgs:{kiracı}`) altında mevcutları yeniden eler | Aynı dosya ikinci kez: **200**, `eklenen = 0`, satırlar "mükerrer" sayılır (sessiz değil — sayı döner). Dosya içi tekrar da mükerrer. Kısıt adı bilinçli olarak `_Anahtar`/`_Idem` ile BİTMEZ (beklenen durum, 409 değil). Kilidi atlayan yazıcıyla yarış: **400** "eşzamanlı içe aktarıldı" (hiçbiri yazılmaz). Biçimi farklı döküm (saniyesiz / istasyonu eksik) → aynı plaka + tutar + &lt;60 sn ikinci satır **olası mükerrer**: saklanır ama Belirsiz (otomatik yansıtılmaz; #391 M1) | kilit içi eleme + kısıt + olası mükerrer kararı kilit altında | doğrulandı (test E38, `HgsImportTests`, `HgsAdversarialProbeTests.P1*`) |
 | E39 | `HgsCrossingService.ReflectAsync` `Hgs/HgsCrossingService.cs` (`POST /api/ui/v1/hgs/gecisler/yansit`) | Yapısal: geçiş `Durum` (FOR UPDATE + danışma kilidi altında) + `SourceId = geçiş kimliği` → `IX_AccountLedgerEntries_TenantId_SourceType_SourceId_Direction` (E31 ile AYNI kısmi index, 'Hgs'); yansıtılmış satır DB trigger'ıyla değişmez | Tekrar (aynı ya da farklı oranla): **200**, `yansitilan = 0`, `zatenYansitilmis = n` — yeni para YOK. Kilit altındaki tutarlılık kısıtı yine de tetiklenirse **409** `mukerrer` (hiçbiri yazılmaz). Olası mükerrer kümesinden (aynı plaka + tutar + &lt;60 sn) en çok BİR geçiş borçlanır — durum alanı ne derse desin kilit altında denetlenir (#391 M1); kira FOR SHARE okunur, iptal/erken dönüşle serileşir (#391 M3) | kilit + durum + olası mükerrer + kısıt | doğrulandı (test E39, `HgsAdversarialProbeTests.P1d/P5`) |
 
-**Kapsam dışı (para yazmaz, listelendi):** `CustomerInstallmentService.OdemeIsaretleAsync` (`CustomerInstallments/CustomerInstallmentService.cs:134`, takip bayrağı; tekrar aynı durumu yazar), `RentalService.ProvizyonAlAsync` (`Bookings/RentalService.cs:379`, manuel provizyon izi, deftere yazmaz), `IPosService` (henüz para yoluna bağlı değil). `RentACar.Api` (harici JWT API) tahsilat/ödeme/virman uçları anahtar almıyor; Non-Goals gereği değiştirilmedi.
+**Kapsam dışı (para yazmaz, listelendi):** `CustomerInstallmentService.OdemeIsaretleAsync` (`CustomerInstallments/CustomerInstallmentService.cs:134`, takip bayrağı; tekrar aynı durumu yazar), `RentalService.ProvizyonAlAsync` (`Bookings/RentalService.cs:379`, manuel provizyon izi, deftere yazmaz), `IPosService` (henüz para yoluna bağlı değil).
+
+## Harici `RentACar.Api` (`/api/v1/finance`)
+
+Para yazan uçların tamamı (başka para yazan dış uç yok). Başlık adı, biçimi ve türetmesi web ile aynıdır (`Idempotency-Key`, 16–128 görünür ASCII, kiracı + kullanıcı + başlık); `Api/Common/IdempotencyHeader.RequiredKey`. Yoksa ya da biçimsizse **400** `validation`, `field = "Idempotency-Key"`.
+
+| Uç | Satır | Koruma | Tekrar |
+|---|---|---|---|
+| `POST cash/collect` | E01 | başlık ZORUNLU | **409** `duplicate_submission` (içerik aynı olsa da) |
+| `POST cash/pay` | E02 | başlık ZORUNLU | **409** `duplicate_submission` |
+| `POST cash/transfer` | E06 | başlık ZORUNLU | aynı içerik: 200, yazmaz · farklı içerik: **409** |
+| `POST cash/{id}/reverse` | E08 | yapısal | **409** `duplicate_submission` |
+| `POST invoices/from-rental/{rentalId}` | E15 | yapısal | **400** `validation` (yeni ek bedel yoksa) |
+
+Kilit: `ApiIdempotencyTests` (HTTP), `AdversarialFinanceApiTests` (ters kayıt).
 
 ## `/api/ui` için anahtar seçimi (F1.2+ uçları)
 

@@ -84,4 +84,12 @@ public static class ApiClientExtensions
         c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return c;
     }
+
+    /// <summary>POST to a money-writing endpoint: <c>Idempotency-Key</c> is mandatory; without an explicit key every call is a NEW operation.</summary>
+    public static Task<HttpResponseMessage> PostMoneyAsync(this HttpClient c, string url, object body, string? key = null)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
+        request.Headers.Add("Idempotency-Key", key ?? Guid.NewGuid().ToString());
+        return c.SendAsync(request);
+    }
 }

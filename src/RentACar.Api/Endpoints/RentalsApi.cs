@@ -8,7 +8,7 @@ using RentACar.Domain.Common;
 namespace RentACar.Api.Endpoints;
 
 /// <summary>Kira sözleşmesi JSON API: doğrudan oluştur + teslim/dönüş + iptal. Double-booking
-/// DB exclusion constraint ile garanti → çakışma 409. Yazma OperationsWrite; tenant izolasyonu JWT→RLS.</summary>
+/// DB exclusion constraint ile garanti → çakışma 409. Yazma OperationsWrite, iptal OperationsDelete; tenant izolasyonu JWT→RLS.</summary>
 public static class RentalsApi
 {
     public static IEndpointRouteBuilder MapRentalsApi(this IEndpointRouteBuilder app)
@@ -40,7 +40,7 @@ public static class RentalsApi
 
         grp.MapPost("/{id:guid}/cancel", async (Guid id, RentalService svc, CancellationToken ct) =>
             await svc.CancelAsync(id, ct) ? Results.Ok(RentalResponse.From((await svc.GetAsync(id, ct))!)) : NotFound())
-            .RequirePermission(Permission.OperationsWrite);
+            .RequirePermission(Permission.OperationsDelete);
 
         return app;
     }
