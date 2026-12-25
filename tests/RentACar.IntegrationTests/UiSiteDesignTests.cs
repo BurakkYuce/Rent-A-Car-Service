@@ -172,7 +172,7 @@ public sealed class UiSiteDesignTests(WebFixture fx)
         Assert.Equal(["ege", "gunbatimi", "karadeniz", "kapadokya"], catalog["ufuk"]);
         Assert.Equal(["otoyol", "devlet", "turistik", "sehirici"], catalog["tabela"]);
         Assert.Equal(["bordo", "yesil", "petrol", "taba"], catalog["salon"]);
-        Assert.Equal(["mavi", "yesil", "turuncu", "pembe"], catalog["otopark"]);
+        Assert.Equal(["turuncu", "mavi", "yesil", "pembe"], catalog["otopark"]);
         // The colours of a card belong to the theme's design (a structural test compares them with the site's palettes).
         var card = first.GetProperty("sitePaletSecenekleri")[0].GetProperty("paletler")[0];
         foreach (var chip in new[] { "zemin", "murekkep", "ana", "geceZemin" })
