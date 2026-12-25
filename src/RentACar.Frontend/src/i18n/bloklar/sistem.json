@@ -680,7 +680,7 @@
       },
       "color": {
         "label": "Kendi ana rengim",
-        "hint": "İsteğe bağlı, #rrggbb biçiminde. Seçili renk setinin ana rengi yerine düğme ve vurgu rengi olur; zemin ve yazı renkleri setten gelir. Site, yazıların okunabilmesi için bu rengi gerektiğinde koyulaştırır ya da açar.",
+        "hint": "İsteğe bağlı, #rrggbb biçiminde. Seçili renk setinin ana rengi yerine düğme ve vurgu rengi olur; zemin ve yazı renkleri setten gelir. Düğmelerde renginiz aynen kalır; ince çizgi ve yazılarda okunabilmesi için gerekirse koyulaşır ya da açılır.",
         "picker": "Renk seçici",
         "clear": "Temizle"
       },
@@ -749,15 +749,13 @@
         "file": "{{ad}} görseli (PNG, JPEG veya WebP; en çok 8 MB)",
         "current": "{{ad}} için yüklü görsel",
         "none": "Görsel yüklü değil.",
-        "upload": "Görseli yükle",
         "remove": "Görseli kaldır",
-        "notSelected": "Görsel dosyası seçilmedi.",
         "tooLarge": "Görsel en fazla 8 MB olabilir.",
         "uploaded": "Görsel yüklendi.",
         "removed": "Görsel kaldırıldı.",
         "removeTitle": "Görsel kaldırılsın mı?",
         "removeMessage": "Görsel sitenizden hemen kalkar.",
-        "immediate": "Görsel yüklendiği anda sitede kullanılır; ayrıca kaydetmeniz gerekmez."
+        "immediate": "Dosyayı seçtiğiniz anda yüklenir ve sitede kullanılır; ayrıca kaydetmeniz gerekmez."
       }
     }
   }

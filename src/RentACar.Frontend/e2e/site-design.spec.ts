@@ -194,7 +194,7 @@ test('site design: a conflict keeps the typed text, takes over the rest and save
   });
 });
 
-test('site design: an image is stored at once, removed only after confirmation, and does not touch the form', async ({
+test('site design: an image is stored as soon as it is chosen, removed only after confirmation, and does not touch the form', async ({
   page,
 }) => {
   const errors = collectErrors(page);
@@ -202,16 +202,20 @@ test('site design: an image is stored at once, removed only after confirmation, 
   await open(page);
   const welcome = card(page, 'Welcome');
   await welcome.getByRole('textbox', { name: 'Başlık' }).fill('Kıyı Rent');
-  await welcome.getByRole('button', { name: 'Görseli yükle' }).click();
-  await expect(welcome.getByText('Görsel dosyası seçilmedi.')).toBeVisible();
+  const field = welcome.getByLabel(/^Karşılama alanı görseli/);
+  await field.setInputFiles({
+    name: 'buyuk.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('A'.repeat(12 * 1024 * 1024), 'base64'), // 9 MB
+  });
+  await expect(welcome.getByText('Görsel en fazla 8 MB olabilir.')).toBeVisible();
   expect(writes).toHaveLength(0);
 
-  await welcome.getByLabel(/^Karşılama alanı görseli/).setInputFiles({
+  await field.setInputFiles({
     name: 'kapak.png',
     mimeType: 'image/png',
     buffer: Buffer.from(btoa('png'), 'base64'),
   });
-  await welcome.getByRole('button', { name: 'Görseli yükle' }).click();
   await expect(welcome.getByRole('img')).toHaveAttribute(
     'src',
     '/api/ui/v1/site-design/images/Welcome?v=101',

@@ -23,7 +23,10 @@ import { translationFunction } from '@core/i18n/translation';
 
 import { MAX_IMAGE_BYTES, SITE_DESIGN_ROOT, type SectionKind } from './site-design-model';
 
-/** Image of one section. Stored at once, outside the design form (like the logo), and leaves the design version alone. */
+/**
+ * Image of one section. Stored as soon as it is chosen, outside the design form, and leaves the design version alone.
+ * There is no separate upload button: saving the design with a chosen but not uploaded file would lose it silently.
+ */
 @Component({
   selector: 'rc-site-section-image',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,13 +53,12 @@ import { MAX_IMAGE_BYTES, SITE_DESIGN_ROOT, type SectionKind } from './site-desi
             type="file"
             accept="image/png,image/jpeg,image/webp"
             [id]="fieldId()"
+            [disabled]="busy()"
+            (change)="upload()"
             [attr.aria-invalid]="error() ? 'true' : null"
             [attr.aria-describedby]="error() ? fieldId() + '-error' : null"
           />
         </div>
-        <button type="button" class="rc-dugme" [disabled]="busy()" (click)="upload()">
-          {{ 'sistem.siteDesign.image.upload' | transloco }}
-        </button>
         @if (version()) {
           <button
             type="button"
@@ -96,17 +98,17 @@ export class SiteSectionImage {
   protected readonly src = computed(() => `${this.url()}?v=${this.version()}`);
 
   protected upload(): void {
-    const file = this.file().nativeElement.files?.[0] ?? null;
-    if (!file || file.size > MAX_IMAGE_BYTES) {
-      this.error.set(
-        this.t(file ? 'sistem.siteDesign.image.tooLarge' : 'sistem.siteDesign.image.notSelected'),
-      );
+    const field = this.file().nativeElement;
+    const file = field.files?.[0];
+    if (!file) return;
+    field.value = ''; // the same file can be chosen again after an error
+    if (file.size > MAX_IMAGE_BYTES) {
+      this.error.set(this.t('sistem.siteDesign.image.tooLarge'));
       return;
     }
     const body = new FormData();
     body.append('dosya', file, file.name);
     this.run(this.api.post<Schema<'SiteSectionImageDto'>>(this.url(), body), (r) => {
-      this.file().nativeElement.value = '';
       this.changed.emit(r.imageVersion ?? null);
       this.toast.basari(this.t('sistem.siteDesign.image.uploaded'));
     });
