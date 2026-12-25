@@ -6,7 +6,7 @@ using RentACar.Application.Bookings;
 namespace RentACar.Api.Endpoints;
 
 /// <summary>Rezervasyon JSON API + durum geçişleri (onayla/iptal/kiraya çevir). Geçersiz geçiş →
-/// 400 (hata zarfı); çakışma → 409. Yazma OperationsWrite; tenant izolasyonu JWT→RLS.</summary>
+/// 400 (hata zarfı); çakışma → 409. Yazma OperationsWrite, iptal OperationsDelete; tenant izolasyonu JWT→RLS.</summary>
 public static class ReservationsApi
 {
     public static IEndpointRouteBuilder MapReservationsApi(this IEndpointRouteBuilder app)
@@ -34,7 +34,7 @@ public static class ReservationsApi
 
         grp.MapPost("/{id:guid}/cancel", async (Guid id, ReservationService svc, CancellationToken ct) =>
             await svc.CancelAsync(id, ct) ? Results.Ok(ReservationResponse.From((await svc.GetAsync(id, ct))!)) : NotFound())
-            .RequirePermission(Permission.OperationsWrite);
+            .RequirePermission(Permission.OperationsDelete);
 
         grp.MapPost("/{id:guid}/convert", async (Guid id, ReservationService svc, CancellationToken ct) =>
         {

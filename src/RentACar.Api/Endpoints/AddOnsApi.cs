@@ -5,7 +5,7 @@ using RentACar.Application.AddOnDefinitions;
 
 namespace RentACar.Api.Endpoints;
 
-/// <summary>Ek hizmet tanımı master JSON CRUD. Okuma: kimlik doğrulanmış; yazma: OperationsWrite.
+/// <summary>Ek hizmet tanımı master JSON CRUD. Okuma: kimlik doğrulanmış; yazma: OperationsWrite; silme: OperationsDelete.
 /// Tenant izolasyonu JWT→ApiIdentity→RLS. Master sözlük (sayfalamasız liste).</summary>
 public static class AddOnsApi
 {
@@ -32,7 +32,7 @@ public static class AddOnsApi
 
         grp.MapDelete("/{id:guid}", async (Guid id, AddOnDefinitionService svc, CancellationToken ct) =>
             await svc.DeleteAsync(id, ct) ? Results.NoContent() : NotFound())
-            .RequirePermission(Permission.OperationsWrite);
+            .RequirePermission(Permission.OperationsDelete);
 
         return app;
     }

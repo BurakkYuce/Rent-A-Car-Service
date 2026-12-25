@@ -8,7 +8,7 @@ using RentACar.Domain.Enums;
 
 namespace RentACar.Api.Endpoints;
 
-/// <summary>Cari JSON CRUD. Okuma: kimlik doğrulanmış; yazma: OperationsWrite. Tenant izolasyonu
+/// <summary>Cari JSON CRUD. Okuma: kimlik doğrulanmış; yazma: OperationsWrite; silme: OperationsDelete. Tenant izolasyonu
 /// JWT → ApiIdentity → RLS. Benzersizlik ihlali (TC/Vergi No) → 409 (hata zarfı). KVKK görünümü: <see cref="CustomerResponse"/>.</summary>
 public static class CustomersApi
 {
@@ -52,7 +52,7 @@ public static class CustomersApi
             await svc.DeleteAsync(id, ct)
                 ? Results.NoContent()
                 : NotFound())
-            .RequirePermission(Permission.OperationsWrite);
+            .RequirePermission(Permission.OperationsDelete);
 
         return app;
     }

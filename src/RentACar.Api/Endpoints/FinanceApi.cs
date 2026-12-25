@@ -53,7 +53,7 @@ public static class FinanceApi
         {
             var reversalId = await svc.ReverseAsync(id, ct);
             return Results.Created($"/api/v1/finance/cash/{reversalId}", CashTransactionResponse.From((await svc.GetAsync(reversalId, ct))!));
-        });
+        }).RequirePermission(Permission.FinanceReverse); // grup kapısına EK: defteri geri sarma ayrı izin (servisle aynı)
 
         // ---- Cari bakiye / ekstre ----
         grp.MapGet("/customers/{cariId:guid}/balance", async (Guid cariId, CashService svc, CancellationToken ct) =>
