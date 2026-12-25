@@ -37,4 +37,13 @@ internal static class VehicleCommitmentQueries
     public static Task LockVehicleAsync(AppDbContext db, Guid vehicleId, CancellationToken ct)
         => db.Vehicles.FromSqlRaw("SELECT * FROM \"Vehicles\" WHERE \"Id\" = {0} FOR UPDATE", vehicleId)
             .AsNoTracking().Select(v => v.Id).FirstOrDefaultAsync(ct);
+
+    /// <summary>Araç satırını kilitler ve satılmışsa reddeder: kira açma / servise başlama ile satış bu kilitte serileşir.
+    /// Durum kilitten SONRA ayrı sorguyla okunur (kilidi beklerken commit edilmiş satış görülsün).</summary>
+    public static async Task LockUnsoldAsync(AppDbContext db, Guid vehicleId, CancellationToken ct)
+    {
+        await LockVehicleAsync(db, vehicleId, ct);
+        VehicleStatusRule.EnsureNotSold(
+            await db.Vehicles.AsNoTracking().Where(v => v.Id == vehicleId).Select(v => v.Durum).FirstOrDefaultAsync(ct));
+    }
 }

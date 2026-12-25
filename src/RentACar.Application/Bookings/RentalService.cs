@@ -609,7 +609,12 @@ public sealed class RentalService(
             c.CikisKm = pickupKm;
             c.CikisYakit = pickupFuel;
             c.UpdatedAtUtc = now;
-        }, v => { v.Km = Math.Max(v.Km, pickupKm); v.Durum = VehicleStatus.Kirada; }, // araç çıktı → Kirada
+        }, v =>
+        {
+            RentACar.Application.Vehicles.VehicleStatusRule.EnsureNotSold(v.Durum);
+            v.Km = Math.Max(v.Km, pickupKm);
+            v.Durum = VehicleStatus.Kirada; // araç çıktı → Kirada
+        },
             kabis: RentACar.Application.Kabis.KabisNotificationService.DeliveryOutbox(gate, now), ct: ct));
         // Commit SONRASI bir kez dener (en iyi çaba; hata teslimi bozmaz, iş yeniden dener).
         if (delivered && gate.Etkin) await kabis.TrySendAsync(id, KabisNoticeType.Kiralama, ct);
@@ -699,7 +704,7 @@ public sealed class RentalService(
             c.Bakiye = c.GenelToplam - c.Tahsilat;
             c.Durum = RentalStatus.Tamamlandi;
             c.UpdatedAtUtc = DateTimeOffset.UtcNow;
-        }, v => { v.Km = Math.Max(v.Km, returnKm); v.Durum = VehicleStatus.Musait; },
+        }, v => { v.Km = Math.Max(v.Km, returnKm); v.Durum = RentACar.Application.Vehicles.VehicleStatusRule.AfterRentalClosed(v.Durum); },
         // FAZ 2.5: dönüş odometresi km zaman-serisine AYNI transaction'da düşer (karnede "dönem km").
         kmLog: c => new VehicleKmLog { VehicleId = c.VehicleId, Tarih = actualReturn, Km = returnKm, Kaynak = KmLogSource.Donus },
         kabis: RentACar.Application.Kabis.KabisNotificationService.ReturnOutbox(gate, actualReturn),
@@ -791,7 +796,7 @@ public sealed class RentalService(
                 throw new ValidationException("Müşteriye yansıtılmış HGS geçişi olan kira iptal edilemez.");
             c.Durum = RentalStatus.Iptal;
             c.UpdatedAtUtc = DateTimeOffset.UtcNow;
-        }, v => v.Durum = VehicleStatus.Musait, ct: ct)); // iptal → araç serbest (boşta)
+        }, v => v.Durum = RentACar.Application.Vehicles.VehicleStatusRule.AfterRentalClosed(v.Durum), ct: ct)); // iptal → araç serbest (boşta)
         // KABİS: bildirilmemiş kiralama "gerekli değil" olur, bildirilmişse iptal bildirimi kuyruğa girer. En iyi çaba —
         // iş uzlaştırması aynı kuralı periyodik koşar, iptal yanıtı bildirim arızasıyla bozulmaz.
         if (cancelled) await kabis.OnRentalCancelledAsync(id, ct);

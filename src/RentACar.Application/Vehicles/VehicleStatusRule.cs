@@ -43,4 +43,25 @@ public static class VehicleStatusRule
         if (current == VehicleStatus.Satildi && c.CompletedSaleNo is { } sale)
             throw new ValidationException($"Araç satış kaydıyla satılmış ({sale}); durumu kart üzerinden değiştirilemez.", "durum");
     }
+
+    /// <summary>Satış: zaten satılmış ya da açık kirası olan araç satılamaz. Açık kira araç satır kilidi ALTINDA okunmuş
+    /// olmalı (eşzamanlı kira açma aynı kilidi bekler).</summary>
+    public static void EnsureSellable(VehicleStatus current, string? openRentalNo)
+    {
+        if (current == VehicleStatus.Satildi) throw new ValidationException("Araç zaten satılmış.");
+        if (openRentalNo is not null)
+            throw new ValidationException(
+                $"Aracın açık kira sözleşmesi var ({openRentalNo}); önce kirayı kapatın (dönüş ya da iptal).", "aracId");
+    }
+
+    /// <summary>Satılmış araç yeniden kullanıma giremez (kira açma, teslim, servise başlama).</summary>
+    public static void EnsureNotSold(VehicleStatus current)
+    {
+        if (current == VehicleStatus.Satildi)
+            throw new ValidationException("Araç satılmış; kiralanamaz ve servise alınamaz.", "vehicleId");
+    }
+
+    /// <summary>Kira kapandı (dönüş/iptal) → Müsait; araç bu arada satıldıysa Satıldı KALIR (filoya geri dönmez).</summary>
+    public static VehicleStatus AfterRentalClosed(VehicleStatus current)
+        => current == VehicleStatus.Satildi ? VehicleStatus.Satildi : VehicleStatus.Musait;
 }

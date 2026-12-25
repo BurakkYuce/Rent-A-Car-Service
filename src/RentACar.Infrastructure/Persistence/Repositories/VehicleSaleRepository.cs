@@ -74,6 +74,8 @@ public sealed class VehicleSaleRepository(IDbContextFactory<AppDbContext> factor
             await using var db = await _factory.CreateDbContextAsync(ct);
             await using var tx = await db.Database.BeginTransactionAsync(ct);
 
+            // Araç satırı ÖNCE kilitlenir: aynı araca eşzamanlı kira açma bu satışı, satış da o kirayı görür.
+            await VehicleCommitmentQueries.LockVehicleAsync(db, sale.VehicleId, ct);
             sale.No = await DocumentNoGenerator.GenerateAsync(db, db.TenantId, DocumentNoType.AracSatis, ct);
             foreach (var entry in entries)
                 entry.Description = $"Araç satış {sale.No}";
@@ -84,8 +86,8 @@ public sealed class VehicleSaleRepository(IDbContextFactory<AppDbContext> factor
             // Aracı filodan çıkar (Satildi). Araç başka tenant'taysa RLS zaten bulduramaz.
             var vehicle = await db.Vehicles.FirstOrDefaultAsync(v => v.Id == sale.VehicleId, ct)
                 ?? throw new ValidationException("Araç bulunamadı.");
-            if (vehicle.Durum == VehicleStatus.Satildi)
-                throw new ValidationException("Araç zaten satılmış.");
+            RentACar.Application.Vehicles.VehicleStatusRule.EnsureSellable(
+                vehicle.Durum, await VehicleCommitmentQueries.OpenRentalNoAsync(db, sale.VehicleId, ct));
             vehicle.Durum = VehicleStatus.Satildi;
             vehicle.UpdatedAtUtc = DateTimeOffset.UtcNow;
 

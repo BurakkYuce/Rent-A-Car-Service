@@ -70,7 +70,7 @@ public sealed class ServiceRecordRepository(IDbContextFactory<AppDbContext> fact
             // güncellediği için eşzamanlı teslim + servise başla serileşir.
             if (rejectWhenVehicleRented)
             {
-                await VehicleCommitmentQueries.LockVehicleAsync(db, rec.VehicleId, ct);
+                await VehicleCommitmentQueries.LockUnsoldAsync(db, rec.VehicleId, ct);
                 if (await VehicleCommitmentQueries.OpenRentalNoAsync(db, rec.VehicleId, ct) is { } contractNo)
                     throw new ValidationException(
                         $"Aracın açık kira sözleşmesi var ({contractNo}); kiradaki araç servise başlatılamaz.", "vehicleId");
