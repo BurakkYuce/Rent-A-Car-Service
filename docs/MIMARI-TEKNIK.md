@@ -327,6 +327,7 @@ Yetkilendirme uçta `RequirePermission(Permission.X)` ile ve servisin istediği 
 - **Para:** tahsilat, ödeme ve virman `Idempotency-Key` başlığı ister; ayrıntı `docs/api/idempotency-envanteri.md`.
   `rentalId` taşıyan işlemde şube kapsamı, "cari = kiranın müşterisi" ve tutar/kur/metin sınırları web ile ortak kuraldır
   (`Application/Finance/CashEntryRules.cs`, `MoneyInputRules.cs`; `CashService` şubeyi denetlemez).
+- **Raporlar:** hepsi firma geneli; şubeye bağlı kullanıcıya 403 (`BranchScope.RequireFirmWide`, web ile aynı).
 - **KVKK:** cari yanıtında TC numarası yok (`tcKimlikVar`), bireysel caride vergi no yok (`vergiNoVar`), anonim carinin
   ad/iletişim/adresi `null` ve görünen adı "Anonim müşteri" (raporlarda da).
 - **Cari `PUT`:** görünen alanlar tam değiştirilir (`null` = boşalt). Yanıtta gösterilmeyen alanda `null` = koru,

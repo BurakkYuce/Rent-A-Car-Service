@@ -24,11 +24,7 @@ namespace RentACar.Web.Api.Reports;
 /// </summary>
 internal static class ReportScope
 {
-    public static void RequireFirmWide(ICurrentUser user)
-    {
-        if (!BranchScope.EffectiveFilter(user).Unrestricted)
-            throw new NoPermissionException("Bu rapor firma genelidir; şube kapsamlı kullanıcıya kapalıdır.");
-    }
+    public static void RequireFirmWide(ICurrentUser user) => BranchScope.RequireFirmWide(user);
 
     /// <summary>
     /// Şube süzgecinin etkin değeri: kapsamsız kullanıcıda istenen (boş = hepsi); kapsamlıda KENDİ şube adı.

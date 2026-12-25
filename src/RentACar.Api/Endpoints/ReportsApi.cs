@@ -2,19 +2,26 @@ using Microsoft.EntityFrameworkCore;
 using RentACar.Application.Authorization;
 using RentACar.Application.Reporting;
 using RentACar.Api.Common;
+using RentACar.Domain.Common;
 using RentACar.Domain.Enums;
 using RentACar.Infrastructure.Persistence;
 
 namespace RentACar.Api.Endpoints;
 
-/// <summary>Salt-okunur raporlar (JSON). ViewReports (Admin/Yönetici/Muhasebe); tenant izolasyonu
+/// <summary>Salt-okunur raporlar (JSON). ViewReports (Admin/Yönetici/Muhasebe), closed to a branch-restricted user; tenant izolasyonu
 /// JWT→RLS ile otomatik. ReportService DTO'ları döner (entity sızdırmaz); customer names/contacts go through <see cref="CustomerMask"/>.</summary>
 public static class ReportsApi
 {
     public static IEndpointRouteBuilder MapReportsApi(this IEndpointRouteBuilder app)
     {
         var grp = app.MapGroup("/api/v1/reports").WithTags("Reports").RequirePermission(Permission.ViewReports)
-            .AddEndpointFilter(UtcDates.Filter); // from/to/asOf sorgu tarihleri DB'ye UTC gider
+            .AddEndpointFilter(UtcDates.Filter) // from/to/asOf sorgu tarihleri DB'ye UTC gider
+            // Every report here is firm-wide, as on the web. A branch-narrowed report must not be added to this group.
+            .AddEndpointFilter((ctx, next) =>
+            {
+                BranchScope.RequireFirmWide(ctx.HttpContext.RequestServices.GetRequiredService<ICurrentUser>());
+                return next(ctx);
+            });
 
         grp.MapGet("/kasa-banka", async (DateTimeOffset? from, DateTimeOffset? to, ReportService svc, CancellationToken ct) =>
             Results.Ok(await svc.GetCashBankSummaryAsync(from, to, ct)));

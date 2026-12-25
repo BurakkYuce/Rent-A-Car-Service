@@ -167,6 +167,24 @@ public sealed partial class ApiErrorAndGateTests(PostgresFixture fx)
             .GetProperty("bakiye").GetDecimal());
     }
 
+    /// <summary>Every report of the external API is firm-wide on the web too: closed to a user tied to a branch.</summary>
+    [Fact]
+    public async Task Firm_wide_reports_are_closed_to_a_branch_user()
+    {
+        using var api = new ApiFactory(fx.AppConnectionString);
+        var t = await TenantAsync();
+        var scoped = await UserAsync(api, t, UserRole.Operator, ["ViewReports"], branch: "Merkez");
+        var unscoped = await UserAsync(api, t, UserRole.Operator, ["ViewReports"]);
+
+        foreach (var report in new[]
+                 { "kasa-banka", "account-ledger", "kasa-banka/hesaplar", "gelir-gider", "cari-bakiye", "aging", "filo", "servis-maliyet", "karlilik" })
+        {
+            var err = await JsonAsync(await scoped.GetAsync($"/api/v1/reports/{report}"), HttpStatusCode.Forbidden);
+            Assert.Equal("forbidden", err.GetProperty("error").GetString());
+            Assert.Equal(HttpStatusCode.OK, (await unscoped.GetAsync($"/api/v1/reports/{report}")).StatusCode);
+        }
+    }
+
     // ------------------------------------------------------------------ OpenAPI
 
     [Fact]
