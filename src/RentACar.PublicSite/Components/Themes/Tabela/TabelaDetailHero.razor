@@ -1,27 +1,37 @@
 @* Theme "tabela": DetailHero slot. FIXED signature (Components/Themes/README.md): Model (DetailHeroModel).
 
-   Phone, first screen: name, daily price, two buttons, then the photo. Wide screens: photo on the left, a sticky panel
-   with the rates (from the page; a theme calculates nothing), the company's terms and the date form on the right.
+   The listing is one distance sign: the model on top, below it the rates (from the page; a theme calculates nothing),
+   right aligned like kilometres, then the two buttons. Phone: sign first, photo next. Wide screens: photo on the left,
+   sign on the right; below them the date form and the company's terms as road signs.
    The cover is the LCP candidate: not lazy, high priority, 4:3 space reserved. *@
 
-<div class="wrap">
-    <div class="detay tb-detail">
-        <header class="detay-bas">
-            <h1>@Model.Listing.Baslik</h1>
-            @if (Model.MetaLine is { Length: > 0 } meta) { <p>@meta</p> }
-            <div class="detay-hizli tb-quick">
-                <p class="tb-price"><span class="tb-amount">@PriceText.Tl(Model.Listing.GunlukFiyat)</span> <span class="tb-unit">/ gün</span> <span class="kdv">@Model.VatText</span></p>
-                <div class="tb-action-pair">
-                    <a class="btn btn-brand" href="@Model.QuoteUrl">Rezervasyon talebi</a>
-                    @if (Model.WhatsAppLink is not null)
+<div class="tb-detail">
+    <div class="wrap tb-detail-inner">
+        <header class="tb-sign tb-detail-sign">
+            <h1>@_model @if (_trim is not null) { <span>@_trim</span> }</h1>
+            @if (Model.MetaLine is { Length: > 0 } meta) { <p class="tb-detail-meta">@meta</p> }
+            <table>
+                <caption class="gorunmez">@Model.Listing.Baslik kiralama fiyatları</caption>
+                <tbody>
+                    @foreach (var rate in Model.Rates)
                     {
-                        <a class="btn btn-wa" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
+                        <tr>
+                            <th scope="row">@rate.Label</th>
+                            <td>@PriceText.Tl(rate.Amount) <small>@(rate.PerDay is { } perDay ? $"gün başı {PriceText.Tl(perDay)}" : Model.VatText)</small></td>
+                        </tr>
                     }
-                </div>
+                </tbody>
+            </table>
+            <div class="tb-detail-actions">
+                <a class="btn btn-brand" href="@Model.QuoteUrl">Rezervasyon talebi</a>
+                @if (Model.WhatsAppLink is not null)
+                {
+                    <a class="btn btn-cizgi" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
+                }
             </div>
         </header>
 
-        <figure class="detay-kapak tb-cover">
+        <figure class="tb-cover">
             @if (Model.Listing.PhotoIds.Count > 0)
             {
                 var cover = Model.Listing.PhotoIds[0];
@@ -32,44 +42,13 @@
             }
             else
             {
-                <div class="tb-cover-empty"><VehicleSilhouette /></div>
+                <VehicleSilhouette />
             }
         </figure>
 
-        <aside class="panel tb-panel" aria-labelledby="rates-title">
-            <h2 id="rates-title">Fiyatlar</h2>
-            <table class="tarife-tablo">
-                <caption class="gorunmez">@Model.Listing.Baslik kiralama fiyatları</caption>
-                <tbody>
-                    @foreach (var rate in Model.Rates)
-                    {
-                        <tr>
-                            <th scope="row">@rate.Label</th>
-                            <td><strong>@PriceText.Tl(rate.Amount)</strong><small>@(rate.PerDay is { } perDay ? $"gün başı {PriceText.Tl(perDay)}" : Model.VatText)</small></td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-            <div class="panel-eylem">
-                <a class="btn btn-brand btn-genis" href="@Model.QuoteUrl">Rezervasyon talebi</a>
-                @if (Model.WhatsAppLink is not null)
-                {
-                    <a class="btn btn-wa btn-genis" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
-                }
-            </div>
-            @if (_terms.Count > 0)
-            {
-                <dl class="tb-panel-terms" aria-label="Kiralama koşulları">
-                    @foreach (var f in _terms) { <div><dt>@f.Label</dt><dd>@f.Text</dd></div> }
-                </dl>
-            }
-            <SearchForm Action="/musaitlik" Listing="@Model.Listing.Slug" Branches="Model.BranchNames"
-                        ButtonText="Tarihlerime göre fiyatı gör" AriaLabel="Bu araç için tarih seç" />
-        </aside>
-
         @if (Model.Listing.PhotoIds.Count > 1)
         {
-            <ul class="galeri" aria-label="Diğer fotoğraflar">
+            <ul class="galeri tb-gallery" aria-label="Diğer fotoğraflar">
                 @for (var i = 1; i < Model.Listing.PhotoIds.Count; i++)
                 {
                     var id = Model.Listing.PhotoIds[i];
@@ -84,11 +63,26 @@
         }
     </div>
 </div>
+<div class="wrap">
+    <section class="tb-dates" aria-labelledby="dates-title">
+        <h2 id="dates-title">Tarihlerinize göre toplam fiyat</h2>
+        <SearchForm Action="/musaitlik" Listing="@Model.Listing.Slug" Branches="Model.BranchNames" Inline="true"
+                    ButtonText="Fiyatı göster" AriaLabel="Bu araç için tarih seç" />
+    </section>
+    @if (SiteFactsText.Lines(Model.Branding?.Facts).Count > 0)
+    {
+        <section class="bolum-ic" aria-labelledby="detail-terms-title">
+            <h2 id="detail-terms-title">Kiralama koşulları</h2>
+            <TabelaTerms Facts="Model.Branding?.Facts" />
+        </section>
+    }
+</div>
 
 @code {
     [Parameter, EditorRequired] public DetailHeroModel Model { get; set; } = default!;
 
-    private IReadOnlyList<FactLine> _terms = [];
+    private string _model = "";
+    private string? _trim;
 
-    protected override void OnParametersSet() => _terms = SiteFactsText.Lines(Model.Branding?.Facts);
+    protected override void OnParametersSet() => (_model, _trim) = TabelaSignText.SplitTitle(Model.Listing.Baslik, Model.Listing.Features);
 }

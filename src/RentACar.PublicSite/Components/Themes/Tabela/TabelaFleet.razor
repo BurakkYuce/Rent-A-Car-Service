@@ -1,8 +1,8 @@
 @* Theme "tabela": Fleet slot. FIXED signature (Components/Themes/README.md): Model (FleetModel).
 
-   One slot, four places (Model.Placement): grid on the home page, under a listing and on the 404 page; rows on the
-   availability page, where the filter stands above them. The caller prints the heading. The filter is printed even when
-   nothing matches, so it can be cleared. No cards and no empty state: nothing (T2). *@
+   One slot, four places (Model.Placement): photos with their signs on the home page, under a listing and on the 404 page;
+   wide rows on the availability page, where the filter stands above them. The caller prints the heading. The filter is
+   printed even when nothing matches, so it can be cleared. No cards and no empty state: nothing (T2). *@
 
 @if (Model.Placement == FleetPlacement.Availability && Model.Filter is { } filter)
 {
@@ -14,33 +14,35 @@
     {
         <div class="sonuc-ozet" role="@(summary.Live ? "status" : null)">
             <strong>@summary.Headline</strong>
-            <span class="muted">@summary.Description</span>
+            <span>@summary.Description</span>
         </div>
     }
     @if (Model.Placement == FleetPlacement.Availability && SiteFactsText.Chips(Model.Facts) is { Count: > 0 } chips)
     {
         <ul class="tb-chips" aria-label="Tüm araçlarda geçerli koşullar">
-            @foreach (var c in chips) { <li>@c</li> }
+            @foreach (var c in chips) { <li class="tb-plate">@c</li> }
         </ul>
     }
     @if (Model.Notice is { Length: > 0 } note)
     {
         <p class="not-kutu">@note</p>
     }
-    <ul class="tb-cards @(Model.Placement == FleetPlacement.Availability ? "tb-rows" : "tb-grid")">
-        @foreach (var card in Model.Cards.Take(Limit))
-        {
-            <li><ThemedCard Card="card" Dates="Model.Dates" /></li>
-        }
-    </ul>
+    <CascadingValue TValue="FleetPlacement?" Value="Model.Placement" IsFixed="true">
+        <ul class="tb-cars @(Model.Placement == FleetPlacement.Availability ? "tb-rows" : "tb-grid")">
+            @foreach (var card in Model.Cards.Take(Limit))
+            {
+                <li><ThemedCard Card="card" Dates="Model.Dates" /></li>
+            }
+        </ul>
+    </CascadingValue>
     @if (Model.Cards.Count > Limit)
     {
-        <p class="linkler"><a href="/musaitlik">Tüm araçlar (@PriceText.Count(Model.Cards.Count))</a></p>
+        <p class="tb-more"><a class="tb-board" href="/musaitlik">Tüm araçlar (@PriceText.Count(Model.Cards.Count))</a></p>
     }
 }
 else if (Model.Empty is { } empty)
 {
-    <div class="bos-durum" role="@(empty.Live ? "status" : null)">
+    <div class="bos-durum tb-plate tb-empty" role="@(empty.Live ? "status" : null)">
         <h2>@empty.Title</h2>
         <p>@empty.Text</p>
         @if (empty.Links.Count > 0)

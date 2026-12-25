@@ -1,62 +1,106 @@
 @* Theme "tabela": welcome area, printed by TabelaHome (it is not a slot of its own).
 
-   Holds the page's only <h1>: the company's title. The search form is usable in the first frame; nothing waits for an
-   animation. Everything else is printed only when its data exists (T2), and the hero is complete without the image.
-   "Open today" is written with its hours, so it stays true whenever the page is opened. *@
+   A sign gantry over the road. The panels hang on the truss: the company's title (the page's only <h1>), the search form
+   and the price sign, where a price stands exactly where a road sign shows the kilometres. Behind them there is only sky;
+   the company's image, when there is one, is the view under the gantry, so no text ever stands on it.
+   Source order is the phone's order: title, search, prices, facts. Everything but the title and the search is printed
+   only when its data exists (T2). *@
 
-<section class="tb-hero" aria-labelledby="welcome-title">
-    <div class="wrap tb-hero-inner">
-        <div class="tb-hero-text">
-            <h1 id="welcome-title">
-                @if (!string.IsNullOrWhiteSpace(Model.BrandName))
+<section class="tb-hero @(Model.Welcome.Image is null ? null : "tb-hero-view")" aria-labelledby="welcome-title">
+    @if (Model.Welcome.Image is { } image)
+    {
+        <SectionImage Image="image" Class="tb-view" Priority="true" />
+    }
+    <div class="tb-gantry">
+        <TabelaTruss />
+        <div class="tb-panels @(_prices.Count == 0 ? "tb-panels-two" : null)">
+            <div class="tb-sign tb-headline">
+                <TabelaHangers />
+                <h1 id="welcome-title" class="@TitleSize">@Model.Welcome.Title</h1>
+                @if (Model.Welcome.Subtitle is { } subtitle) { <p class="tb-subtitle">@subtitle</p> }
+                @if (_lanes.Count > 0)
                 {
-                    <span class="tb-hero-name">@Model.BrandName</span><span class="gorunmez">, </span>
+                    @* Arrows over the lanes: what lies straight ahead, further down this page. *@
+                    <ul class="tb-lanes" aria-label="Bu sayfada">
+                        @foreach (var lane in _lanes)
+                        {
+                            <li><a href="@lane.Href"><span>@lane.Label</span><i class="tb-arrow tb-arrow-down" aria-hidden="true"></i></a></li>
+                        }
+                    </ul>
                 }
-                <span class="tb-hero-title">@Model.Welcome.Title</span>
-            </h1>
-            @if (Model.Welcome.Subtitle is { } subtitle) { <p class="giris">@subtitle</p> }
+            </div>
+
+            <div class="tb-sign tb-search">
+                <TabelaHangers />
+                <h2>Tarih seçin, fiyatı görün</h2>
+                <SearchForm Action="/musaitlik" Branches="Model.BranchNames" ButtonText="Araç bul" AriaLabel="Tarihe göre araç ve fiyat ara" />
+            </div>
+
+            @if (_prices.Count > 0)
+            {
+                <div class="tb-sign tb-prices">
+                    <TabelaHangers />
+                    <h2>@Heading <small>@_vat</small></h2>
+                    <ul>
+                        @foreach (var row in _prices)
+                        {
+                            <li><a href="@row.Href"><span>@row.Name</span> <strong>@PriceText.Tl(row.Price)</strong></a></li>
+                        }
+                    </ul>
+                    @if (Model.Cards.Count > _prices.Count)
+                    {
+                        <p><a href="/musaitlik">Tüm araçlar (@PriceText.Count(Model.Cards.Count))</a></p>
+                    }
+                </div>
+            }
 
             @if (_founded is not null || _rating is not null || TodayHours is not null)
             {
-                <ul class="tb-trust">
-                    @if (_founded is not null) { <li>@_founded</li> }
+                <ul class="tb-plate tb-facts">
                     @if (_rating is not null && Model.Branding?.Facts is { } facts)
                     {
-                        <li class="tb-trust-rating">
-                            <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">
-                                <span aria-hidden="true">★</span>
-                                <strong>@_rating</strong><span class="gorunmez"> puan,</span>
-                                <span>@SiteFactsText.RatingNote(facts)</span>
-                            </a>
+                        <li>
+                            <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer"><strong>@_rating</strong> puan, @SiteFactsText.RatingNote(facts)</a>
                         </li>
                     }
-                    @if (TodayHours is not null) { <li class="tb-open">@TodayHours</li> }
+                    @if (TodayHours is not null) { <li>@TodayHours</li> }
+                    @if (_founded is not null) { <li>@_founded</li> }
                 </ul>
             }
         </div>
-
-        <div class="tb-search">
-            <h2 class="tb-search-title">Tarih seçin, fiyatı görün</h2>
-            <SearchForm Action="/musaitlik" Branches="Model.BranchNames" ButtonText="Fiyatları göster" AriaLabel="Tarihe göre araç ve fiyat ara" />
-        </div>
     </div>
-    @if (Model.Welcome.Image is { } image)
-    {
-        <div class="wrap"><SectionImage Image="image" Class="welcome-image" Priority="true" /></div>
-    }
+    <TabelaBarrier />
 </section>
 
 @code {
+    /// <summary>Most lines on the price sign; a driver reads no more than this, and the rest is one line below.</summary>
+    private const int MaxRows = 6;
+
     [Parameter, EditorRequired] public HomeModel Model { get; set; } = default!;
     /// <summary>"Bugün 09:00–18:00 açık" (worked out by TabelaHome); null = no line.</summary>
     [Parameter] public string? TodayHours { get; set; }
 
+    private IReadOnlyList<PriceRow> _prices = [];
+    private IReadOnlyList<SiteLink> _lanes = [];
+    private string? _vat;
     private string? _founded;
     private string? _rating;
 
+    /// <summary>The company writes up to 120 letters; a long title takes a smaller size instead of a taller sign.</summary>
+    private string? TitleSize => Model.Welcome.Title.Length switch { > 70 => "tb-title-s", > 34 => "tb-title-m", _ => null };
+
+    /// <summary>Several cars behind one row: the price shown is their lowest, and the sign says so.</summary>
+    private string Heading => Model.Cards.Count == 1 ? "Günlük fiyat"
+        : Model.Cards.Count == _prices.Count ? "Günlük fiyatlar" : "En düşük günlük fiyatlar";
+
     protected override void OnParametersSet()
     {
+        var cards = Model.Fleet.Cards;
+        _prices = TabelaSignText.Prices(cards, MaxRows);
+        _vat = cards.All(c => c.KdvDahil) ? "KDV dahil" : cards.Any(c => c.KdvDahil) ? "KDV araca göre değişir" : "KDV hariç";
         _founded = SiteFactsText.Founded(Model.Branding?.Facts);
         _rating = SiteFactsText.Rating(Model.Branding?.Facts);
+        _lanes = [.. new[] { (SiteSectionKind.Fleet, "Araçlar"), (SiteSectionKind.Terms, "Koşullar"), (SiteSectionKind.Branches, "Şubeler") }
+            .Where(x => Model.Anchor(x.Item1) is not null).Select(x => new SiteLink(Model.Anchor(x.Item1)!, x.Item2))];
     }
 }
