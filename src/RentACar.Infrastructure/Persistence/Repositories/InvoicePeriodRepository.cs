@@ -107,19 +107,20 @@ public sealed class InvoicePeriodRepository(IDbContextFactory<AppDbContext> fact
         return true;
     }
 
-    public async Task ReplacePlannedAsync(
-        Guid rentalId, IReadOnlyList<FaturaDonemi> newPlans, CancellationToken ct = default)
+    public async Task RenewPlannedAsync(Guid rentalId, CancellationToken ct = default)
     {
         await PgRetry.RunAsync(async () => // deadlock/serialization çakışmasında baştan dene
         {
             await using var db = await _factory.CreateDbContextAsync(ct);
             await using var tx = await db.Database.BeginTransactionAsync(ct);
 
-            var oldOnes = await db.FaturaDonemleri
-                .Where(d => d.RentalId == rentalId && d.Durum == InvoicePeriodStatus.Planlandi)
-                .ToListAsync(ct);
-            db.FaturaDonemleri.RemoveRange(oldOnes);
-            db.FaturaDonemleri.AddRange(newPlans);
+            await RentalLocks.InvoiceAsync(db, rentalId, ct);
+            var rental = await db.Rentals.AsNoTracking().FirstOrDefaultAsync(r => r.Id == rentalId, ct);
+            if (rental is null) return;
+            var periods = await db.FaturaDonemleri.Where(d => d.RentalId == rentalId).ToListAsync(ct);
+            var preserved = periods.Where(d => d.Durum != InvoicePeriodStatus.Planlandi).ToList();
+            db.FaturaDonemleri.RemoveRange(periods.Except(preserved));
+            db.FaturaDonemleri.AddRange(InvoicePeriodPlanService.ContinuePlan(InvoicePeriodPlanService.BuildPlan(rental), preserved));
 
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);

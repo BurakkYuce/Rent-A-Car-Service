@@ -10,10 +10,10 @@ public interface IInvoicePeriodRepository
 {
     Task<IReadOnlyList<FaturaDonemi>> ListForRentalAsync(Guid rentalId, CancellationToken ct = default);
 
-    /// <summary>Planı TEK transaction'da yeniler: verilen rental'ın PLANLANDİ satırları silinir,
-    /// <paramref name="newPlans"/> eklenir. Kesildi/Atlandi satırlara DOKUNULMAZ (çağıran onların
-    /// sıralarını yeni listeden çıkarmıştır).</summary>
-    Task ReplacePlannedAsync(Guid rentalId, IReadOnlyList<FaturaDonemi> newPlans, CancellationToken ct = default);
+    /// <summary>Renews the PLANNED periods of a rental in one transaction, under the rental's invoice lock. The contract and the
+    /// issued periods are read there too: a period issued at the same moment would otherwise leave the extra days unplanned.
+    /// Issued and skipped periods are not touched (<see cref="InvoicePeriodPlanService.ContinuePlan"/>).</summary>
+    Task RenewPlannedAsync(Guid rentalId, CancellationToken ct = default);
 
     /// <summary>
     /// FAZ-30 — ELLE TETİKLEME adayları: vadesi gelmiş (DonemBit <= now) PLANLANDI dönemler ×
@@ -211,15 +211,7 @@ public sealed class InvoicePeriodPlanService(
 
     /// <summary>Planı yeniler (uzatma sonrası çağrılır). Uygun değilse mevcut Planlandi
     /// satırlarını temizler (Kesildi/Atlandi kalır). İDEMPOTENT.</summary>
-    public async Task EnsurePlanAsync(Guid rentalId, CancellationToken ct = default)
-    {
-        var c = await bookings.FindRentalAsync(rentalId, ct);
-        if (c is null) return;
-
-        var existing = await repository.ListForRentalAsync(rentalId, ct);
-        var preserved = existing.Where(d => d.Durum != InvoicePeriodStatus.Planlandi).ToList(); // Kesildi/Atlandi — dokunma
-        await repository.ReplacePlannedAsync(rentalId, ContinuePlan(BuildPlan(c), preserved), ct);
-    }
+    public Task EnsurePlanAsync(Guid rentalId, CancellationToken ct = default) => repository.RenewPlannedAsync(rentalId, ct);
 
     /// <summary>
     /// The part of <paramref name="plan"/> after the periods already issued or skipped: it starts where the last of them ENDS.
