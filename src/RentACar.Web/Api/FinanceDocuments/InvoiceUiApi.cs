@@ -71,9 +71,9 @@ public static partial class InvoiceUiApi
     }
 
     private static async Task<Ok<Sayfa<InvoiceListRow>>> List(
-        [AsParameters] InvoiceListFilter f, InvoiceService invoices, ICurrentUser user,
+        [AsParameters] InvoiceListFilter f, InvoiceService invoices,
         IDbContextFactory<AppDbContext> dbf, int? sayfa, int? boyut, string? sirala, CancellationToken ct)
-        => TypedResults.Ok(F5Shared.Paginate(await ListRowsAsync(f, invoices, user, dbf, ct), ListSort, sayfa, boyut, sirala));
+        => TypedResults.Ok(F5Shared.Paginate(await ListRowsAsync(f, invoices, dbf, ct), ListSort, sayfa, boyut, sirala));
 
     /// <summary>
     /// Döviz bazında özet (#300; Blazor listesinin "Σ … TL · … USD" satırı). Liste ile AYNI süzgeçler ve AYNI küme
@@ -82,10 +82,10 @@ public static partial class InvoiceUiApi
     /// <c>iadeAdet</c>/<c>iadeToplam</c> ile verilir — istemci çıkarma yapmaz.
     /// </summary>
     private static async Task<Ok<InvoiceSummary>> Summary(
-        [AsParameters] InvoiceListFilter f, InvoiceService invoices, ICurrentUser user,
+        [AsParameters] InvoiceListFilter f, InvoiceService invoices,
         IDbContextFactory<AppDbContext> dbf, CancellationToken ct)
     {
-        var rows = await ListRowsAsync(f, invoices, user, dbf, ct);
+        var rows = await ListRowsAsync(f, invoices, dbf, ct);
         var totals = rows.GroupBy(r => r.Doviz)
             .OrderBy(g => g.Key == "TRY" ? 0 : 1).ThenBy(g => g.Key, StringComparer.Ordinal)
             .Select(g => new InvoiceCurrencyTotal(g.Key, g.Count(), g.Sum(r => r.NetTutar), g.Sum(r => r.KdvTutar),
@@ -95,7 +95,7 @@ public static partial class InvoiceUiApi
     }
 
     private static async Task<List<InvoiceListRow>> ListRowsAsync(
-        InvoiceListFilter f, InvoiceService invoices, ICurrentUser user, IDbContextFactory<AppDbContext> dbf, CancellationToken ct)
+        InvoiceListFilter f, InvoiceService invoices, IDbContextFactory<AppDbContext> dbf, CancellationToken ct)
     {
         Text(f.Q, 128, "q");
         Text(f.Ofis, 128, "ofis");
@@ -107,11 +107,10 @@ public static partial class InvoiceUiApi
             EnFazla = 500, // ölçek sınırı: repo en yeni 500 belgeyi döner
         }, ct);
 
-        await using var db = await dbf.CreateDbContextAsync(ct);
-        var branches = await InvoiceBranchesAsync(db, rows.Select(r => r.Fatura).ToList(), ct);
-        var visible = rows.Where(r => InScope(user, branches[r.Fatura.Id])).ToList();
+        var visibleIds = await invoices.VisibleIdsAsync([.. rows.Select(r => r.Fatura.Id)], ct);
+        var visible = rows.Where(r => visibleIds.Contains(r.Fatura.Id)).ToList();
         var names = await F5Shared.CustomersAsync(dbf, visible.Select(r => r.Fatura.CariId), ct);
-        var visibleIds = visible.Select(r => r.Fatura.Id).ToList();
+        await using var db = await dbf.CreateDbContextAsync(ct);
         var edocs = await db.EDocuments.AsNoTracking().Where(d => visibleIds.Contains(d.InvoiceId))
             .Select(d => new { d.InvoiceId, d.Durum, d.SonMesaj }).ToDictionaryAsync(d => d.InvoiceId, ct);
         return visible.Select(r =>
@@ -128,14 +127,14 @@ public static partial class InvoiceUiApi
     }
 
     private static async Task<Results<Ok<InvoiceDetail>, ProblemHttpResult>> Detail(
-        Guid id, InvoiceService invoices, ICurrentUser user, IDbContextFactory<AppDbContext> dbf,
+        Guid id, InvoiceService invoices, IDbContextFactory<AppDbContext> dbf,
         Application.EInvoicing.EDocumentService edocs, CancellationToken ct)
     {
         var inv = await invoices.GetAsync(id, ct);
         if (inv is null) return F5Shared.NotFound("Fatura bulunamadı.");
-        await using var db = await dbf.CreateDbContextAsync(ct);
-        RequireInScope(user, (await InvoiceBranchesAsync(db, [inv], ct))[inv.Id]);
+        await invoices.RequireInScopeAsync(id, ct);
 
+        await using var db = await dbf.CreateDbContextAsync(ct);
         var refundId = await db.Invoices.AsNoTracking().Where(i => i.KaynakFaturaId == inv.Id)
             .Select(i => (Guid?)i.Id).FirstOrDefaultAsync(ct);
         var names = await F5Shared.CustomersAsync(dbf, [inv.CariId], ct);
@@ -168,7 +167,7 @@ public static partial class InvoiceUiApi
     }
 
     private static async Task<Ok<Sayfa<InvoiceLineListRow>>> Lines(
-        [AsParameters] InvoiceLineFilter f, InvoiceService invoices, ICurrentUser user,
+        [AsParameters] InvoiceLineFilter f, InvoiceService invoices,
         IDbContextFactory<AppDbContext> dbf, int? sayfa, int? boyut, string? sirala, CancellationToken ct)
     {
         Text(f.Q, 128, "q");
@@ -180,11 +179,8 @@ public static partial class InvoiceUiApi
             Bas = start, Bit = bit, IptalleriGizle = f.IptalleriGizle ?? false, EnFazla = 2000, // ölçek sınırı
         }, ct);
 
-        await using var db = await dbf.CreateDbContextAsync(ct);
-        var invoiceIds = rows.Select(r => r.FaturaId).Distinct().ToList();
-        var heads = await db.Invoices.AsNoTracking().Where(i => invoiceIds.Contains(i.Id)).ToListAsync(ct);
-        var branches = await InvoiceBranchesAsync(db, heads, ct);
-        var visible = rows.Where(r => branches.TryGetValue(r.FaturaId, out var b) && InScope(user, b)).ToList();
+        var visibleIds = await invoices.VisibleIdsAsync([.. rows.Select(r => r.FaturaId).Distinct()], ct);
+        var visible = rows.Where(r => visibleIds.Contains(r.FaturaId)).ToList();
         var names = await F5Shared.CustomersAsync(dbf, visible.Select(r => r.CariId), ct);
         var list = visible.Select(r => new InvoiceLineListRow(
             r.FaturaId, r.FaturaNo, r.Tarih, r.Durum.ToString(), r.IadeMi, r.ManuelMi, r.Doviz, r.Kur,
@@ -192,22 +188,5 @@ public static partial class InvoiceUiApi
             r.SatirNet, r.SatirKdv, r.SatirToplam, r.IsaretliToplamTl, r.RentalId, r.SozlesmeNo, r.Plaka,
             r.CikisOfisi)).ToList();
         return TypedResults.Ok(F5Shared.Paginate(list, LineSort, sayfa, boyut, sirala));
-    }
-
-    /// <summary>Fatura → şube (kirası üzerinden). Kira: <c>RentalId</c> ?? fark faturasının <c>KaynakKiraId</c>;
-    /// iade faturasında kaynak faturanınki. Kirasız (manuel) → bilinmiyor (kiracı geneli).</summary>
-    internal static async Task<Dictionary<Guid, BranchInfo>> InvoiceBranchesAsync(
-        AppDbContext db, IReadOnlyList<Invoice> invoices, CancellationToken ct)
-    {
-        var sourceIds = invoices.Where(i => i.KaynakFaturaId is not null).Select(i => i.KaynakFaturaId!.Value).Distinct().ToList();
-        var sourceRentals = sourceIds.Count == 0 ? [] : await db.Invoices.AsNoTracking()
-            .Where(i => sourceIds.Contains(i.Id))
-            .Select(i => new { i.Id, Kira = i.RentalId ?? i.KaynakKiraId })
-            .ToDictionaryAsync(i => i.Id, i => i.Kira, ct);
-        Guid? RentalOf(Invoice i) => i.RentalId ?? i.KaynakKiraId
-            ?? (i.KaynakFaturaId is { } k ? sourceRentals.GetValueOrDefault(k) : null);
-        var rentals = await RentalBranchesAsync(db, invoices.Select(RentalOf).OfType<Guid>(), ct);
-        return invoices.ToDictionary(i => i.Id,
-            i => RentalOf(i) is { } r && rentals.TryGetValue(r, out var b) ? b : default);
     }
 }
