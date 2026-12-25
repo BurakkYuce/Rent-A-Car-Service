@@ -6,14 +6,14 @@ namespace RentACar.PublicSite.Components.Themes.Ufuk;
 /// only lists it, so work on one theme touches no shared file.</summary>
 public static class UfukTheme
 {
-    /// <summary>Starting fonts, shared by all four themes until the design brings its own. The lira sign (U+20BA) is in
-    /// latin-ext, Turkish letters are in both files.</summary>
+    /// <summary>Josefin Sans (headings and prices) has the geometry of a travel poster; Mulish carries the text. The lira
+    /// sign (U+20BA) is in latin-ext, Turkish letters are in both files.</summary>
     private static readonly IReadOnlyList<ThemeFont> Fonts =
     [
-        new("Plus Jakarta Sans", "700 800", "fonts/plus-jakarta-sans-latin-ext.woff2", SiteThemes.LatinExt),
-        new("Plus Jakarta Sans", "700 800", "fonts/plus-jakarta-sans-latin.woff2", SiteThemes.Latin),
-        new("Public Sans", "400 600", "fonts/public-sans-latin-ext.woff2", SiteThemes.LatinExt),
-        new("Public Sans", "400 600", "fonts/public-sans-latin.woff2", SiteThemes.Latin),
+        new("Josefin Sans", "600 700", "fonts/josefin-sans-latin-ext.woff2", SiteThemes.LatinExt),
+        new("Josefin Sans", "600 700", "fonts/josefin-sans-latin.woff2", SiteThemes.Latin),
+        new("Mulish", "400 700", "fonts/mulish-latin-ext.woff2", SiteThemes.LatinExt),
+        new("Mulish", "400 700", "fonts/mulish-latin.woff2", SiteThemes.Latin),
     ];
 
     public static readonly SiteTheme Theme = new(SiteThemeKeys.Ufuk, "Ufuk",
