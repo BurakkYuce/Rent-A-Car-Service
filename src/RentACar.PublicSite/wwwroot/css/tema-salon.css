@@ -185,8 +185,9 @@ h1 { font-weight: 800; letter-spacing: -.025em; }
 .sl-card:has(h3 a:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
 .sl-card h3 a:focus-visible { outline: none; }
 .sl-card h3 a::after { content: ""; position: absolute; inset: 0; }
-.sl-card-photo { display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--brand-soft); color: var(--silhouette); }
-.sl-card-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sl-card-photo { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--brand-soft); color: var(--silhouette); }
+/* Out of the flow: a portrait photo must not stretch the card. */
+.sl-card-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .sl-card-body { padding: var(--space-2) var(--space-2) 0; min-width: 0; }
 .sl-card h3 { margin: 0 0 .25rem; font: 700 1.25rem/1.2 var(--font-display); overflow-wrap: anywhere; }
 .sl-card h3 a { color: var(--ink); text-decoration: none; }
