@@ -415,34 +415,18 @@ public sealed class RentalQuoteEngine(
         return (limit, fee);
     }
 
-    /// <summary>Gün-kademesi fiyatı. UZUN DÖNEM (FAZ 3.A1): 30+ gün → GunAylik (tanımsızsa GunHaftalik'e
-    /// düşer), 8-29 gün → GunHaftalik; uzun-dönem kademesi hiç tanımsızsa bugünkü Gun7-clamp davranışı
-    /// + NOT (geriye uyum). 1-7 gün: Gün N (N=clamp); o kademe boşsa EN YAKIN dolu kademe (M1: önce
-    /// aşağı, sonra yukarı) — yarım-dolu matriste sessiz sıfır baz oluşmaz.
+    /// <summary>Gün-kademesi fiyatı (kural: <see cref="RateMatrixResolution.TierRate"/>) + operatör notları: uzun-dönem
+    /// kademesi tanımsızsa Gün-7'ye düşüldüğü, hiç fiyat yoksa 0 yazıldığı.
     /// SEKTÖR GERÇEĞİ (A1 adversarial): kademe sınırının hemen altında TOPLAM ters dönebilir
     /// (29×haftalık &gt; 30×aylık) → "uzatmak daha ucuz" BİLGİ notu; otomatik düzeltme YOK (operatör kararı).</summary>
     private static decimal ResolveTierRate(RateMatrix m, int day, List<string> notes)
     {
-        decimal selected;
-        if (day >= 30 && (m.GunAylik ?? m.GunHaftalik) is { } longText)
-            selected = longText;
-        else if (day is >= 8 and < 30 && m.GunHaftalik is { } weekly)
-            selected = weekly;
-        else
+        if (day >= 8 && m.GunHaftalik is null && (day < 30 || m.GunAylik is null))
+            notes.Add($"Tarife '{m.Kod}' uzun-dönem kademesi (haftalık/aylık) tanımsız; Gün-7 kademesi uygulandı.");
+        if (RateMatrixResolution.TierRate(m, day) is not { } selected)
         {
-            if (day >= 8)
-                notes.Add($"Tarife '{m.Kod}' uzun-dönem kademesi (haftalık/aylık) tanımsız; Gün-7 kademesi uygulandı.");
-            var tiers = new[] { m.Gun1, m.Gun2, m.Gun3, m.Gun4, m.Gun5, m.Gun6, m.Gun7 };
-            var tier = Math.Clamp(day, 1, 7);
-            decimal? found = null;
-            for (var t = tier; t >= 1 && found is null; t--) found = tiers[t - 1];
-            for (var t = tier + 1; t <= 7 && found is null; t++) found = tiers[t - 1];
-            if (found is null)
-            {
-                notes.Add($"Tarife '{m.Kod}' için gün-kademesi fiyatı tanımlı değil; günlük ücret 0.");
-                return 0m;
-            }
-            selected = found.Value;
+            notes.Add($"Tarife '{m.Kod}' için gün-kademesi fiyatı tanımlı değil; günlük ücret 0.");
+            return 0m;
         }
 
         // Ters-dönme bilgisi: bir üst kademe SINIRINA uzatmak toplamda ucuzluyorsa not düş.
