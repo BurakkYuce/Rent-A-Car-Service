@@ -282,6 +282,10 @@ public sealed class FleetShowcaseService(
     internal static decimal DailyEquivalent(WebIlan listing, int day)
         => DailyEquivalent(listing.GunlukFiyat, listing.HaftalikToplam, listing.AylikToplam, day);
 
+    /// <summary>Daily price of a stay of this many days.</summary>
+    public static decimal DailyPrice(FleetShowcaseDetail listing, int days)
+        => DailyEquivalent(listing.GunlukFiyat, listing.HaftalikToplam, listing.AylikToplam, days);
+
     private static decimal DailyEquivalent(decimal daily, decimal? weekly, decimal? monthly, int day)
     {
         if (day >= 30 && monthly is { } month && month > 0m) return R(month / 30m);
@@ -295,7 +299,7 @@ public sealed class FleetShowcaseService(
     public static (int Days, decimal Total) PriceOfStay(FleetShowcaseDetail listing, DateTimeOffset from, DateTimeOffset to)
     {
         var days = BookingMath.ComputeDays(from, to);
-        return (days, R(DailyEquivalent(listing.GunlukFiyat, listing.HaftalikToplam, listing.AylikToplam, days) * days));
+        return (days, R(DailyPrice(listing, days) * days));
     }
 
     private static decimal R(decimal x) => Math.Round(x, 2, MidpointRounding.AwayFromZero);

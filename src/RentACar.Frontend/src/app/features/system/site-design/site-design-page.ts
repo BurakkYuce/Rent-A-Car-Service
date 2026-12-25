@@ -16,6 +16,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import { toApiError } from '@core/api/api-error';
 import { ApiIstemcisi } from '@core/api/api-client';
+import type { Schema } from '@core/api/ui-types';
 import { SERVER_ERROR } from '@core/form/server-errors';
 import { pageLeaveGuard } from '@core/form/unsaved-changes';
 import { ToastService } from '@core/feedback/toast-service';
@@ -120,6 +121,7 @@ export class SiteDesignPage {
   protected readonly dto = signal<SiteDesignDto | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly moveMessage = signal('');
+  protected readonly previewing = signal(false);
   private readonly expanded = signal<ReadonlySet<SectionKind>>(new Set(['Welcome']));
 
   protected readonly maxTitle = MAX_TITLE;
@@ -187,9 +189,42 @@ export class SiteDesignPage {
   }
 
   /** The chosen look without saving; a palette belongs to its theme, so the per-theme links leave it out. */
-  protected previewUrl(host: string, key?: SiteTheme): string {
-    const v = this.formValue();
-    return themePreviewUrl(host, key ?? this.theme(), key ? null : v.sitePaleti, v.siteVurguRengi);
+  protected previewUrl(host: string, key: SiteTheme): string {
+    return themePreviewUrl(host, key, null, this.formValue().siteVurguRengi);
+  }
+
+  /** Opens the site with the form as it stands: the texts wait on the server as a draft, the live site does not change. */
+  protected previewUnsaved(host: string): void {
+    // The tab opens inside the click; opened after the answer, the browser would block it.
+    const tab = window.open('about:blank', '_blank');
+    if (!tab) {
+      this.toast.hata(this.t('sistem.siteDesign.preview.blocked'));
+      return;
+    }
+    tab.opener = null;
+    const value = this.form.getRawValue() as SiteDesignFormValue;
+    this.previewing.set(true);
+    this.api
+      .post<Schema<'SiteDesignDraftDto'>>(`${SITE_DESIGN_ROOT}/draft`, designBody(value, null))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ draft }) => {
+          this.previewing.set(false);
+          tab.location.href = themePreviewUrl(
+            host,
+            this.theme(),
+            value.sitePaleti,
+            value.siteVurguRengi,
+            draft,
+          );
+        },
+        error: (e: unknown) => {
+          this.previewing.set(false);
+          tab.close();
+          const failure = toApiError(e);
+          this.toast.hata(Object.values(failure.alanlar ?? {})[0]?.[0] ?? failure.detay);
+        },
+      });
   }
 
   protected move(kind: SectionKind, step: -1 | 1, event: Event): void {

@@ -91,7 +91,7 @@
             if ((await Blog.ListPublishedAsync()).Count > 0) all.Add(new("/blog", "Blog"));
             all.Add(new("/iletisim", "İletişim"));
             // A section the company hides also leaves the top menu; its page stays reachable from the footer.
-            var visible = (await Design.PublicSectionsAsync()).Select(s => s.Kind).ToHashSet();
+            var visible = (await Design.PublicSectionsAsync(Themes.Draft)).Select(s => s.Kind).ToHashSet();
             _nav = [.. all.Where(l => l.Href switch
             {
                 "/sss" => visible.Contains(SiteSectionKind.Faq),

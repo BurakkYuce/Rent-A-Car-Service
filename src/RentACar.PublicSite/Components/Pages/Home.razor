@@ -9,6 +9,7 @@
 @inject BranchService BranchSvc
 @inject BlogService Blog
 @inject SiteDesignService Design
+@inject ThemeAccessor Themes
 
 @* Home page: a thin page that GATHERS the data and prints the SEO tags. Which sections there are, their order and texts
    belong to the company (ERP, site design screen); how they look is up to the theme's Home slot (Components/Themes/README.md). *@
@@ -100,7 +101,7 @@
             Facts = _branding.Facts,
         };
 
-        var sections = await Design.PublicSectionsAsync();
+        var sections = await Design.PublicSectionsAsync(Themes.Draft);
         var posts = await Blog.ListPublishedAsync();
         _model = new HomeModel(_branding,
             WelcomeArea.From(sections.First(s => s.Kind == SiteSectionKind.Welcome), _area),

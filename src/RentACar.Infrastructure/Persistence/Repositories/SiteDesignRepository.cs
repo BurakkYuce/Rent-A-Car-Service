@@ -72,4 +72,21 @@ public sealed class SiteDesignRepository(IDbContextFactory<AppDbContext> factory
             .FirstOrDefaultAsync(ct);
         return row is { Bytes: { Length: > 0 } bytes, ImageUploadedAtUtc: { } stamp } ? new SiteSectionImage(bytes, stamp) : null;
     }
+
+    public async Task<Guid> SaveDraftAsync(string sections, CancellationToken ct = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        var draft = new SiteDesignDraft { Sections = sections };
+        db.SiteDesignDrafts.RemoveRange(await db.SiteDesignDrafts.ToListAsync(ct));
+        db.SiteDesignDrafts.Add(draft);
+        await db.SaveChangesAsync(ct);
+        return draft.Id;
+    }
+
+    public async Task<string?> DraftAsync(Guid id, DateTimeOffset notBefore, CancellationToken ct = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(ct);
+        return await db.SiteDesignDrafts.AsNoTracking().Where(d => d.Id == id && d.CreatedAtUtc >= notBefore)
+            .Select(d => d.Sections).FirstOrDefaultAsync(ct);
+    }
 }

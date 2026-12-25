@@ -26,6 +26,12 @@ public interface ISiteDesignRepository
     Task SetImageAsync(SiteSectionKind kind, byte[]? image, byte[]? small, CancellationToken ct = default);
 
     Task<SiteSectionImage?> ImageAsync(SiteSectionKind kind, bool small, CancellationToken ct = default);
+
+    /// <summary>Replaces the tenant's preview draft and returns its random id.</summary>
+    Task<Guid> SaveDraftAsync(string sections, CancellationToken ct = default);
+
+    /// <summary>Sections of the draft; null when the id is unknown or the draft is older than <paramref name="notBefore"/>.</summary>
+    Task<string?> DraftAsync(Guid id, DateTimeOffset notBefore, CancellationToken ct = default);
 }
 
 /// <summary>Section image; always a JPEG.</summary>

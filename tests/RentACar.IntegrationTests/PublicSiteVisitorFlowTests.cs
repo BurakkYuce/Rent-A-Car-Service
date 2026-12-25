@@ -54,7 +54,8 @@ public sealed class PublicSiteVisitorFlowTests(PostgresFixture fx)
     }
 
     /// <summary>One published car, 1.500 a day with VAT.</summary>
-    private static async Task<string> SeedCarAsync(TestHost host, Guid tenant, string model = "Egea", string? branch = null)
+    private static async Task<string> SeedCarAsync(TestHost host, Guid tenant, string model = "Egea", string? branch = null,
+        decimal? week = null, decimal? month = null)
     {
         using var s = host.ScopeFor(tenant);
         var id = await s.ServiceProvider.GetRequiredService<VehicleService>().CreateAsync(new VehicleInput
@@ -65,7 +66,7 @@ public sealed class PublicSiteVisitorFlowTests(PostgresFixture fx)
         await s.ServiceProvider.GetRequiredService<VehiclePhotoService>().AddAsync(id, Picture(1600, 1200));
         var listings = s.ServiceProvider.GetRequiredService<WebListingService>();
         var listing = await listings.StepOneSignatureAsync([(await listings.PoolAsync()).Single(k => k.Araclar.Any(v => v.Id == id)).Imza]);
-        await listings.StepTwoAsync(listing, 1500m, null, null, true);
+        await listings.StepTwoAsync(listing, 1500m, week, month, true);
         await listings.StepThreeAsync(listing, [new OzellikSatiri("Marka", "Fiat")]);
         return (await listings.GetAsync(listing))!.Ilan.Slug;
     }
@@ -110,6 +111,12 @@ public sealed class PublicSiteVisitorFlowTests(PostgresFixture fx)
         using var ask = new HttpRequestMessage(HttpMethod.Get, back);
         ask.Headers.Add("Cookie", key.Split(';')[0]);
         Assert.DoesNotContain("0541", await (await foreign.Client().SendAsync(ask)).Content.ReadAsStringAsync());
+
+        using var host = new TestHost(fx.AppConnectionString);
+        using var sent = await SendAsync(client, ("adSoyad", "Ayşe Yılmaz"), ("telefon", "0541 678 90 12"),
+            ("ilan", await SeedCarAsync(host, tenant)), ("bas", Iso(Day(10))), ("bit", Iso(Day(12))));
+        Assert.StartsWith("/talep-alindi", sent.Headers.Location!.OriginalString);
+        Assert.DoesNotContain("0541", await client.GetStringAsync(back)); // forgotten once a request was accepted
     }
 
     /// <summary>3 days at 1.500 = 4.500.</summary>
@@ -183,6 +190,103 @@ public sealed class PublicSiteVisitorFlowTests(PostgresFixture fx)
             Assert.Equal(warned, WebUtility.HtmlDecode(await factory.Client().GetStringAsync(path)).Contains("Bornova kapalı", StringComparison.Ordinal));
     }
 
+    /// <summary>Several ranges, unreadable parts and nights that run into a closed day.</summary>
+    [Theory]
+    [InlineData("Hafta içi 09:00-12:30, 13:30-18:00", DayOfWeek.Tuesday, 15, false)]
+    [InlineData("Hafta içi 09:00-12:30, Hafta içi 13:30-18:00", DayOfWeek.Tuesday, 13, true)]
+    [InlineData("Hafta içi 09:00-18:00, Cumartesi ve Pazar 10:00-16:00", DayOfWeek.Saturday, 12, false)] // "ve" is not understood
+    [InlineData("Cumartesi 18:00-02:00, Pazar kapalı", DayOfWeek.Sunday, 1, false)]
+    [InlineData("Cumartesi 18:00-02:00, Pazar kapalı", DayOfWeek.Sunday, 3, true)]
+    [InlineData("09:00-18:00, Pazar kapalı", DayOfWeek.Sunday, 12, true)]
+    [InlineData("Her gün 08:00-24:00", DayOfWeek.Friday, 23, false)]
+    public void Closed_only_when_the_hours_say_so(string hours, DayOfWeek day, int hour, bool warned)
+    {
+        var at = new DateTimeOffset(Next(day).ToDateTime(new TimeOnly(hour, 0)), TimeSpan.FromHours(3));
+        Assert.Equal(warned, BranchOffices.ClosedNotice([new Branch { Ad = "Bornova", CalismaSaatleri = hours }], "Bornova", (at, at.AddDays(7), true)) is not null);
+    }
+
+    /// <summary>1.500 a day, 9.000 a week, 25.000 a month. Seven days cost 7 x 1.500 = 10.500: the weekly price starts at the
+    /// eighth day (9.000 / 7 = 1.285,71) and the monthly one at the thirtieth (25.000 / 30 = 833,33).</summary>
+    [Fact]
+    public async Task Price_rows_and_total_of_a_stay_do_not_contradict_each_other()
+    {
+        var tenant = await SeedTenantAsync();
+        using var host = new TestHost(fx.AppConnectionString);
+        var slug = await SeedCarAsync(host, tenant, week: 9000m, month: 25000m);
+        using var factory = new PublicSiteFactory(fx, tenant);
+        var html = WebUtility.HtmlDecode(await factory.Client().GetStringAsync($"/araclar/{slug}?bas={Iso(Day(10))}&bit={Iso(Day(17))}"));
+        Assert.Contains("₺10.500", html);
+        Assert.Matches(@"(?s)₺1\.500.*?8–29 gün, günlük.*?₺1\.285,71.*?30 gün ve üzeri, günlük.*?₺833,33", html);
+        Assert.DoesNotContain("₺9.000", html);
+    }
+
+    /// <summary>The first day of the calendar has no Istanbul time in a DateTimeOffset.</summary>
+    [Fact]
+    public async Task Impossible_dates_are_ignored_instead_of_breaking_the_page()
+    {
+        var tenant = await SeedTenantAsync();
+        using var host = new TestHost(fx.AppConnectionString);
+        var slug = await SeedCarAsync(host, tenant);
+        using var factory = new PublicSiteFactory(fx, tenant);
+        var client = factory.Client();
+        const string stay = "bas=0001-01-01&bit=2026-12-30&basSaat=01:00&bitSaat=10:00";
+        foreach (var path in new[] { $"/araclar/{slug}?{stay}", $"/musaitlik?{stay}", $"/rezervasyon-talebi?ilan={slug}&{stay}", $"/talep-alindi?ilan={slug}&{stay}" })
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path)).StatusCode);
+        using var r = await SendAsync(client, ("adSoyad", "Ayşe Yılmaz"), ("telefon", "0541 678 90 12"), ("ilan", slug),
+            ("bas", "0001-01-01"), ("bit", "2026-12-30"), ("basSaat", "01:00"), ("bitSaat", "10:00"));
+        Assert.StartsWith("/rezervasyon-talebi?hata=", r.Headers.Location!.OriginalString);
+    }
+
+    /// <summary>Unsaved texts: visible only with the draft's id, for an hour, on this company's site.</summary>
+    [Fact]
+    public async Task Preview_shows_unsaved_texts_and_the_live_site_stays_as_it_is()
+    {
+        var tenant = await SeedTenantAsync();
+        using var host = new TestHost(fx.AppConnectionString);
+        await SeedCarAsync(host, tenant);
+        Guid draft;
+        using (var s = host.ScopeFor(tenant))
+        {
+            var svc = s.ServiceProvider.GetRequiredService<SiteDesignService>();
+            var design = await svc.GetAsync();
+            await svc.SaveDraftAsync(design); // a second draft replaces it
+            draft = await svc.SaveDraftAsync(design with
+            {
+                Sections = [.. design.Sections.Select(x => x.Kind switch
+                {
+                    SiteSectionKind.Welcome => x with { Title = "Taslak başlık" },
+                    SiteSectionKind.Fleet => x with { Visible = false },
+                    _ => x,
+                })],
+            });
+            Assert.Null(await svc.VersionAsync()); // nothing was saved
+            await Assert.ThrowsAsync<RentACar.Application.Common.ValidationException>(() => svc.SaveDraftAsync(design with { Theme = "mavi" }));
+        }
+        using (var s = host.ScopeFor(tenant, role: UserRole.Operator))
+            await Assert.ThrowsAsync<RentACar.Application.Common.NoPermissionException>(
+                () => s.ServiceProvider.GetRequiredService<SiteDesignService>().SaveDraftAsync(new SiteDesign(null, null, null, [])));
+
+        using var factory = new PublicSiteFactory(fx, tenant);
+        var client = factory.Client();
+        using var preview = await client.GetAsync($"/?taslak={draft}");
+        var html = WebUtility.HtmlDecode(await preview.Content.ReadAsStringAsync());
+        Assert.Contains("Taslak başlık", html);
+        Assert.DoesNotContain("id=\"fleet\"", html);
+        Assert.Contains("noindex", preview.Headers.GetValues("X-Robots-Tag").Single());
+
+        var live = WebUtility.HtmlDecode(await client.GetStringAsync("/"));
+        Assert.DoesNotContain("Taslak başlık", live);
+        Assert.Contains("id=\"fleet\"", live);
+
+        using var foreign = new PublicSiteFactory(fx, await SeedTenantAsync());
+        Assert.DoesNotContain("Taslak başlık", WebUtility.HtmlDecode(await foreign.Client().GetStringAsync($"/?taslak={draft}")));
+
+        await using var db = await OwnerDbAsync(tenant);
+        Assert.Equal(draft, (await db.SiteDesignDrafts.AsNoTracking().SingleAsync()).Id);
+        await db.SiteDesignDrafts.ExecuteUpdateAsync(x => x.SetProperty(d => d.CreatedAtUtc, DateTimeOffset.UtcNow.AddMinutes(-61)));
+        Assert.DoesNotContain("Taslak başlık", WebUtility.HtmlDecode(await client.GetStringAsync($"/?taslak={draft}")));
+    }
+
     /// <summary>Unknown or round-the-clock hours never produce a warning.</summary>
     [Theory]
     [InlineData(null)]
@@ -230,10 +334,7 @@ public sealed class PublicSiteVisitorFlowTests(PostgresFixture fx)
         var tenant = await SeedTenantAsync();
         using var host = new TestHost(fx.AppConnectionString);
         await SeedCarAsync(host, tenant);
-        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(fx.OwnerConnectionString).Options,
-            new FixedTenant(tenant), NullCurrentUser.Instance);
-        await db.Database.OpenConnectionAsync();
-        await db.Database.ExecuteSqlAsync($"SELECT set_config('app.tenant_id', {tenant.ToString()}, false)");
+        await using var db = await OwnerDbAsync(tenant);
         var photo = await db.VehiclePhotos.AsNoTracking().SingleAsync();
         Assert.NotNull(photo.MediumBytes); // made while uploading
         await db.VehiclePhotos.ExecuteUpdateAsync(s => s.SetProperty(p => p.MediumBytes, (byte[]?)null));
@@ -249,6 +350,21 @@ public sealed class PublicSiteVisitorFlowTests(PostgresFixture fx)
         Assert.NotNull((await db.VehiclePhotos.AsNoTracking().SingleAsync()).MediumBytes);
         using var foreign = new PublicSiteFactory(fx, await SeedTenantAsync());
         Assert.Equal(HttpStatusCode.NotFound, (await foreign.Client().GetAsync($"/foto/{photo.Id}/medium")).StatusCode);
+
+        // A file that cannot be resized is not shown at all; before, the upload itself went out.
+        await db.VehiclePhotos.ExecuteUpdateAsync(s => s.SetProperty(p => p.MediumBytes, (byte[]?)null)
+            .SetProperty(p => p.ThumbBytes, (byte[]?)null).SetProperty(p => p.Bytes, new byte[] { 1, 2, 3 }));
+        foreach (var path in new[] { $"/foto/{photo.Id}", $"/foto/{photo.Id}/medium", $"/foto/{photo.Id}/thumb" })
+            Assert.Equal(HttpStatusCode.NotFound, (await factory.Client().GetAsync(path)).StatusCode);
+    }
+
+    private async Task<AppDbContext> OwnerDbAsync(Guid tenant)
+    {
+        var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(fx.OwnerConnectionString).Options,
+            new FixedTenant(tenant), NullCurrentUser.Instance);
+        await db.Database.OpenConnectionAsync();
+        await db.Database.ExecuteSqlAsync($"SELECT set_config('app.tenant_id', {tenant.ToString()}, false)");
+        return db;
     }
 
     /// <summary>One photo query per page, whatever the number of cars.</summary>

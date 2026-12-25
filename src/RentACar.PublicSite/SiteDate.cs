@@ -23,9 +23,10 @@ public static class SiteDate
     /// <summary>Verilen andaki İstanbul günü.</summary>
     public static DateOnly Today(DateTimeOffset now) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, Istanbul).DateTime);
 
-    /// <summary>"yyyy-MM-dd" → gün; biçimsizse null.</summary>
+    /// <summary>"yyyy-MM-dd" → gün; biçimsizse null. Years outside 2000–2100 are not days either: their Istanbul time can fall
+    /// outside what <see cref="DateTimeOffset"/> holds.</summary>
     public static DateOnly? ParseDay(string? s)
-        => DateOnly.TryParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+        => DateOnly.TryParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) && d.Year is >= 2000 and <= 2100 ? d : null;
 
     /// <summary>"HH:mm" → saat; biçimsizse null (HTML time alanı bu biçimi gönderir).</summary>
     public static TimeOnly? ParseTime(string? s)

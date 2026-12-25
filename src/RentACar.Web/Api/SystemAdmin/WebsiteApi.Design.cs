@@ -25,12 +25,13 @@ public static partial class WebsiteApi
         g.MapPut("", async Task<Ok<SiteDesignDto>> (SiteDesignRequest i, SiteDesignService s, CancellationToken ct) =>
         {
             if (await s.VersionAsync(ct) is not null) SystemApiCommon.RequireVersion(i.Surum);
-            var sections = (i.Sections ?? []).Select(x => new SiteSectionRow(SectionKind(x.Kind, "sections"), 0, x.Visible,
-                x.Title, x.Text, null)).ToList();
-            await s.SaveAsync(new SiteDesign(i.SiteTemasi, i.SitePaleti, i.SiteVurguRengi, sections),
-                SystemApiCommon.Clean(i.Surum), ct);
+            await s.SaveAsync(ToDesign(i), SystemApiCommon.Clean(i.Surum), ct);
             return TypedResults.Ok(await DesignAsync(s, ct));
         });
+
+        // Unsaved sections for the preview link; the live site stays as it is.
+        g.MapPost("/draft", async Task<Ok<SiteDesignDraftDto>> (SiteDesignRequest i, SiteDesignService s, CancellationToken ct)
+            => TypedResults.Ok(new SiteDesignDraftDto(await s.SaveDraftAsync(ToDesign(i), ct))));
 
         // ---- section image: stored at once and leaves the design version alone (as the logo does).
         g.MapPost("/images/{kind}", async Task<Ok<SiteSectionImageDto>> (string kind, IFormFile? dosya, SiteDesignService s, CancellationToken ct) =>
@@ -55,6 +56,10 @@ public static partial class WebsiteApi
                 ? TypedResults.File(image.Bytes, "image/jpeg") : SystemApiCommon.NotFound("Görsel yüklü değil."))
             .CoverResponse();
     }
+
+    private static SiteDesign ToDesign(SiteDesignRequest i)
+        => new(i.SiteTemasi, i.SitePaleti, i.SiteVurguRengi,
+            [.. (i.Sections ?? []).Select(x => new SiteSectionRow(SectionKind(x.Kind, "sections"), 0, x.Visible, x.Title, x.Text, null))]);
 
     private static SiteSectionKind SectionKind(string? value, string field)
         => F5Shared.EnumAdi<SiteSectionKind>(value, field) ?? throw new ValidationException("Bölüm türü zorunludur.", field);

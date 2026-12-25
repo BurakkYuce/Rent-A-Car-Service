@@ -118,44 +118,54 @@ public static partial class BranchOffices
     /// </summary>
     public static string? TodayHours(Branch b, DayOfWeek day)
     {
-        var iso = ((int)day + 6) % 7;
+        var iso = Iso(day);
         string? everyDay = null;
-        foreach (var text in new[] { b.HaftalikCalismaSaatleri, b.CalismaSaatleri })
+        foreach (var rule in Rules(b).Where(r => !r.Unknown))
         {
-            if (string.IsNullOrWhiteSpace(text)) continue;
-            foreach (var line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            if (rule.Range is null)
             {
-                // "Mo,We 09:00-18:00": saatsiz parça sonraki parçanın günlerine eklenir.
-                var pending = "";
-                foreach (var part in line.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                {
-                    if (ClosedPart().Match(part) is { Success: true } closed)
-                    {
-                        if (Days(pending + closed.Groups["days"].Value) is { Count: > 0 } off && off.Contains(iso)) return null;
-                        pending = "";
-                        continue;
-                    }
-                    if (AllDay().IsMatch(part))
-                    {
-                        everyDay ??= "24 saat";
-                        pending = "";
-                        continue;
-                    }
-                    var m = RangePart().Match(part);
-                    if (!m.Success)
-                    {
-                        pending += part + ",";
-                        continue;
-                    }
-                    var days = Days(pending + m.Groups["days"].Value);
-                    pending = "";
-                    if (Range(m) is not { } range || days is null) continue; // tanınmayan gün yazımı / saat
-                    if (days.Count == 0) everyDay ??= range;                 // günsüz kural: her gün
-                    else if (days.Contains(iso)) return range;
-                }
+                if (rule.Days.Contains(iso)) return null;
             }
+            else if (rule.Days.Count == 0) everyDay ??= rule.Range; // günsüz kural: her gün
+            else if (rule.Days.Contains(iso)) return rule.Range;
         }
         return everyDay;
+    }
+
+    private const string RoundTheClock = "24 saat";
+    private static int Iso(DayOfWeek day) => ((int)day + 6) % 7;
+
+    /// <summary>One entered rule. No days = every day; no range = closed; <c>Unknown</c> = a part nobody could read.</summary>
+    private sealed record HoursRule(HashSet<int> Days, string? Range, bool Unknown = false);
+
+    private static readonly HoursRule Unreadable = new([], null, Unknown: true);
+
+    private static IEnumerable<HoursRule> Rules(Branch b)
+        => new[] { b.HaftalikCalismaSaatleri, b.CalismaSaatleri }
+            .SelectMany(t => (t ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .SelectMany(LineRules);
+
+    private static IEnumerable<HoursRule> LineRules(string line)
+    {
+        // "Mo,We 09:00-18:00": saatsiz parça sonraki parçanın günlerine eklenir.
+        var pending = "";
+        foreach (var part in line.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var closed = ClosedPart().Match(part);
+            var m = RangePart().Match(part);
+            if (!closed.Success && !AllDay().IsMatch(part) && !m.Success)
+            {
+                pending += part + ",";
+                continue;
+            }
+            yield return closed.Success
+                ? Days(pending + closed.Groups["days"].Value) is { Count: > 0 } off ? new HoursRule(off, null) : Unreadable
+                : !m.Success ? new HoursRule([], RoundTheClock)
+                : Range(m) is { } range && Days(pending + m.Groups["days"].Value) is { } days ? new HoursRule(days, range)
+                : Unreadable; // tanınmayan gün yazımı / saat
+            pending = "";
+        }
+        if (pending.Length > 0) yield return Unreadable;
     }
 
     /// <summary>
@@ -175,16 +185,29 @@ public static partial class BranchOffices
         return closed.Count == 0 ? null : string.Join(" ", closed) + " Saati değiştirin ya da bize danışın.";
     }
 
+    /// <summary>Closed for certain: every entered rule was understood and none of them covers the moment, not even the hours of
+    /// the day before that run past midnight.</summary>
     private static bool IsClosed(Branch b, DateTimeOffset at)
     {
-        if (TodayHours(b, at.DayOfWeek) is not { } hours)
-            return Enum.GetValues<DayOfWeek>().Any(d => TodayHours(b, d) is not null); // hours are known, only not for this day
-        if (hours.Split('–') is not [var open, var close]) return false; // "24 saat"
+        var rules = Rules(b).ToList();
+        if (rules.Count == 0 || rules.Any(r => r.Unknown)) return false;
         var time = at.ToString("HH:mm", CultureInfo.InvariantCulture);
-        var past = string.CompareOrdinal(time, close) > 0;
-        return string.CompareOrdinal(open, close) < 0
-            ? string.CompareOrdinal(time, open) < 0 || past
-            : string.CompareOrdinal(time, open) < 0 && past; // open past midnight
+        var today = Iso(at.DayOfWeek);
+        return !IsOpen(today, afterMidnight: false) && !IsOpen((today + 6) % 7, afterMidnight: true);
+
+        bool IsOpen(int day, bool afterMidnight)
+        {
+            if (rules.Any(r => r.Range is null && r.Days.Contains(day))) return false;
+            foreach (var range in rules.Where(r => r.Days.Count == 0 || r.Days.Contains(day)).Select(r => r.Range!))
+            {
+                if (range == RoundTheClock) return true;
+                var (open, close) = (range[..5], range[^5..]);
+                var overnight = string.CompareOrdinal(close, open) <= 0;
+                var beforeClose = string.CompareOrdinal(time, close) <= 0;
+                if (afterMidnight ? overnight && beforeClose : string.CompareOrdinal(time, open) >= 0 && (overnight || beforeClose)) return true;
+            }
+            return false;
+        }
     }
 
     private static string? Range(Match m)

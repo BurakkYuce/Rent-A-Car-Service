@@ -57,17 +57,10 @@ test('site design: palette follows the theme; previews carry theme, palette and 
   await themes.getByRole('radio', { name: 'Tabela' }).check();
   await expect(sets.getByRole('radio')).toHaveCount(2);
   await sets.getByRole('radio', { name: /^Havalimanı/ }).check();
-  const current = page.getByRole('link', { name: 'Seçili görünümü önizle' });
-  await expect(current).toHaveAttribute(
-    'href',
-    '//ornek.site.test/?tema=tabela&palet=havalimani&renk=%230b5d6b',
-  );
-
   await themes.getByRole('radio', { name: 'Kadran' }).check();
   await expect(sets.getByRole('radio', { name: /^Sarı/ })).toBeChecked();
   await sets.getByRole('radio', { name: /^Kobalt/ }).check();
   await page.getByRole('button', { name: 'Temizle' }).click();
-  await expect(current).toHaveAttribute('href', '//ornek.site.test/?tema=kadran&palet=kobalt');
 
   await save(page);
   await expect.poll(() => writes.length).toBe(1);
@@ -280,4 +273,44 @@ test('site design: every design has a picture; logo and terms links open the rig
   await page.getByRole('link', { name: 'Kiralama koşulları: İçeriği düzenle' }).click();
   await expect(page.getByRole('heading', { name: 'Web sitesi bilgileri' })).toBeFocused();
   expect(errors).toEqual([]);
+});
+
+test('site design: the preview shows unsaved texts in a new tab and saves nothing; a refusal closes the tab', async ({
+  page,
+}) => {
+  collectErrors(page, NETWORK_ERROR);
+  const writes = await siteDesignEndpoints(page);
+  let refuse = false;
+  let sent = '';
+  await page.route('**/api/ui/v1/site-design/draft', (r) => {
+    if (refuse)
+      return problem(r, 400, 'dogrulama', 'Doğrulama hatası.', {
+        errors: { 'sections.Welcome.title': ['Başlık en çok 120 karakter olabilir.'] },
+      });
+    sent = r.request().postData() ?? '';
+    return r.fulfill({ json: { draft: '7d0e5c5e-6f0e-4a55-9d3c-1f1d1f1d1f1d' } });
+  });
+  await page
+    .context()
+    .route('http://ornek.site.test/**', (r) =>
+      r.fulfill({ body: 'site', contentType: 'text/html' }),
+    );
+  await open(page);
+  await card(page, 'Welcome').getByRole('textbox', { name: 'Başlık' }).fill('Kıyı Rent');
+  const preview = page.getByRole('button', { name: 'Kaydetmeden önizle' });
+  const [tab] = await Promise.all([page.waitForEvent('popup'), preview.click()]);
+  await tab.waitForURL(
+    'http://ornek.site.test/?tema=ufuk&renk=%230b5d6b&taslak=7d0e5c5e-6f0e-4a55-9d3c-1f1d1f1d1f1d',
+  );
+  expect(await tab.evaluate(() => window.opener)).toBeNull();
+  expect(sent).toContain('Kıyı Rent');
+  expect(writes).toHaveLength(0);
+
+  refuse = true;
+  const [closed] = await Promise.all([page.waitForEvent('popup'), preview.click()]);
+  await expect(page.getByText('Başlık en çok 120 karakter olabilir.')).toBeVisible();
+  await expect.poll(() => closed.isClosed()).toBe(true);
+  await expect(card(page, 'Welcome').getByRole('textbox', { name: 'Başlık' })).toHaveValue(
+    'Kıyı Rent',
+  );
 });

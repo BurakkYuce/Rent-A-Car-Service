@@ -686,9 +686,10 @@
         "clear": "Temizle"
       },
       "preview": {
-        "description": "Önizleme, seçtiğiniz görünümü kaydetmeden sitenizde yeni sekmede açar. Yazı, sıra ve gizleme değişiklikleri kaydettikten sonra görünür.",
+        "description": "Tasarımları sitenizde yeni sekmede açar. Kaydetmediğiniz yazı ve sıralamayı da görmek için sayfanın altındaki \"Kaydetmeden önizle\" düğmesini kullanın.",
         "theme": "{{ad}} temasını önizle",
-        "current": "Seçili görünümü önizle"
+        "current": "Kaydetmeden önizle",
+        "blocked": "Tarayıcı yeni sekmeyi engelledi. Bu adres için açılır pencereye izin verin."
       },
       "sections": "Ana sayfa bölümleri",
       "sectionsDescription": "Bölümler sitede bu sırayla çıkar. Boş bıraktığınız başlık ve metin için gri yazılı varsayılan kullanılır. İçeriği olmayan bölüm sitede hiç görünmez. Gizlediğiniz bölüm sitenin üst menüsünden de kalkar.",

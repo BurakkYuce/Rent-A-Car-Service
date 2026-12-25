@@ -7248,6 +7248,28 @@ namespace RentACar.Infrastructure.Migrations
                     b.ToTable("Sikayetler", (string)null);
                 });
 
+            modelBuilder.Entity("RentACar.Domain.Entities.SiteDesignDraft", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Sections")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("SiteDesignDrafts", (string)null);
+                });
+
             modelBuilder.Entity("RentACar.Domain.Entities.SiteSection", b =>
                 {
                     b.Property<Guid>("Id")

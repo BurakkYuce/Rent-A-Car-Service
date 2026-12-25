@@ -11899,6 +11899,35 @@
         }
       }
     },
+    "/api/ui/v1/site-design/draft": {
+      "post": {
+        "tags": [
+          "Web Sitesi"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteDesignRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteDesignDraftDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ui/v1/site-design/images/{kind}": {
       "post": {
         "tags": [
@@ -73068,6 +73097,18 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "SiteDesignDraftDto": {
+        "required": [
+          "draft"
+        ],
+        "type": "object",
+        "properties": {
+          "draft": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

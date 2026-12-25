@@ -66,6 +66,7 @@ public static class PublicBookingRequestEndpoints
             try
             {
                 await svc.CreateAsync(input, req.HttpContext.RequestAborted);
+                drafts.Forget(req.HttpContext);
                 return Results.Redirect(QuoteLink.Received(f["ilan"], f["bas"], f["bit"], f["sube"], f["basSaat"], f["bitSaat"]));
             }
             catch (ValidationException ex)
@@ -79,5 +80,5 @@ public static class PublicBookingRequestEndpoints
     }
 
     private static DateTimeOffset? ParseDate(string? s)
-        => DateTimeOffset.TryParse(s, out var d) ? new DateTimeOffset(d.Date, TimeSpan.Zero) : null;
+        => SiteDate.ParseDay(s) is { } d ? new DateTimeOffset(d.ToDateTime(default), TimeSpan.Zero) : null;
 }

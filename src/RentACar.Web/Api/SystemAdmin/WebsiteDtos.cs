@@ -83,6 +83,9 @@ public sealed record SiteSectionRequest(string? Kind, bool Visible, string? Titl
 public sealed record SiteDesignRequest(string? SiteTemasi, string? SitePaleti, string? SiteVurguRengi,
     IReadOnlyList<SiteSectionRequest>? Sections, string? Surum = null);
 
+/// <summary>Random id of the preview draft (<c>?taslak=</c> on the site); valid for an hour.</summary>
+public sealed record SiteDesignDraftDto(Guid Draft);
+
 /// <summary>New stamp of the uploaded section image.</summary>
 public sealed record SiteSectionImageDto(string? ImageVersion);
 

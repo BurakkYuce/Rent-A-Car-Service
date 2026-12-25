@@ -5084,6 +5084,7 @@ export type CeviriAnahtari =
   | 'sistem.siteDesign.palette.default'
   | 'sistem.siteDesign.palette.hint'
   | 'sistem.siteDesign.palette.label'
+  | 'sistem.siteDesign.preview.blocked'
   | 'sistem.siteDesign.preview.current'
   | 'sistem.siteDesign.preview.description'
   | 'sistem.siteDesign.preview.theme'

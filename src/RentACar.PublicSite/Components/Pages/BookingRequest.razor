@@ -99,7 +99,7 @@
     @if (_listing is not null)
     {
         <ChosenCar Listing="_listing" Stay="_stay">
-            <p class="muted small ozet-kart-note">Fiyat ilandan okunur ve talebiniz onaylanırsa sözleşmeye aynen geçer.</p>
+            <p class="muted small ozet-kart-note">@(_stay is null ? "Fiyat ilandan okunur ve talebiniz onaylanırsa sözleşmeye aynen geçer." : "Talebiniz bu tarihlerle onaylanırsa fiyat sözleşmeye aynen geçer. Formda tarihi değiştirirseniz gün sayısına göre yeniden hesaplanır.")</p>
             <a href="@QuoteLink.Detail(_listing.Slug, Start, End, Branch, StartTime, EndTime)">Araç ayrıntıları</a>
         </ChosenCar>
     }

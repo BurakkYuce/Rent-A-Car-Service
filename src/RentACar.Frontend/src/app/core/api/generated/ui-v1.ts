@@ -11052,6 +11052,45 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/ui/v1/site-design/draft': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['SiteDesignRequest'];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['SiteDesignDraftDto'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/ui/v1/site-design/images/{kind}': {
     parameters: {
       query?: never;
@@ -33483,6 +33522,10 @@ export interface components {
       zIzniBitis: null | string;
       /** Format: date-time */
       seyrusiferBitis: null | string;
+    };
+    SiteDesignDraftDto: {
+      /** Format: uuid */
+      draft: string;
     };
     SiteDesignDto: {
       siteTemasi: null | string;

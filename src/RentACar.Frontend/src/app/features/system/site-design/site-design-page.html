@@ -190,9 +190,14 @@
           {{ 'sistem.siteDesign.save' | transloco }}
         </button>
         @if (dto()?.webSitesiAdresi; as host) {
-          <a class="rc-dugme" [href]="previewUrl(host)" target="_blank" rel="noopener noreferrer">{{
-            'sistem.siteDesign.preview.current' | transloco
-          }}</a>
+          <button
+            type="button"
+            class="rc-dugme"
+            [disabled]="previewing()"
+            (click)="previewUnsaved(host)"
+          >
+            {{ 'sistem.siteDesign.preview.current' | transloco }}
+          </button>
         }
       </div>
     </div>

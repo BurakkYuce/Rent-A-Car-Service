@@ -104,6 +104,17 @@ internal sealed class SiteSectionConfig : IEntityTypeConfiguration<SiteSection>
     }
 }
 
+internal sealed class SiteDesignDraftConfig : IEntityTypeConfiguration<SiteDesignDraft>
+{
+    public void Configure(EntityTypeBuilder<SiteDesignDraft> e)
+    {
+        e.ToTable("SiteDesignDrafts");
+        e.HasKey(x => x.Id);
+        e.Property(x => x.Id).ValueGeneratedNever();
+        e.HasIndex(x => x.TenantId);
+    }
+}
+
 // ---- PR-17: talep takip notlari (tenant-owned) ----
 internal sealed class RequestNoteConfig : IEntityTypeConfiguration<TalepNotu>
 {

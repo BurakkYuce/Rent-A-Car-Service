@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using RentACar.Application.Authorization;
 using RentACar.Application.Common;
@@ -26,6 +27,7 @@ public sealed partial class SiteDesignService(
     public const int MaxImageBytes = 8 * 1024 * 1024;
     private const int LargeEdge = 2000;
     private const int SmallEdge = 900;
+    private static readonly TimeSpan DraftLifetime = TimeSpan.FromHours(1);
 
     [GeneratedRegex("^#[0-9A-Fa-f]{6}$")]
     private static partial Regex HexColor();
@@ -63,7 +65,24 @@ public sealed partial class SiteDesignService(
     public async Task SaveAsync(SiteDesign design, string? expectedVersion, CancellationToken ct = default)
     {
         await GuardAsync(ct);
+        var valid = Validated(design);
+        await repository.SaveAsync(s =>
+        {
+            s.SiteTemasi = valid.Theme;
+            s.SitePaleti = valid.Palette;
+            s.SiteVurguRengi = valid.Color;
+        }, valid.Sections, expectedVersion, ct);
+    }
 
+    /// <summary>Keeps the unsaved sections for the preview link and returns the draft's random id; the site does not change.</summary>
+    public async Task<Guid> SaveDraftAsync(SiteDesign design, CancellationToken ct = default)
+    {
+        await GuardAsync(ct);
+        return await repository.SaveDraftAsync(JsonSerializer.Serialize(Validated(design).Sections), ct);
+    }
+
+    private static SiteDesign Validated(SiteDesign design)
+    {
         var kinds = design.Sections.Select(s => s.Kind).ToList();
         if (kinds.Count != SiteSectionCatalog.All.Count || kinds.Distinct().Count() != kinds.Count
             || kinds.Any(k => !Enum.IsDefined(k)))
@@ -84,12 +103,7 @@ public sealed partial class SiteDesignService(
             .Select((s, i) => Validated(s) with { Order = i, Visible = s.Visible || s.Kind == SiteSectionKind.Welcome })
             .ToList();
 
-        await repository.SaveAsync(s =>
-        {
-            s.SiteTemasi = theme;
-            s.SitePaleti = SitePaletteKeys.Normalize(design.Palette);
-            s.SiteVurguRengi = color;
-        }, rows, expectedVersion, ct);
+        return new SiteDesign(theme, SitePaletteKeys.Normalize(design.Palette), color, rows);
     }
 
     /// <summary>
@@ -127,6 +141,17 @@ public sealed partial class SiteDesignService(
     /// <summary>Welcome and the VISIBLE sections, in order. The site drops sections without data (it has the data).</summary>
     public async Task<IReadOnlyList<SiteSectionRow>> PublicSectionsAsync(CancellationToken ct = default)
         => [.. (await SectionsAsync(ct)).Where(s => s.Visible)];
+
+    /// <summary>The same with the texts, order and visibility of a preview draft; an unknown or expired draft changes nothing.</summary>
+    public async Task<IReadOnlyList<SiteSectionRow>> PublicSectionsAsync(Guid? draft, CancellationToken ct = default)
+    {
+        var saved = await SectionsAsync(ct);
+        if (draft is not { } id || await repository.DraftAsync(id, DateTimeOffset.UtcNow - DraftLifetime, ct) is not { } json)
+            return [.. saved.Where(s => s.Visible)];
+        var images = saved.ToDictionary(s => s.Kind, s => s.ImageStamp);
+        return [.. JsonSerializer.Deserialize<List<SiteSectionRow>>(json)!.Where(s => s.Visible)
+            .Select(s => s with { ImageStamp = images.GetValueOrDefault(s.Kind) })];
+    }
 
     public Task<SiteSectionImage?> PublicImageAsync(SiteSectionKind kind, bool small, CancellationToken ct = default)
         => repository.ImageAsync(kind, small, ct);

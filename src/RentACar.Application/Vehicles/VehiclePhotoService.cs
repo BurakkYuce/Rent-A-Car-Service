@@ -53,29 +53,39 @@ public sealed class VehiclePhotoService(
         return p is null ? null : new VehiclePhotoContent(p.Bytes, p.ContentType);
     }
 
-    /// <summary>PR-4: public-site serve ucu — VehicleId/BranchScope YOK (public ziyaretçi Operatör değil,
-    /// RLS zaten TEK gerçek sınır). İç RentACar.Web tarafı bunu KULLANMAZ, `GetBytesAsync` aynen kalır.</summary>
-    public async Task<VehiclePhotoContent?> GetPublicAsync(Guid photoId, CancellationToken ct = default)
-    {
-        var p = await repository.FindByIdAsync(photoId, ct);
-        return p is null ? null : new VehiclePhotoContent(p.Bytes, p.ContentType);
-    }
-
-    /// <summary>PR-4: public-site thumb serve ucu — <see cref="GetPublicAsync"/> ile aynı guard'sız desen.</summary>
+    /// <summary>Small size for the public site. No guard and no vehicle id: the visitor is anonymous and RLS is the boundary.
+    /// The ERP does not use the public methods.</summary>
     public async Task<VehiclePhotoContent?> GetPublicThumbAsync(Guid photoId, CancellationToken ct = default)
         => await repository.FindThumbBytesAsync(photoId, ct) is { Length: > 0 } thumb
             ? new VehiclePhotoContent(thumb, Jpeg)
-            : await GetPublicAsync(photoId, ct);
+            : await GetPublicMediumAsync(photoId, ct);
 
-    /// <summary>Medium size for the public site. A photo uploaded before the column existed gets its medium size here, once.</summary>
+    /// <summary>
+    /// Medium size for the public site. A photo uploaded before the column existed gets its medium size here, once. Null when
+    /// it cannot be decoded: the uploaded file itself can carry its place (EXIF) and is never public.
+    /// </summary>
     public async Task<VehiclePhotoContent?> GetPublicMediumAsync(Guid photoId, CancellationToken ct = default)
     {
-        if (await repository.FindMediumBytesAsync(photoId, ct) is { Length: > 0 } stored) return new VehiclePhotoContent(stored, Jpeg);
-        if (await GetPublicAsync(photoId, ct) is not { } original) return null;
-        if (CreateMedium(original.Bytes) is not { } medium) return original;
-        await repository.SetMediumBytesAsync(photoId, medium, ct);
-        return new VehiclePhotoContent(medium, Jpeg);
+        if (await StoredMediumAsync() is { } stored) return stored;
+        await MediumGate.WaitAsync(ct);
+        try
+        {
+            if (await StoredMediumAsync() is { } made) return made; // by the request before us
+            if (await repository.FindByIdAsync(photoId, ct) is not { } photo || CreateMedium(photo.Bytes) is not { } medium) return null;
+            await repository.SetMediumBytesAsync(photoId, medium, ct);
+            return new VehiclePhotoContent(medium, Jpeg);
+        }
+        finally
+        {
+            MediumGate.Release();
+        }
+
+        async Task<VehiclePhotoContent?> StoredMediumAsync()
+            => await repository.FindMediumBytesAsync(photoId, ct) is { Length: > 0 } b ? new VehiclePhotoContent(b, Jpeg) : null;
     }
+
+    /// <summary>One photo at a time: the decoded original takes up to 160 MB and the address is open to anyone.</summary>
+    private static readonly SemaphoreSlim MediumGate = new(1, 1);
 
     private const string Jpeg = "image/jpeg";
 

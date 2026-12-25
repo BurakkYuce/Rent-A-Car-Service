@@ -99,7 +99,8 @@ export function paletteAfterThemeChange(
 }
 
 /**
- * Preview address on the company's own site: `?tema=`, `&palet=` when chosen and `&renk=` when valid. Not stored and closed
+ * Preview address on the company's own site: `?tema=`, `&palet=` when chosen, `&renk=` when valid and `&taslak=` for the
+ * unsaved texts. Not stored and closed
  * to search engines. Protocol-relative, because the ERP and the site share the scheme and lint forbids absolute addresses.
  */
 export function themePreviewUrl(
@@ -107,10 +108,12 @@ export function themePreviewUrl(
   theme: string,
   palette?: string | null,
   color?: unknown,
+  draft?: string,
 ): string {
   let url = `//${host}/?tema=${encodeURIComponent(theme)}`;
   if (palette) url += `&palet=${encodeURIComponent(palette)}`;
   if (isHexColor(color)) url += `&renk=${encodeURIComponent(color)}`;
+  if (draft) url += `&taslak=${encodeURIComponent(draft)}`;
   return url;
 }
 

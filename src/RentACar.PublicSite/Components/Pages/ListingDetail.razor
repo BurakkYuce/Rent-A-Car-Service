@@ -106,13 +106,18 @@
         return parts.Count == 0 ? null : string.Join(", ", parts);
     }
 
-    /// <summary>Tarife satırları: günlük + (varsa) haftalık/aylık toplam ve gün başı karşılığı (tam TL'ye yuvarlı).</summary>
+    /// <summary>
+    /// The DAILY price per length of stay, exactly as <see cref="FleetShowcaseService.PriceOfStay"/> charges it. The weekly
+    /// total starts to count at 8 days, so printing it as "7 days" would contradict the total of a seven-day stay.
+    /// </summary>
     private static IReadOnlyList<DetailRate> Rates(FleetShowcaseDetail d)
     {
-        var rows = new List<DetailRate>(3) { new("Günlük", d.GunlukFiyat, null) };
-        if (d.HaftalikToplam is { } week && week > 0) rows.Add(new("Haftalık, 7 gün", week, Math.Round(week / 7m, 0)));
-        if (d.AylikToplam is { } month && month > 0) rows.Add(new("Aylık, 30 gün", month, Math.Round(month / 30m, 0)));
-        return rows;
+        var starts = new List<int> { 1 };
+        if (d.HaftalikToplam > 0) starts.Add(8);
+        if (d.AylikToplam > 0) starts.Add(30);
+        return [.. starts.Select((from, i) => new DetailRate(
+            starts.Count == 1 ? "Günlük" : i == starts.Count - 1 ? $"{from} gün ve üzeri, günlük" : $"{from}–{starts[i + 1] - 1} gün, günlük",
+            FleetShowcaseService.DailyPrice(d, from), null))];
     }
 
     /// <summary>Araç açıklaması — ilan verisinden; sabit pazarlama cümlesi YAZILMAZ (her tenant farklı).</summary>

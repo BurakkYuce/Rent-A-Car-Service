@@ -27,8 +27,17 @@ public sealed class BookingRequestDrafts(IMemoryCache cache, ITenantContext tena
         });
     }
 
-    public BookingRequestDraft? Read(HttpContext? http)
-        => Guid.TryParseExact(http?.Request.Cookies[Cookie], "N", out var key) ? cache.Get<BookingRequestDraft>(CacheKey(key)) : null;
+    public BookingRequestDraft? Read(HttpContext? http) => Key(http) is { } key ? cache.Get<BookingRequestDraft>(CacheKey(key)) : null;
+
+    /// <summary>After a request that was accepted: the next person at this browser must not see the name and the phone.</summary>
+    public void Forget(HttpContext http)
+    {
+        if (Key(http) is not { } key) return;
+        cache.Remove(CacheKey(key));
+        http.Response.Cookies.Delete(Cookie, new CookieOptions { Path = "/rezervasyon-talebi" });
+    }
+
+    private static Guid? Key(HttpContext? http) => Guid.TryParseExact(http?.Request.Cookies[Cookie], "N", out var key) ? key : null;
 
     private (string, Guid?, Guid) CacheKey(Guid key) => (Cookie, tenant.TenantId, key);
 }

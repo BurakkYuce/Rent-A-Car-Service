@@ -96,6 +96,7 @@ public sealed class AppDbContext : DbContext
     public DbSet<SssKaydi> SssKayitlari => Set<SssKaydi>();           // PR-16 sık sorulan sorular
     /// <summary>Home page sections of the company's website (one row per tenant and kind).</summary>
     public DbSet<SiteSection> SiteSections => Set<SiteSection>();
+    public DbSet<SiteDesignDraft> SiteDesignDrafts => Set<SiteDesignDraft>();
     public DbSet<TalepNotu> TalepNotlari => Set<TalepNotu>();         // PR-17 talep takip geçmişi
     public DbSet<RentalAddOn> RentalAddOns => Set<RentalAddOn>();
     public DbSet<TenantSequence> TenantSequences => Set<TenantSequence>();

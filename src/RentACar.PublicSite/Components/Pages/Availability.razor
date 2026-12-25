@@ -105,7 +105,7 @@
         { ["bas"] = Start, ["bit"] = End, ["basSaat"] = StartTime, ["bitSaat"] = EndTime }.Where(q => !string.IsNullOrWhiteSpace(q.Value)));
 
     /// <summary>Says why "8 Oca – 13 Oca" is charged as six days.</summary>
-    private string ExtraDayText => _results![0].Days > (_end!.Value.Date - _start!.Value.Date).Days
+    private string ExtraDayText => _end!.Value.Date > _start!.Value.Date && _results![0].Days > (_end.Value.Date - _start.Value.Date).Days
         ? " İade saati alış saatinden geç olduğu için bir gün eklendi." : "";
 
     private StayQuery Query => new(Start, End, StartTime, EndTime, Branch);
@@ -291,6 +291,5 @@
         => string.IsNullOrWhiteSpace(Listing) ? items : [.. items.OrderBy(x => slug(x) == Listing ? 0 : 1)];
 
     private static DateTimeOffset? ParseDate(string? s)
-        => DateTimeOffset.TryParse(s, System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.None, out var d) ? new DateTimeOffset(d.Date, TimeSpan.Zero) : null;
+        => SiteDate.ParseDay(s) is { } d ? new DateTimeOffset(d.ToDateTime(default), TimeSpan.Zero) : null;
 }

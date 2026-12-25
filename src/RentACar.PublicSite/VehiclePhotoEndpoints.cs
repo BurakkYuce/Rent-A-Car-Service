@@ -6,7 +6,7 @@ namespace RentACar.PublicSite;
 /// <summary>
 /// PR-4: halka açık araç fotoğrafı serve uçları. `RentACar.Web/Vehicles/VehiclePhotoEndpoints.cs`'in
 /// okuma-ucu deseniyle (ETag/304/Cache-Control) AYNI, ama VehicleId route'ta YOK — izolasyon tamamen
-/// RLS'e dayanır (bkz. VehiclePhotoService.GetPublicAsync/GetPublicThumbAsync doc-yorumu). Kimlik
+/// RLS'e dayanır (bkz. VehiclePhotoService.GetPublicThumbAsync/GetPublicMediumAsync doc-yorumu). Kimlik
 /// doğrulaması middleware'i bu projede yok → uçlar doğal olarak anonim.
 /// </summary>
 public static class VehiclePhotoEndpoints
