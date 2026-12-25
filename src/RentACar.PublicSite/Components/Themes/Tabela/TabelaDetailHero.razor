@@ -84,5 +84,5 @@
     private string _model = "";
     private string? _trim;
 
-    protected override void OnParametersSet() => (_model, _trim) = TabelaSignText.SplitTitle(Model.Listing.Baslik, Model.Listing.Features);
+    protected override void OnParametersSet() => (_model, _trim) = ListingTitle.Split(Model.Listing.Baslik, Model.Listing.Features);
 }

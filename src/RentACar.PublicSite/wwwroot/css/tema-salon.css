@@ -78,6 +78,8 @@
   --line-strong: color-mix(in srgb, var(--ink) 45%, var(--bg));
   --brand-text: var(--brand);
   --brand-soft: color-mix(in srgb, var(--brand) 14%, var(--bg));
+  --brand-fill: var(--brand);
+  --on-brand-fill: var(--on-brand);
   --brand-ink: var(--on-brand);
   --focus: var(--ink);
   --danger: var(--p-red-300);
@@ -103,8 +105,9 @@
   --shadow-2: 0 24px 48px -20px color-mix(in srgb, var(--night-bg) 90%, transparent);
   --measure: 62ch;
 
-  --btn-bg: var(--brand);
-  --btn-ink: var(--brand-ink);
+  --btn-bg: var(--brand-fill);
+  --btn-ink: var(--on-brand-fill);
+  --btn-edge: var(--brand);
   --btn-radius: 3px;
   --card-bg: transparent;
   --card-radius: 0px;
@@ -169,14 +172,15 @@ body { background: var(--grain), var(--bg); background-blend-mode: soft-light, n
 .sl-about, .sl-stage:nth-child(4n + 3) { --wall: var(--scene-wall-3); --wall-ink: var(--scene-wall-3-ink); }
 .sl-branches, .sl-stage:nth-child(4n + 4) { --wall: var(--scene-wall-4); --wall-ink: var(--scene-wall-4-ink); }
 
-/* The seam. Horizontal by default; `sl-sewn-y` draws it downwards. The second layer is the shade under the thread. */
+/* The seam. The second layer is the shade under the thread. One dash is a tile of a plain gradient: Firefox paints nothing
+   when a mixed colour stands in a repeating one. */
 .sl-bar::after, .sl-stage::before, .sl-hero-search::before, .sl-footer::before, .sl-footer-end::before,
 main > section:not(.sl-hero, .wrap)::before, .sl-table > div::before, .sss::before, .sl-rows > li + li::before,
 .sl-more::before, .kanallar li::before, .ilkeler li::before, .talep-form fieldset::before {
   content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; pointer-events: none;
   background:
-    repeating-linear-gradient(90deg, var(--thread) 0 9px, transparent 0 16px) 0 0 / 100% 2px no-repeat,
-    repeating-linear-gradient(90deg, color-mix(in srgb, var(--night-bg) 80%, transparent) 0 9px, transparent 0 16px) 1px 2px / 100% 1px no-repeat;
+    linear-gradient(90deg, var(--thread) 9px, transparent 0) 0 0 / 16px 2px repeat-x,
+    linear-gradient(90deg, color-mix(in srgb, var(--night-bg) 80%, transparent) 9px, transparent 0) 1px 2px / 16px 1px repeat-x;
 }
 main > section:not(.sl-hero, .wrap), .sl-footer { position: relative; scroll-margin-top: -1rem; }
 main > section:not(.sl-hero, .wrap)::before, .sl-stage::before, .sl-footer::before { top: 9px; }
@@ -213,10 +217,9 @@ a:hover { text-decoration-color: currentColor; }
 .btn { min-height: 48px; padding-inline: 1.4rem; font: 600 1rem/1.1 var(--font-body); letter-spacing: 0; }
 .btn-brand {
   --stitch: color-mix(in srgb, var(--btn-ink) 42%, var(--btn-bg));
-  background:
-    repeating-linear-gradient(90deg, var(--stitch) 0 6px, transparent 0 11px) 6px 5px / calc(100% - 12px) 1.5px no-repeat,
-    repeating-linear-gradient(90deg, var(--stitch) 0 6px, transparent 0 11px) 6px calc(100% - 5px) / calc(100% - 12px) 1.5px no-repeat,
-    var(--btn-bg);
+  --sewn: repeating-linear-gradient(90deg in srgb, var(--stitch) 0 6px, transparent 0 11px); /* in srgb: see the seam */
+  background-image: var(--sewn), var(--sewn); background-position: 6px 5px, 6px calc(100% - 5px);
+  background-size: calc(100% - 12px) 1.5px; background-repeat: no-repeat;
 }
 .btn-brand:hover { background-color: color-mix(in srgb, var(--btn-bg) 90%, var(--ink)); }
 .btn-cizgi { background: transparent; border: 1px solid var(--line-strong); }
@@ -550,7 +553,7 @@ main:has(> .bolum:last-child, > .sl-fleet:last-child, > .sl-about:last-child) { 
 .sl-rates .arama { margin-top: var(--space-4); }
 .tarife-tablo th, .tarife-tablo td { padding: 1rem 0; border: 0; vertical-align: baseline; }
 /* The row carries the thread, not its cells: one unbroken line. */
-.tarife-tablo tr, .ozellik-tablo tr:not(:last-child) { background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--thread) 50%, transparent) 0 9px, transparent 0 16px) 0 100% / 100% 2px no-repeat; }
+.tarife-tablo tr, .ozellik-tablo tr:not(:last-child) { background: linear-gradient(90deg, color-mix(in srgb, var(--thread) 50%, transparent) 9px, transparent 0) 0 100% / 16px 2px repeat-x; }
 .tarife-tablo th { font: 500 var(--step-1)/1.2 var(--font-display); color: var(--ink); }
 .tarife-tablo td strong, .tarife-tablo tr:first-child td strong { font: 500 var(--step-2)/1.1 var(--font-display); text-decoration: none; }
 .tarife-tablo td small { margin-top: .15rem; font-size: .9375rem; }

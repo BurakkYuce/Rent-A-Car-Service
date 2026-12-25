@@ -201,8 +201,7 @@ public static readonly SitePalette Ege = new("ege", "Ege",
 
 Kendi barındırılır: `wwwroot/fonts/` altında woff2, `latin` ve `latin-ext` (₺ latin-ext'te) ve lisans dosyası
 (`OFL-<Ad>.txt`). `<Ad>Theme.cs` içindeki `Fonts` listesine yazılır; `@font-face`'i `App.razor` basar, css'e yazılmaz. İlk
-karede görünen dosyalar `FontPreloads`'a girer. Başlangıçta dört tema da Plus Jakarta Sans + Public Sans kullanır; bunları
-**son bırakan tema** dosyalarını da siler (`Every_font_file_belongs_to_a_theme`; o ana kadar silinmez).
+karede görünen dosyalar `FontPreloads`'a girer. Hiçbir temanın kullanmadığı dosya klasörde kalmaz (`Every_font_file_belongs_to_a_theme`).
 
 ## Seçim, önizleme, eski anahtarlar
 

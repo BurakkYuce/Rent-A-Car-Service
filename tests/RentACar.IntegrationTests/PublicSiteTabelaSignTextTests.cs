@@ -38,5 +38,5 @@ public sealed class PublicSiteTabelaSignTextTests
     [InlineData("Dizel", "Dizel", null)]
     [InlineData("Fiat Egea 1.4", "Fiat Egea 1.4", null)]
     public void Splits_the_title_into_model_and_trim(string title, string model, string? trim)
-        => Assert.Equal((model, trim), TabelaSignText.SplitTitle(title, Car("a", title, 1).AllFeatures));
+        => Assert.Equal((model, trim), ListingTitle.Split(title, Car("a", title, 1).AllFeatures));
 }

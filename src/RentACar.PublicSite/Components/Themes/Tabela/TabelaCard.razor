@@ -69,7 +69,7 @@
     /// <summary>"2024 model, 3 araç, 5 kişilik"; with dates "3 araç müsait" (rented cars are already taken off).</summary>
     protected override void OnParametersSet()
     {
-        (_model, _trim) = TabelaSignText.SplitTitle(Card.Baslik, Card.AllFeatures);
+        (_model, _trim) = ListingTitle.Split(Card.Baslik, Card.AllFeatures);
         var parts = new List<string>(5);
         if (!string.IsNullOrWhiteSpace(Card.YearRange)) parts.Add($"{Card.YearRange} model");
         if (Card.VehicleCount > 1) parts.Add(Card.Days is null ? $"{Card.VehicleCount} araç" : $"{Card.VehicleCount} araç müsait");
