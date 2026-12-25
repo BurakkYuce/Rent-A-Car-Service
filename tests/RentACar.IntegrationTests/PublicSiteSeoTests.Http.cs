@@ -79,6 +79,24 @@ public sealed partial class PublicSiteSeoTests
         Assert.Contains("<html", await second.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Uzantılı ama dosya olmayan adres (bot taraması, yanlış bağlantı) 500 değil, kabuklu 404 döner.</summary>
+    [Fact]
+    public async Task Uzantili_olmayan_adres_500_degil_404_doner()
+    {
+        var (t, _) = await SeedTenantAsync();
+        using var factory = new PublicSiteFactory(fx, t);
+        var client = factory.Client();
+
+        foreach (var path in new[] { "/araclar/x.php", "/blog/x.php", "/wp-login.php", "/a/b/c.aspx", "/olmayan.css" })
+        {
+            using var r = await client.GetAsync(path);
+            Assert.True(r.StatusCode == HttpStatusCode.NotFound, $"{path} → {(int)r.StatusCode}");
+            Assert.Contains("<html", await r.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+        }
+        using var css = await client.GetAsync("/css/base.css");
+        Assert.Equal(HttpStatusCode.OK, css.StatusCode);
+    }
+
     /// <summary>M-5: HEAD istekleri 200 döner (eskiden 404) ve gövde taşımaz.</summary>
     [Fact]
     public async Task HEAD_istegi_200_doner_govdesiz()

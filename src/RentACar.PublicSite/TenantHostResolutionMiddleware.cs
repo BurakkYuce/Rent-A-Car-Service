@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.StaticAssets;
+
 namespace RentACar.PublicSite;
 
 /// <summary>
@@ -11,7 +13,7 @@ public sealed class TenantHostResolutionMiddleware(IPublicTenantResolver resolve
 {
     public async Task InvokeAsync(HttpContext ctx, RequestDelegate next)
     {
-        if (ShouldSkip(ctx.Request.Path))
+        if (ShouldSkip(ctx))
         {
             await next(ctx);
             return;
@@ -28,17 +30,9 @@ public sealed class TenantHostResolutionMiddleware(IPublicTenantResolver resolve
         await next(ctx);
     }
 
-    private static bool ShouldSkip(PathString path)
+    private static bool ShouldSkip(HttpContext ctx)
     {
-        var p = path.Value ?? "";
-        // PR-9: uzantılı ama DİNAMİK (tenant-bağımlı) uçlar — `Path.HasExtension` bunları statik dosya
-        // sanıp atlardı, tenant çözümlenmeden `TenantIdOrThrow` patlardı (canlı duman testinde yakalandı).
-        // `/llms.txt` de aynı sınıfta: `.txt` uzantılı ama içeriği tenant'tan üretiliyor.
-        if (p.Equals("/robots.txt", StringComparison.OrdinalIgnoreCase)
-            || p.Equals("/sitemap.xml", StringComparison.OrdinalIgnoreCase)
-            || p.Equals("/llms.txt", StringComparison.OrdinalIgnoreCase))
-            return false;
-
+        var p = ctx.Request.Path.Value ?? "";
         // Sağlık ucu TAM eşleşmeyle atlanır, ÖNEK ile değil. Önek atlaması `/health` gibi
         // MAPLENMEMİŞ bir yolu da tenant çözümlemesinden muaf tutuyordu; istek Razor'a düşüyor,
         // sayfa tenant-kapsamlı DB'ye gidiyor ve "Tenant bağlamı boş" ile 500 patlıyordu
@@ -49,6 +43,8 @@ public sealed class TenantHostResolutionMiddleware(IPublicTenantResolver resolve
             // PR-5: Caddy on_demand_tls ask-endpoint'i — İSTEĞİN KENDİ Host header'ı (Caddy'nin ask isteği,
             // sorulan domain DEĞİL, query string'de) tenant çözümlemesine hiç GİRMEMELİ, platform-seviyesi bir uç.
             || p.StartsWith("/dogrulama", StringComparison.OrdinalIgnoreCase)
-            || Path.HasExtension(p);
+            // Gerçek statik dosya (MapStaticAssets ucu). Uzantıya BAKILMAZ: /robots.txt ve /sitemap.xml tenant'a
+            // bağlıdır, /araclar/x.php de Razor'a düşer; muaf tutulunca "Tenant bağlamı boş" ile 500 veriyorlardı.
+            || ctx.GetEndpoint()?.Metadata.GetMetadata<StaticAssetDescriptor>() is not null;
     }
 }

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.RateLimiting;
 using RentACar.Application.Common;
 using RentACar.Application.PublicSite;
@@ -7,7 +8,8 @@ namespace RentACar.PublicSite;
 /// <summary>
 /// PR-8: anonim talep formu POST ucu. Repo'daki İLK anonim YAZMA yüzeyi — üç katman koruma:
 /// (1) `booking-request` rate-limit policy'si (IP başına), (2) honeypot alanı (servis sessizce yutar),
-/// (3) `UseAntiforgery` (PublicSite pipeline'ında zaten var). Tenant izolasyonu RLS.
+/// (3) antiforgery belirteci — uç AÇIKÇA doğrular: `UseAntiforgery` yalnız belirteç isteyen uçta (metadata)
+/// çalışır, formu `HttpRequest`ten okuyan bu uç onu taşımaz. Tenant izolasyonu RLS.
 ///
 /// Yol `/rezervasyon-talebi/gonder` — sayfanın KENDİ yolu (`@page "/rezervasyon-talebi"`) ile ÇAKIŞMASIN
 /// diye alt-path (RentACar.Web'in `/ayarlar` sayfası + `/ayarlar/kaydet` ucu deseniyle aynı). Aynı yola hem
@@ -17,8 +19,10 @@ public static class PublicBookingRequestEndpoints
 {
     public static IEndpointRouteBuilder MapPublicBookingRequestEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/rezervasyon-talebi/gonder", async (HttpRequest req, PublicBookingRequestService svc) =>
+        app.MapPost("/rezervasyon-talebi/gonder", async (HttpRequest req, PublicBookingRequestService svc, IAntiforgery antiforgery) =>
         {
+            if (!await antiforgery.IsRequestValidAsync(req.HttpContext))
+                return Results.Redirect("/rezervasyon-talebi?hata=" + BookingRequestException.Generic);
             var f = req.Form;
             if (SiteDate.IsMalformedTime(f["basSaat"].ToString()) || SiteDate.IsMalformedTime(f["bitSaat"].ToString()))
                 return Results.Redirect("/rezervasyon-talebi?hata=" + BookingRequestException.InvalidTime);
