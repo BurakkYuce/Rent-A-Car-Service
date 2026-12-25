@@ -165,4 +165,30 @@ public sealed class ApiErrorAndGateTests(PostgresFixture fx)
         Assert.Equal(-100m, (await c.GetFromJsonAsync<JsonElement>($"/api/v1/finance/customers/{customer}/balance"))
             .GetProperty("bakiye").GetDecimal());
     }
+
+    // ------------------------------------------------------------------ OpenAPI
+
+    [Fact]
+    public async Task OpenApi_belgesi_gelistirmede_acik_uretimde_404()
+    {
+        using (var development = new ApiFactory(fx.AppConnectionString))
+            Assert.Equal(HttpStatusCode.OK, (await development.CreateClient().GetAsync(OpenApi)).StatusCode);
+
+        // Geliştirme dışı açılış zorunlulukları (Pii/Jwt/DP anahtarları) çalışma anında üretilir.
+        var oldKeys = Environment.GetEnvironmentVariable("RACAR_DP_KEYS");
+        try
+        {
+            Environment.SetEnvironmentVariable("RACAR_DP_KEYS", Directory.CreateTempSubdirectory("racar-dp-openapi").FullName);
+            using var production = new ApiFactory(fx.AppConnectionString, new Dictionary<string, string?>
+            {
+                ["environment"] = "Production",
+                ["Pii:HmacKey"] = $"{Guid.NewGuid():N}{Guid.NewGuid():N}",
+                ["Jwt:Key"] = $"{Guid.NewGuid():N}{Guid.NewGuid():N}",
+            });
+            var c = production.CreateClient();
+            Assert.Equal(HttpStatusCode.OK, (await c.GetAsync("/health/live")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync(OpenApi)).StatusCode);
+        }
+        finally { Environment.SetEnvironmentVariable("RACAR_DP_KEYS", oldKeys); }
+    }
 }
