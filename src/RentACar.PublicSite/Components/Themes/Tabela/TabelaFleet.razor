@@ -1,26 +1,30 @@
 @* Theme "tabela": Fleet slot. FIXED signature (Components/Themes/README.md): Model (FleetModel).
 
-   One slot, four places (Model.Placement): photos with their signs on the home page, under a listing and on the 404 page;
-   wide rows on the availability page, where the filter stands above them. The caller prints the heading. The filter is
-   printed even when nothing matches, so it can be cleared. No cards and no empty state: nothing (T2). *@
+   The fleet is a road. Every class (or price step, when the company enters no class) is a lane with its own overhead sign,
+   and its cars stand under it: side by side on the home page, one below the other on the availability page, where the sign of
+   the lane stays overhead while you pass its cars. A small fleet, similar cars and the 404 page need no lane signs.
+   The caller prints the heading. The filter is printed even when nothing matches, so it can be cleared. No cards and no
+   empty state: nothing (T2). *@
 
-@if (Model.Placement == FleetPlacement.Availability && Model.Filter is { } filter)
+@if (Full && (Model.Filter is not null || Model.Summary is not null))
 {
-    <FleetFilterForm Filter="filter" />
+    <div class="tb-tools">
+        @if (Model.Cards.Count > 0 && Model.Summary is { } summary)
+        {
+            <div class="sonuc-ozet" role="@(summary.Live ? "status" : null)">
+                <strong>@summary.Headline</strong>
+                <span>@summary.Description</span>
+            </div>
+        }
+        @if (Model.Filter is { } filter) { <FleetFilterForm Filter="filter" /> }
+    </div>
 }
 @if (Model.Cards.Count > 0)
 {
-    @if (Model.Summary is { } summary)
-    {
-        <div class="sonuc-ozet" role="@(summary.Live ? "status" : null)">
-            <strong>@summary.Headline</strong>
-            <span>@summary.Description</span>
-        </div>
-    }
-    @if (Model.Placement == FleetPlacement.Availability && SiteFactsText.Chips(Model.Facts) is { Count: > 0 } chips)
+    @if (Full && SiteFactsText.Chips(Model.Facts) is { Count: > 0 } chips)
     {
         <ul class="tb-chips" aria-label="Tüm araçlarda geçerli koşullar">
-            @foreach (var c in chips) { <li class="tb-plate">@c</li> }
+            @foreach (var c in chips) { <li>@c</li> }
         </ul>
     }
     @if (Model.Notice is { Length: > 0 } note)
@@ -28,21 +32,35 @@
         <p class="not-kutu">@note</p>
     }
     <CascadingValue TValue="FleetPlacement?" Value="Model.Placement" IsFixed="true">
-        <ul class="tb-cars @(Model.Placement == FleetPlacement.Availability ? "tb-rows" : "tb-grid")">
-            @foreach (var card in Model.Cards.Take(Limit))
+        <div class="tb-lanes @(Full ? "tb-lanes-list" : "tb-lanes-row")" style="--lanes:@(_lanes.Count == 1 ? Math.Clamp(_lanes[0].Cards.Count, 1, 4) : _lanes.Count)">
+            @foreach (var lane in _lanes)
             {
-                <li><ThemedCard Card="card" Dates="Model.Dates" /></li>
+                <div class="tb-lane">
+                    @if (lane.Name is not null)
+                    {
+                        <div class="tb-gantry">
+                            <p class="tb-sign">
+                                @if (lane.Href is not null && !Full) { <a href="@lane.Href">@lane.Name</a> } else { <span>@lane.Name</span> }
+                                <small>@Note(lane)</small>
+                                <i class="tb-arrow" aria-hidden="true"></i>
+                            </p>
+                        </div>
+                    }
+                    <ul class="tb-cars" aria-label="@lane.Name">
+                        @foreach (var card in Shown(lane)) { <li><ThemedCard Card="card" Dates="Model.Dates" /></li> }
+                    </ul>
+                </div>
             }
-        </ul>
+        </div>
     </CascadingValue>
-    @if (Model.Cards.Count > Limit)
+    @if (Model.Placement == FleetPlacement.Home && Model.Cards.Count > _lanes.Sum(l => Math.Min(l.Cards.Count, PerLane)))
     {
         <p class="tb-more"><a class="tb-board" href="/musaitlik">Tüm araçlar (@PriceText.Count(Model.Cards.Count))</a></p>
     }
 }
 else if (Model.Empty is { } empty)
 {
-    <div class="bos-durum tb-plate tb-empty" role="@(empty.Live ? "status" : null)">
+    <div class="bos-durum tb-sign tb-empty" role="@(empty.Live ? "status" : null)">
         <h2>@empty.Title</h2>
         <p>@empty.Text</p>
         @if (empty.Links.Count > 0)
@@ -55,10 +73,36 @@ else if (Model.Empty is { } empty)
 }
 
 @code {
-    /// <summary>Most cars on the home page; the rest are behind "Tüm araçlar".</summary>
-    private const int HomeLimit = 9;
+    /// <summary>Lanes side by side on the home page, and cars in each; the rest are behind "Tüm araçlar".</summary>
+    private const int HomeLanes = 5, HomeCarsPerLane = 2;
 
     [Parameter, EditorRequired] public FleetModel Model { get; set; } = default!;
 
-    private int Limit => Model.Placement == FleetPlacement.Home ? HomeLimit : int.MaxValue;
+    private IReadOnlyList<Lane> _lanes = [];
+
+    private bool Full => Model.Placement == FleetPlacement.Availability;
+    /// <summary>The home page shows different models of a lane before a second car of the same model.</summary>
+    private IEnumerable<ListingCard> Shown(Lane lane)
+    {
+        if (PerLane == int.MaxValue) return lane.Cards;
+        var models = new HashSet<string>();
+        return lane.Cards.OrderBy(c => !models.Add(ListingTitle.Split(c.Baslik, c.AllFeatures).Name)).Take(PerLane);
+    }
+
+    private int PerLane => Model.Placement == FleetPlacement.Home && _lanes.Count > 1 ? HomeCarsPerLane : int.MaxValue;
+
+    protected override void OnParametersSet()
+    {
+        var lanes = TabelaSignText.Lanes(Model.Cards);
+        _lanes = Model.Placement == FleetPlacement.Home ? [.. lanes.Take(HomeLanes)] : lanes;
+    }
+
+    /// <summary>"6 araç, en düşük toplam ₺4.950"; without dates the daily price. A price step says its price itself.</summary>
+    private static string Note(Lane lane)
+    {
+        var count = $"{PriceText.Count(lane.Cards.Count)} araç";
+        if (lane.Href is null) return lane.Name == TabelaSignText.OtherClasses ? count : $"günlük fiyat, {count}";
+        return lane.Cards.Min(c => c.Total) is { } total ? $"{count}, en düşük toplam {PriceText.Tl(total)}"
+            : $"{count}, günlük en düşük {PriceText.Tl(lane.Cards.Min(c => c.GunlukFiyat))}";
+    }
 }

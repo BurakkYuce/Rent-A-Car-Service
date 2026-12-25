@@ -2,54 +2,51 @@
 
 @* Theme "tabela": Card slot. FIXED signature (Components/Themes/README.md): Card, Dates.
 
-   The photo and, below it (beside it on the availability page), the car's own sign: name on the left, price on the right,
-   where a road sign shows the distance. TWO price modes: dates CHOSEN (Card.Days/Total filled) shows the total and
-   "₺1.650 × 3 gün"; NO dates shows the daily price and never says "müsait" (T1). The whole card leads to the listing (the
-   heading link covers it with ::after); the buttons of the availability page are separate targets above it. *@
+   A white plate with the photo, the name and the price on a patch in the colour of the signs: the largest thing on it. TWO
+   price modes: dates CHOSEN (Card.Days/Total filled) shows the total and the daily price; NO dates shows the daily price and
+   never says "müsait" (T1). The whole card leads to the listing (the heading link covers it with ::after); the buttons of the
+   availability page are separate targets above it. *@
 
 <article class="tb-car">
     <div class="tb-car-photo">
         @if (Card.CoverPhotoId is { } photoId)
         {
             <img src="@VehiclePhotoUrls.Thumb(photoId)" srcset="@VehiclePhotoUrls.SrcSet(photoId)"
-                 sizes="(min-width: 960px) 380px, (min-width: 640px) 50vw, 100vw" alt="@Card.Baslik" width="400" height="300"
+                 sizes="@(Placement == FleetPlacement.Availability ? "(min-width: 960px) 200px, 128px" : "(min-width: 960px) 270px, 128px")"
+                 alt="@Card.Baslik" width="400" height="300"
                  loading="@(Card.Priority ? "eager" : "lazy")" fetchpriority="@(Card.Priority ? "high" : null)" decoding="async" />
         }
         else
         {
             <VehicleSilhouette />
         }
-        @if (!string.IsNullOrWhiteSpace(Card.Badge)) { <p class="tb-plate tb-badge">@Card.Badge</p> }
+        @if (!string.IsNullOrWhiteSpace(Card.Badge)) { <p class="tb-badge">@Card.Badge</p> }
     </div>
-    <div class="tb-sign tb-car-sign">
-        <div>
-            <h3><a href="@Card.DetailUrl">@_model @if (_trim is not null) { <span>@_trim</span> }</a></h3>
-            @if (_meta.Length > 0) { <p>@_meta</p> }
-        </div>
-        <div class="tb-car-price">
-            @if (Card.Days is { } days && Card.Total is { } total)
-            {
-                <p class="tb-amount">@PriceText.Tl(total)</p>
-                <p><span>@PriceText.Tl(Card.GunlukFiyat) × @PriceText.Count(days) gün,</span> <span>@VatText</span></p>
-            }
-            else
-            {
-                <p class="tb-amount">@PriceText.Tl(Card.GunlukFiyat)</p>
-                <p>günlük, <span>@VatText</span></p>
-            }
-        </div>
-        @if (Placement == FleetPlacement.Availability)
+    <div class="tb-car-text">
+        <h3><a href="@Card.DetailUrl">@_model @if (_trim is not null) { <span>@_trim</span> }</a></h3>
+        @if (_meta.Length > 0) { <p>@_meta</p> }
+        @if (Placement == FleetPlacement.Availability && Card.WhatsAppLink is not null)
         {
-            <div class="tb-car-actions">
-                <a class="btn btn-brand" href="@Card.QuoteUrl">Rezervasyon talebi</a>
-                @if (Card.WhatsAppLink is not null)
-                {
-                    @* The accessible name starts with the visible label (WCAG 2.5.3) and names the car. *@
-                    <a class="btn btn-cizgi" href="@Card.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp<span class="gorunmez">'tan sor: @Card.Baslik</span></a>
-                }
-            </div>
+            @* The accessible name starts with the visible label (WCAG 2.5.3) and names the car. *@
+            <a class="tb-ask" href="@Card.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor<span class="gorunmez">: @Card.Baslik</span></a>
         }
     </div>
+    <div class="tb-price">
+        @if (Card.Days is { } days && Card.Total is { } total)
+        {
+            <p class="tb-amount">@PriceText.Tl(total) <small>@PriceText.Count(days) gün</small></p>
+            <p>günlük @PriceText.Tl(Card.GunlukFiyat), <span>@VatText</span></p>
+        }
+        else
+        {
+            <p class="tb-amount">@PriceText.Tl(Card.GunlukFiyat)</p>
+            <p>günlük, <span>@VatText</span></p>
+        }
+    </div>
+    @if (Placement == FleetPlacement.Availability)
+    {
+        <a class="btn btn-brand" href="@Card.QuoteUrl">Rezervasyon talebi</a>
+    }
 </article>
 
 @code {

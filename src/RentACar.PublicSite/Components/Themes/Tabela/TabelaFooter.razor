@@ -2,20 +2,21 @@
 
 @* Theme "tabela": Footer slot. FIXED signature (Components/Themes/README.md): Branding, Pages, LegalPages.
 
-   You have passed the sign: this is its back, bare sheet metal with stiffener ribs, and the maker's sticker in the corner.
-   The phone number is large: people look for it at the end of a page. The legal column exists only when the company has
-   published legal pages (T2). *@
+   The road goes on. Every column stands at a kilometre post: a small sign with the title on a white post with its red
+   reflector. The phone number is large: people look for it at the end of a page. The legal column exists only when the
+   company has published legal pages (T2). *@
 
 <footer class="tb-footer">
     <div class="wrap tb-footer-inner">
         <div class="tb-footer-brand">
             <a class="tb-brand" href="/"><BrandMark Name="@Name" LogoVersion="@Branding?.LogoVersion" /></a>
             @if (!string.IsNullOrWhiteSpace(Branding?.Address)) { <p>@Branding!.Address</p> }
+            <p>© @DateTime.Now.Year @Name</p>
         </div>
         @if (_contact.TelLink is not null || _contact.WaLink is not null || _contact.Email is not null)
         {
-            <div>
-                <p class="tb-footer-title">İletişim</p>
+            <div class="tb-post">
+                <p>İletişim</p>
                 <ul>
                     @if (_contact.TelLink is not null) { <li><a class="tb-footer-tel" href="@_contact.TelLink">@_contact.Phone</a></li> }
                     @if (_contact.WaLink is not null) { <li><a href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan yazın</a></li> }
@@ -23,23 +24,22 @@
                 </ul>
             </div>
         }
-        <div>
-            <p class="tb-footer-title">Sayfalar</p>
+        <div class="tb-post">
+            <p>Sayfalar</p>
             <ul>
                 @foreach (var s in Pages) { <li><a href="@s.Href">@s.Label</a></li> }
             </ul>
         </div>
         @if (LegalPages.Count > 0)
         {
-            <div>
-                <p class="tb-footer-title">Yasal</p>
+            <div class="tb-post">
+                <p>Yasal</p>
                 <ul>
                     @foreach (var s in LegalPages) { <li><a href="@s.Href">@s.Label</a></li> }
                 </ul>
             </div>
         }
     </div>
-    <div class="wrap"><p class="tb-sticker"><strong>@Name</strong> <span>© @DateTime.Now.Year</span></p></div>
 </footer>
 
 @code {

@@ -1,71 +1,71 @@
 @* Theme "tabela": DetailHero slot. FIXED signature (Components/Themes/README.md): Model (DetailHeroModel).
 
-   The listing is one distance sign: the model on top, below it the rates (from the page; a theme calculates nothing),
-   right aligned like kilometres, then the two buttons. Phone: sign first, photo next. Wide screens: photo on the left,
-   sign on the right; below them the date form and the company's terms as road signs.
-   The cover is the LCP candidate: not lazy, high priority, 4:3 space reserved. *@
+   The name of the car is the sign over the road, as large as it fits. Under it the photo, and the prices as a distance sign:
+   where a road sign shows kilometres, this one shows what a day, a week and a month cost (from the page; a theme calculates
+   nothing). With dates chosen their total stands on top. The technical facts further down are a distance sign too (css).
+   The cover is the LCP candidate: not lazy, high priority, its space reserved. *@
 
-<div class="tb-detail">
-    <div class="wrap tb-detail-inner">
-        <header class="tb-sign tb-detail-sign">
-            <h1>@_model @if (_trim is not null) { <span>@_trim</span> }</h1>
-            @if (Model.MetaLine is { Length: > 0 } meta) { <p class="tb-detail-meta">@meta</p> }
-            <table>
-                <caption class="gorunmez">@Model.Listing.Baslik kiralama fiyatları</caption>
-                <tbody>
-                    @foreach (var rate in Model.Rates)
-                    {
-                        <tr>
-                            <th scope="row">@rate.Label</th>
-                            <td>@PriceText.Tl(rate.Amount) <small>@(rate.PerDay is { } perDay ? $"gün başı {PriceText.Tl(perDay)}" : Model.VatText)</small></td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-            <StayTotal Stay="Model.Stay" />
-            <div class="tb-detail-actions">
-                <a class="btn btn-brand" href="@Model.QuoteUrl">Rezervasyon talebi</a>
-                @if (Model.WhatsAppLink is not null)
-                {
-                    <a class="btn btn-cizgi" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
-                }
-            </div>
-        </header>
-
-        <figure class="tb-cover">
-            @if (Model.Listing.PhotoIds.Count > 0)
-            {
-                var cover = Model.Listing.PhotoIds[0];
-                <img src="@VehiclePhotoUrls.Medium(cover)"
-                     srcset="@VehiclePhotoUrls.SrcSet(cover)"
-                     sizes="(min-width: 960px) 700px, 100vw"
-                     width="1200" height="900" alt="@Model.Listing.Baslik" fetchpriority="high" decoding="async" />
-            }
-            else
-            {
-                <VehicleSilhouette />
-            }
-        </figure>
-
-        @if (Model.Listing.PhotoIds.Count > 1)
+<div class="tb-sign tb-giant tb-name">
+    <h1 style="@TabelaSignText.Fit(_model, 84, 190)">@_model</h1>
+    @if (_trim is not null || Model.MetaLine is { Length: > 0 })
+    {
+        <p>@if (_trim is not null) { <strong>@_trim</strong> } <span>@Model.MetaLine</span></p>
+    }
+</div>
+<div class="wrap tb-detail">
+    <figure class="tb-cover">
+        @if (Model.Listing.PhotoIds.Count > 0)
         {
-            <ul class="galeri tb-gallery" aria-label="Diğer fotoğraflar">
-                @for (var i = 1; i < Model.Listing.PhotoIds.Count; i++)
-                {
-                    var id = Model.Listing.PhotoIds[i];
-                    <li>
-                        <a href="@VehiclePhotoUrls.Medium(id)">
-                            <img src="@VehiclePhotoUrls.Thumb(id)" alt="@($"{Model.Listing.Baslik}, fotoğraf {i + 1}")"
-                                 width="400" height="300" loading="lazy" decoding="async" />
-                        </a>
-                    </li>
-                }
-            </ul>
+            var cover = Model.Listing.PhotoIds[0];
+            <img src="@VehiclePhotoUrls.Medium(cover)" srcset="@VehiclePhotoUrls.SrcSet(cover)" sizes="(min-width: 960px) 700px, 100vw"
+                 width="1200" height="900" alt="@Model.Listing.Baslik" fetchpriority="high" decoding="async" />
         }
+        else
+        {
+            <VehicleSilhouette />
+        }
+    </figure>
+    <div class="tb-sign tb-fare">
+        <StayTotal Stay="Model.Stay" />
+        <table>
+            <caption class="gorunmez">@Model.Listing.Baslik kiralama fiyatları</caption>
+            <tbody>
+                @foreach (var rate in Model.Rates)
+                {
+                    <tr>
+                        <th scope="row">@rate.Label</th>
+                        <td>@PriceText.Tl(rate.Amount)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p>@Model.VatText</p>
+        <div class="tb-fare-actions">
+            <a class="btn btn-brand" href="@Model.QuoteUrl">Rezervasyon talebi</a>
+            @if (Model.WhatsAppLink is not null)
+            {
+                <a class="btn btn-cizgi" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
+            }
+        </div>
     </div>
+    @if (Model.Listing.PhotoIds.Count > 1)
+    {
+        <ul class="galeri tb-gallery" aria-label="Diğer fotoğraflar">
+            @for (var i = 1; i < Model.Listing.PhotoIds.Count; i++)
+            {
+                var id = Model.Listing.PhotoIds[i];
+                <li>
+                    <a href="@VehiclePhotoUrls.Medium(id)">
+                        <img src="@VehiclePhotoUrls.Thumb(id)" alt="@($"{Model.Listing.Baslik}, fotoğraf {i + 1}")"
+                             width="400" height="300" loading="lazy" decoding="async" />
+                    </a>
+                </li>
+            }
+        </ul>
+    }
 </div>
 <div class="wrap">
-    <section class="tb-dates" aria-labelledby="dates-title">
+    <section class="tb-plate tb-dates" aria-labelledby="dates-title">
         <h2 id="dates-title">Tarihlerinize göre toplam fiyat</h2>
         <SearchForm Action="/musaitlik" Stay="Model.Search" Listing="@Model.Listing.Slug" Branches="Model.BranchNames" Inline="true"
                     ButtonText="Fiyatı göster" AriaLabel="Bu araç için tarih seç" />
