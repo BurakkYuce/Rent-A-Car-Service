@@ -46,10 +46,10 @@ public sealed class VehicleSaleFilter
 public static class SaleCalculation
 {
     /// <summary>
-    /// Satış tarihinden bugüne GEÇEN GÜN (canlı listedeki "Geçen Süre" kolonu). İki taraf da UTC
-    /// takvim gününe indirgenir — yerel/UTC karışımı CI ile lokalde farklı sonuç üretirdi.
+    /// Satış tarihinden bugüne GEÇEN GÜN (canlı listedeki "Geçen Süre" kolonu). Both sides are
+    /// reduced to the Istanbul calendar day, so the result does not depend on the server time zone.
     /// Gelecek tarihli satışta negatif döner (gizlenmez: veri hatası görünür kalsın).
     /// </summary>
     public static int ElapsedDays(DateTimeOffset date, DateTimeOffset now)
-        => (int)(now.UtcDateTime.Date - date.UtcDateTime.Date).TotalDays;
+        => Periods.PeriodLock.DaysBetween(date, now);
 }

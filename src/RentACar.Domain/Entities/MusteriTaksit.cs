@@ -53,5 +53,9 @@ public class MusteriTaksit : ITenantOwned, IAuditable
     /// Gecikme TÜRETİLİR: vadesi geçmiş ve ödenmemiş. Kolona yazılsaydı gece yarısı bayatlar,
     /// bir job'a bağımlı hâle gelir ve güncellenmediğinde rapor yanlış gösterirdi.
     /// </summary>
-    public bool Gecikti => Durum != InstallmentStatus.Odendi && Vade.UtcDateTime.Date < DateTimeOffset.UtcNow.UtcDateTime.Date;
+    public bool Gecikti => Durum != InstallmentStatus.Odendi && Vade.ToOffset(Istanbul).Date < DateTimeOffset.UtcNow.ToOffset(Istanbul).Date;
+
+    /// <summary>Due dates are stored as Istanbul midnight, the previous day in UTC: comparing UTC days made an installment
+    /// overdue on its own due day. Turkey has used a fixed +03:00 offset since 2016.</summary>
+    private static readonly TimeSpan Istanbul = TimeSpan.FromHours(3);
 }

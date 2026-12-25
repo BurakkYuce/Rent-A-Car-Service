@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using RentACar.Application.Common;
+using RentACar.Application.Periods;
 using RentACar.Application.Vehicles;
 using RentACar.Domain.Entities;
 using RentACar.Domain.Enums;
@@ -245,7 +246,7 @@ public sealed class VehicleRepository(IDbContextFactory<AppDbContext> factory) :
                 ks?.Bitis,
                 ks?.Prim,
                 kr?.BankaAdi,
-                kr is null ? null : kr.BaslangicTarihi.AddMonths(kr.TaksitSayisi));
+                kr is null ? null : PeriodLock.AddLocalMonths(kr.BaslangicTarihi, kr.TaksitSayisi));
         });
     }
 

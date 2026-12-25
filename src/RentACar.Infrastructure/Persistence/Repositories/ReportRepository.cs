@@ -152,7 +152,8 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
         return await db.Customers.AsNoTracking()
             .Select(c => new CariKartDto(
                 c.Id, c.CepTel, c.Email, c.BankaAdi, c.Doviz,
-                c.OzelCariTip, c.Sinif, c.Tip == CustomerType.Kurumsal, c.Pasif, c.VergiNo))
+                c.OzelCariTip, c.Sinif, c.Tip == CustomerType.Kurumsal, c.Pasif, c.VergiNo,
+                c.AnonimAd, c.AnonimTelefon, c.AnonimMail))
             .ToListAsync(ct);
     }
 
@@ -1945,7 +1946,7 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
         };
         var expenses = expenseRaw
             .Select(e => new AracLedgerGiderRow(
-                e.EntryDateUtc.UtcDateTime.Year, ExpenseCategoryOf(e.SourceType, e.SourceId), e.A * e.R))
+                TenantDay.Day(e.EntryDateUtc).Year, ExpenseCategoryOf(e.SourceType, e.SourceId), e.A * e.R))
             .ToList();
 
         // ---- GELİR (defterden): GetKarlilikRowsAsync atıf kurallarının araç-scope'lu birebir kopyası
@@ -2017,7 +2018,7 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
             .Select(e => new { e, K = RevenueSource(e.SourceType, e.SourceId) })
             .Where(x => x.K != null)
             .Select(x => new AracLedgerGelirRow(
-                x.e.EntryDateUtc.UtcDateTime.Year, x.K!,
+                TenantDay.Day(x.e.EntryDateUtc).Year, x.K!,
                 (x.e.Direction == LedgerDirection.Credit ? 1m : -1m) * x.e.A * x.e.R))
             .ToList();
         // Ömür-boyu (pencereden bağımsız) toplamlar — KPI/amortisman paydaları bunlardan.

@@ -37,15 +37,16 @@ public sealed class FinansTrendTests(PostgresFixture fx)
 
         // Sabit "şimdi": 2026-06-15 → pencereler Nis/May/Haz 2026 (3 ay isteyeceğiz).
         var now = new DateTimeOffset(2026, 6, 15, 12, 0, 0, TimeSpan.Zero);
-        var nisan = new DateTimeOffset(2026, 4, 1, 0, 0, 0, TimeSpan.Zero);
-        var may = new DateTimeOffset(2026, 5, 1, 0, 0, 0, TimeSpan.Zero);
-        var june = new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero);
+        // Istanbul midnight written as UTC (1 May 00:00 +03 = 30 April 21:00Z).
+        var nisan = new DateTimeOffset(2026, 3, 31, 21, 0, 0, TimeSpan.Zero);
+        var may = new DateTimeOffset(2026, 4, 30, 21, 0, 0, TimeSpan.Zero);
+        var june = new DateTimeOffset(2026, 5, 31, 21, 0, 0, TimeSpan.Zero);
 
         await using (var db = await Factory(scope).CreateDbContextAsync())
         {
             // NİSAN: fatura geliri 1000.
             db.AccountLedgerEntries.Add(Row(LedgerAccountType.Gelir, LedgerDirection.Credit, 1000m, nisan.AddDays(9)));
-            // MAYIS ay-SINIRI kaydı: tam 1 Mayıs 00:00:00 UTC → YALNIZ Mayıs'a sayılmalı (Nisan üst ucu AddTicks(-1)).
+            // MAYIS ay-SINIRI kaydı: tam 1 Mayıs 00:00:00 (İstanbul) → YALNIZ Mayıs'a sayılmalı (Nisan üst ucu AddTicks(-1)).
             db.AccountLedgerEntries.Add(Row(LedgerAccountType.Gelir, LedgerDirection.Credit, 2000m, may));
             // MAYIS: gider 400 + gelir İADESİ 100 (Debit → gelirden düşer).
             db.AccountLedgerEntries.Add(Row(LedgerAccountType.Gider, LedgerDirection.Debit, 400m, may.AddDays(4), "Gider"));
@@ -56,7 +57,7 @@ public sealed class FinansTrendTests(PostgresFixture fx)
         var trend = await reports.GetMonthlyRevenueExpenseTrendAsync(3, now);
 
         Assert.Equal(3, trend.Count);
-        // Çıpalar: Nisan, Mayıs, Haziran 1'i (UTC) — sırayla.
+        // Çıpalar: Nisan, Mayıs, Haziran 1'i (İstanbul) — sırayla.
         Assert.Equal(nisan, trend[0].AyBas);
         Assert.Equal(may, trend[1].AyBas);
         Assert.Equal(june, trend[2].AyBas);

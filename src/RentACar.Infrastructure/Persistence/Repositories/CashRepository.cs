@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using RentACar.Application.Common;
+using RentACar.Application.Customers;
 using RentACar.Application.Finance;
 using RentACar.Domain.Entities;
 using RentACar.Domain.Enums;
@@ -58,14 +59,14 @@ public sealed class CashRepository(IDbContextFactory<AppDbContext> factory) : IC
 
         var customerIds = transactions.Select(t => t.CariId).Distinct().ToList();
         var customers = (await db.Customers.AsNoTracking().Where(c => customerIds.Contains(c.Id))
-                .Select(c => new { c.Id, c.Tip, c.Unvan, c.Ad, c.Soyad, c.OzelKod }).ToListAsync(ct))
+                .Select(c => new { c.Id, c.Tip, c.Unvan, c.Ad, c.Soyad, c.OzelKod, c.AnonimAd }).ToListAsync(ct))
             .ToDictionary(c => c.Id, c => (
                 Ad: new Customer { Tip = c.Tip, Unvan = c.Unvan, Ad = c.Ad, Soyad = c.Soyad }.DisplayName,
-                Kod: c.OzelKod));
+                Kod: c.OzelKod, Anonymous: c.AnonimAd));
 
         IEnumerable<NakitIslemSatirDto> rows = transactions.Select(t =>
         {
-            var c = customers.TryGetValue(t.CariId, out var v) ? v : (Ad: "—", Kod: (string?)null);
+            var c = customers.TryGetValue(t.CariId, out var v) ? v : (Ad: "—", Kod: (string?)null, Anonymous: false);
             return new NakitIslemSatirDto(t, c.Ad, c.Kod);
         });
 
@@ -74,7 +75,9 @@ public sealed class CashRepository(IDbContextFactory<AppDbContext> factory) : IC
             var a = f.Ara.Trim();
             rows = rows.Where(x =>
                 x.Islem.No.Contains(a, StringComparison.OrdinalIgnoreCase)
-                || x.CariAd.Contains(a, StringComparison.OrdinalIgnoreCase)
+                // KVKK: an anonymized customer is found only by the visible label, never by the real name.
+                || CustomerAnonymity.Name(x.CariAd, customers.TryGetValue(x.Islem.CariId, out var c) && c.Anonymous)
+                    .Contains(a, StringComparison.OrdinalIgnoreCase)
                 || (x.CariKod?.Contains(a, StringComparison.OrdinalIgnoreCase) ?? false)
                 || (x.Islem.Aciklama?.Contains(a, StringComparison.OrdinalIgnoreCase) ?? false));
         }

@@ -39,6 +39,8 @@ export const DUGME_IZINLERI = {
   kiraSecimLokasyon: { izinler: ['OperationsWrite'], uc: 'GET /api/ui/v1/secim/lokasyon' },
   kiraSecimKaynak: { izinler: ['OperationsWrite'], uc: 'GET /api/ui/v1/secim/rezervasyon-kaynagi' },
   kiraSecimPersonel: { izinler: ['OperationsWrite'], uc: 'GET /api/ui/v1/secim/personel' },
+  /** Invoice row "PDF". */
+  faturaPdf: { izinler: ['FinanceWrite'], uc: 'GET /faturalar/{id:guid}/pdf' },
   /** CRM satırı "Sil" — grup (OperationsWrite) + dar izin (OperationsDelete; kabul C-CRMSIL/C-HUKUK). */
   anketSil: {
     izinler: ['OperationsWrite', 'OperationsDelete'],

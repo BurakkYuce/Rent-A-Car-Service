@@ -179,7 +179,7 @@ public sealed class VehicleLoanService(IVehicleLoanRepository repository, ICurre
         var lastInstallment = R(totalRepayment - monthlyInstallment * (k.TaksitSayisi - 1));
         var installments = new List<AracKrediTaksit>(k.TaksitSayisi);
         for (var i = 0; i < k.TaksitSayisi; i++)
-            installments.Add(new AracKrediTaksit(i + 1, k.BaslangicTarihi.AddMonths(i),
+            installments.Add(new AracKrediTaksit(i + 1, PeriodLock.AddLocalMonths(k.BaslangicTarihi, i),
                 i == k.TaksitSayisi - 1 ? lastInstallment : monthlyInstallment, i < k.OdenenTaksit));
 
         var paidCount = Math.Clamp(k.OdenenTaksit, 0, k.TaksitSayisi);

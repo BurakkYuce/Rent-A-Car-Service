@@ -77,7 +77,6 @@ public sealed class AvailabilityService(IAvailabilityRepository repository, ICur
     /// <summary>Boştaki gün sayısı (son dönüşten bugüne, kapsayıcı DEĞİL — aynı gün 0).</summary>
     public static int IdleDays(DateTimeOffset lastReturn, DateTimeOffset now)
     {
-        var g = (now.UtcDateTime.Date - lastReturn.UtcDateTime.Date).Days;
-        return g < 0 ? 0 : g;
+        return Math.Max(0, Periods.PeriodLock.DaysBetween(lastReturn, now));
     }
 }

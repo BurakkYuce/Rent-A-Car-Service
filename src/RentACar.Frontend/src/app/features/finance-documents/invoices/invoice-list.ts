@@ -167,6 +167,10 @@ export class InvoiceList implements UnsavedChangesOwner {
     bit: new FormControl<string | null>(null),
   });
 
+  protected readonly canOpenPdf = computed(() =>
+    this.session.hasPermissions(DUGME_IZINLERI.faturaPdf.izinler),
+  );
+
   protected readonly export = computed<DisaAktarma | null>(() =>
     this.session.hasPermissions(DUGME_IZINLERI.kiraDisaAktar.izinler)
       ? {

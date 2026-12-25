@@ -4,6 +4,7 @@ using RentACar.Application.Finance;
 using RentACar.Application.Penalties;
 using RentACar.Application.Reporting;
 using RentACar.Application.VehicleOrders;
+using RentACar.Domain.Common;
 using RentACar.Domain.Entities;
 using RentACar.Domain.Enums;
 using RentACar.Infrastructure.Persistence;
@@ -48,7 +49,13 @@ public sealed class AnonymousNameSearchTests(PostgresFixture fx)
                     new Invoice { No = code, CariId = customer.Id, RentalId = rental.Id, Tarih = Start, NetTutar = 100m, GenelToplam = 100m },
                     new Penalty { No = code, CariId = customer.Id, CezaTuru = "Hız", TebligTarihi = Start, VadeTarihi = Start, Tutar = 1m, Kalan = 1m },
                     new AracSiparis { No = code, Tedarikci = "Bayi", TedarikciCariId = customer.Id },
-                    new RentalAddOn { RentalId = rental.Id, EkHizmetTanimId = addOnType.Id, Ad = "Koltuk" });
+                    new RentalAddOn { RentalId = rental.Id, EkHizmetTanimId = addOnType.Id, Ad = "Koltuk" },
+                    new CashTransaction { No = code, CariId = customer.Id, Tarih = Start, Amount = new Money(1m, "TRY", 1m) },
+                    new AccountLedgerEntry
+                    {
+                        AccountType = LedgerAccountType.Cari, AccountRef = customer.Id, Direction = LedgerDirection.Debit,
+                        Amount = new Money(anonymous ? 2m : 1m, "TRY", 1m), EntryDateUtc = Start, SourceType = "Fatura", SourceId = Guid.NewGuid()
+                    });
             }
             await db.SaveChangesAsync();
         }
@@ -57,6 +64,9 @@ public sealed class AnonymousNameSearchTests(PostgresFixture fx)
         var searches = new Dictionary<string, Func<string, Task<IEnumerable<string>>>>
         {
             ["invoice"] = async q => (await sp.GetRequiredService<IInvoiceRepository>().SearchAsync(new InvoiceFilter { Ara = q })).Select(x => x.Fatura.No),
+            ["cash"] = async q => (await sp.GetRequiredService<ICashRepository>().SearchTransactionsAsync(new CashFilter { Ara = q })).Select(x => x.Islem.No),
+            ["customer balance"] = async q => (await sp.GetRequiredService<ReportService>().GetAccountBalancesAsync(new CariBakiyeFilter { Ara = q }))
+                .Select(x => x.Bakiye == 2m ? "MASKED" : "OPEN"),
             ["penalty"] = async q => (await sp.GetRequiredService<IPenaltyRepository>().ListRowsAsync(new PenaltyFilter { Musteri = q })).Select(x => x.Ceza.No),
             ["vehicle order"] = async q => (await sp.GetRequiredService<IVehicleOrderRepository>().SearchAsync(new VehicleOrderFilter { Ara = q })).Select(x => x.No),
             ["collection reconciliation"] = async q => (await reports.GetCollectionReconciliationRowsAsync(new TahsilatMutabakatFilter { Ara = q })).Select(x => x.SozlesmeNo),

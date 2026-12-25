@@ -196,7 +196,7 @@ public sealed class CustomerInstallmentService(
             {
                 Id = input.IslemAnahtari is { } ia && ia != Guid.Empty ? PlanLineId(ia, i) : Guid.NewGuid(),
                 CariId = input.CariId, VehicleId = input.VehicleId, VehicleSaleId = input.VehicleSaleId,
-                Sira = startSequence + i, Vade = first.AddMonths(i - 1), TaksitTutari = amount,
+                Sira = startSequence + i, Vade = Periods.PeriodLock.AddLocalMonths(first, i - 1), TaksitTutari = amount,
                 Currency = currency, Kur = exchangeRate, Aciklama = Trim(input.Aciklama)
             });
         }

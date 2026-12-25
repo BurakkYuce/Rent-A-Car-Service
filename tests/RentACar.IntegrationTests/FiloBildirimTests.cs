@@ -122,14 +122,15 @@ public sealed class FiloBildirimTests(PostgresFixture fx)
         using var scope = host.ScopeFor(Guid.NewGuid());
         var sp = scope.ServiceProvider;
         var now = DateTimeOffset.UtcNow;
-        var thisMonth = new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, TimeSpan.Zero);
+        var local = now.ToOffset(TimeSpan.FromHours(3)); // months are Istanbul months
+        var thisMonth = new DateTimeOffset(local.Year, local.Month, 1, 0, 0, 0, TimeSpan.FromHours(3)).ToUniversalTime();
 
-        // Manuel fatura (KDV %0 → gelir = net, elle): geçen ayın 15'i 100; bu ayın 1'i 300.
+        // Manuel fatura (KDV %0 → gelir = net, elle): geçen ayın ikinci yarısı 100; bu ayın 1'i 300.
         var account = await sp.GetRequiredService<CustomerService>()
             .CreateAsync(new CustomerInput { Tip = CustomerType.Bireysel, Ad = "Trend", Soyad = "C" });
         var inv = sp.GetRequiredService<InvoiceService>();
         await inv.CreateManualAsync(new ManualInvoiceInput
-        { CariId = account, NetTutar = 100m, KdvOrani = 0m, Tarih = thisMonth.AddMonths(-1).AddDays(14), Aciklama = "gecen ay" });
+        { CariId = account, NetTutar = 100m, KdvOrani = 0m, Tarih = thisMonth.AddDays(-15), Aciklama = "gecen ay" });
         await inv.CreateManualAsync(new ManualInvoiceInput
         { CariId = account, NetTutar = 300m, KdvOrani = 0m, Tarih = thisMonth, Aciklama = "bu ay" });
 

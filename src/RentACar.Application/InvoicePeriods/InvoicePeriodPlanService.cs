@@ -170,9 +170,9 @@ public sealed class InvoicePeriodPlanService(
         var periods = new List<(DateTimeOffset, DateTimeOffset)>();
         for (var i = 0; ; i++)
         {
-            var dStart = start.AddMonths(i);          // origin'den AddMonths → gün-of-ay çıpası korunur
+            var dStart = Periods.PeriodLock.AddLocalMonths(start, i); // origin'den AddMonths → gün-of-ay çıpası korunur
             if (dStart >= bit) break;
-            var dBit = start.AddMonths(i + 1);
+            var dBit = Periods.PeriodLock.AddLocalMonths(start, i + 1);
             periods.Add((dStart, dBit < bit ? dBit : bit));
             if (dBit >= bit) break;
         }
