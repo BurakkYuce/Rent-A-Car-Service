@@ -26,6 +26,7 @@ builder.Services.AddScoped<ICurrentUser>(sp => sp.GetRequiredService<PublicTenan
 // ---- Site teması (Components/Themes): istek başına bir kez çözülür (?tema= önizleme → firmanın ayarı → pazar). ----
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<RentACar.PublicSite.Components.Themes.ThemeAccessor>();
+builder.Services.AddScoped<BookingRequestDrafts>();
 
 // ---- PR-2/PR-3.5: host→tenant çözümleme (Found değilse 404 — asla varsayılan tenant'a düşmez).
 // Singleton ŞART: CachedPublicTenantResolver kendi MemoryCache'ini istekler arası TAŞIMALI — Scoped

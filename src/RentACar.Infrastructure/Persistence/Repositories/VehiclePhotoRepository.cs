@@ -20,6 +20,19 @@ public sealed class VehiclePhotoRepository(IDbContextFactory<AppDbContext> facto
             .ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<Guid>>> ListIdsByVehicleAsync(
+        IReadOnlyCollection<Guid> vehicleIds, CancellationToken ct = default)
+    {
+        if (vehicleIds.Count == 0) return new Dictionary<Guid, IReadOnlyList<Guid>>();
+        await using var db = await _factory.CreateDbContextAsync(ct);
+        var ids = vehicleIds as Guid[] ?? [.. vehicleIds];
+        var rows = await db.VehiclePhotos.Where(p => ids.Contains(p.VehicleId))
+            .OrderBy(p => p.Sira).ThenBy(p => p.Id)
+            .Select(p => new { p.VehicleId, p.Id })
+            .ToListAsync(ct);
+        return rows.GroupBy(r => r.VehicleId).ToDictionary(g => g.Key, g => (IReadOnlyList<Guid>)[.. g.Select(r => r.Id)]);
+    }
+
     public async Task<VehiclePhoto?> FindAsync(Guid vehicleId, Guid photoId, CancellationToken ct = default)
     {
         await using var db = await _factory.CreateDbContextAsync(ct);

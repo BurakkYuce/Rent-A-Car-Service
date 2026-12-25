@@ -122,7 +122,7 @@ public sealed class PublicBookingRequestTimeTests(PostgresFixture fx)
 
         using var r = await PostFormAsync(factory.Client(), [.. fields]);
         Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
-        Assert.Equal("/talep-alindi", r.Headers.Location?.OriginalString);
+        Assert.StartsWith($"/talep-alindi?bas={Iso(start)}&bit={Iso(end)}", r.Headers.Location?.OriginalString);
 
         using var host = new TestHost(fx.AppConnectionString);
         var request = Assert.Single(await ListAsync(host, tenant));

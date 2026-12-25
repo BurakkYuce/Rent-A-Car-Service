@@ -19,12 +19,16 @@ public static class PublicBookingRequestEndpoints
 {
     public static IEndpointRouteBuilder MapPublicBookingRequestEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/rezervasyon-talebi/gonder", async (HttpRequest req, PublicBookingRequestService svc, IAntiforgery antiforgery) =>
+        app.MapPost("/rezervasyon-talebi/gonder", async (HttpRequest req, PublicBookingRequestService svc, IAntiforgery antiforgery, BookingRequestDrafts drafts) =>
         {
             if (!await antiforgery.IsRequestValidAsync(req.HttpContext))
                 return Results.Redirect("/rezervasyon-talebi?hata=" + BookingRequestException.Generic);
             var f = req.Form;
-            string Retry(string code) => QuoteLink.Retry(code, f["ilan"], f["bas"], f["bit"], f["sube"], f["basSaat"], f["bitSaat"]);
+            string Retry(string code)
+            {
+                drafts.Keep(req.HttpContext, new(f["adSoyad"].ToString(), f["telefon"].ToString(), f["email"].ToString(), f["not"].ToString()));
+                return QuoteLink.Retry(code, f["ilan"], f["bas"], f["bit"], f["sube"], f["basSaat"], f["bitSaat"]);
+            }
             if (SiteDate.IsMalformedTime(f["basSaat"].ToString()) || SiteDate.IsMalformedTime(f["bitSaat"].ToString()))
                 return Results.Redirect(Retry(BookingRequestException.InvalidTime));
             var (start, end) = (ParseDate(f["bas"].ToString()), ParseDate(f["bit"].ToString()));
@@ -62,7 +66,7 @@ public static class PublicBookingRequestEndpoints
             try
             {
                 await svc.CreateAsync(input, req.HttpContext.RequestAborted);
-                return Results.Redirect("/talep-alindi");
+                return Results.Redirect(QuoteLink.Received(f["ilan"], f["bas"], f["bit"], f["sube"], f["basSaat"], f["bitSaat"]));
             }
             catch (ValidationException ex)
             {

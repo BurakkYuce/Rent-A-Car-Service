@@ -158,6 +158,35 @@ public static partial class BranchOffices
         return everyDay;
     }
 
+    /// <summary>
+    /// "Alış saatinde (26 Ara Cmt 03:30) ofislerimiz kapalı…" when the entered opening hours say so for the chosen branch, or
+    /// for every branch when none is chosen; null when open or not known for certain.
+    /// </summary>
+    public static string? ClosedNotice(IReadOnlyList<Branch> branches, string? chosen, (DateTimeOffset Start, DateTimeOffset End, bool HasTime)? stay)
+    {
+        if (stay is not { HasTime: true } s) return null;
+        var asked = branches.Where(b => b.Ad == chosen).ToList();
+        if (asked.Count == 0) asked = [.. branches];
+        if (asked.Count == 0) return null;
+        var who = asked.Count == 1 ? NameOf(asked[0]) : "ofislerimiz";
+        var closed = new[] { ("Alış", s.Start), ("İade", s.End) }
+            .Where(t => asked.All(b => IsClosed(b, t.Item2)))
+            .Select(t => $"{t.Item1} saatinde ({t.Item2.ToString("d MMM ddd HH:mm", Tr)}) {who} kapalı.").ToList();
+        return closed.Count == 0 ? null : string.Join(" ", closed) + " Saati değiştirin ya da bize danışın.";
+    }
+
+    private static bool IsClosed(Branch b, DateTimeOffset at)
+    {
+        if (TodayHours(b, at.DayOfWeek) is not { } hours)
+            return Enum.GetValues<DayOfWeek>().Any(d => TodayHours(b, d) is not null); // hours are known, only not for this day
+        if (hours.Split('–') is not [var open, var close]) return false; // "24 saat"
+        var time = at.ToString("HH:mm", CultureInfo.InvariantCulture);
+        var past = string.CompareOrdinal(time, close) > 0;
+        return string.CompareOrdinal(open, close) < 0
+            ? string.CompareOrdinal(time, open) < 0 || past
+            : string.CompareOrdinal(time, open) < 0 && past; // open past midnight
+    }
+
     private static string? Range(Match m)
     {
         static int N(Group g) => int.Parse(g.Value, CultureInfo.InvariantCulture);

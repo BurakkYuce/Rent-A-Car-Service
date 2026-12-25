@@ -32,8 +32,7 @@ body {
   font-size: var(--step-0);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-  /* Çerez şeridi `position: fixed`; açıkken son içerik altında kalmasın. Boşluğu js/rc-cerez.js
-     şeridin GERÇEK yüksekliğinden ölçüp yazar; şerit yoksa değişken tanımsız → 0. */
+  /* Wide screens only: the cookie notice is fixed to the bottom, and js/rc-cerez.js measures its real height here. */
   padding-bottom: var(--cerez-bosluk, 0px);
 }
 /* Mobil alt eylem çubuğunun telafisi .page'de (değişkeni açan sınıf .page'de, body'ye miras gitmez). */
@@ -344,7 +343,7 @@ main:focus { outline: none; }
    Sunucudan `hidden` gelir; `display:flex` hidden'ın `display:none`'ını EZDİĞİ için gizleme burada
    AÇIKÇA geri alınır — yoksa JS kapalı ziyaretçide şerit kapatılamaz biçimde görünürdü.
    KOMPAKT: ekranın altına yapışık ince şerit (genişte tek satır ~56px); yüzen kart ilk ekrandaki
-   eylemleri örtüyordu. Telefonda görünürken alt eylem çubuğunun yerine geçer. */
+   eylemleri örtüyordu. */
 .cerez-serit[hidden] { display: none; }
 .cerez-serit {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
@@ -357,9 +356,10 @@ main:focus { outline: none; }
 .cerez-metin strong { color: var(--ink); }
 .cerez-metin a { white-space: nowrap; margin-left: .35rem; }
 .cerez-serit .btn { min-height: 40px; padding-inline: 1.1rem; flex: none; }
+/* On phones the notice is the last line of the page: it asks for nothing, so it must not cover the contact bar. */
 @media screen and (max-width: 899px) {
-  .page:has(> .cerez-serit:not([hidden])) .altbar { display: none; }
-  .page.altbar-acik:has(> .cerez-serit:not([hidden])) { --altbar: 0px; }
+  .cerez-serit { position: static; box-shadow: none; }
+  body { padding-bottom: 0; }
 }
 @media screen and (max-width: 640px) {
   .cerez-serit { justify-content: space-between; gap: .75rem; }

@@ -107,7 +107,7 @@ public sealed partial class SiteDesignService(
             return;
         }
         if (bytes.Length > MaxImageBytes) throw new ValidationException("Görsel en fazla 8 MB olabilir.", "dosya");
-        if (ImageValidation.Detect(bytes) == ImageKind.Unknown) throw new ValidationException("PNG, JPEG veya WebP yükleyin.", "dosya");
+        if (ImageValidation.Detect(bytes) == ImageKind.Unknown) throw new ValidationException(ImageValidation.UnsupportedType, "dosya");
         var large = ImageProcessing.TryCreateThumbnail(bytes, LargeEdge, 82);
         var small = ImageProcessing.TryCreateThumbnail(bytes, SmallEdge, 80);
         if (large is null || small is null)

@@ -13,14 +13,14 @@ public static class VehiclePhotoEndpoints
 {
     public static IEndpointRouteBuilder MapVehiclePhotoEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/foto/{photoId:guid}", async (Guid photoId, HttpRequest req, HttpResponse res, VehiclePhotoService svc)
-            => await ServeAsync(photoId, "", req, res, svc.GetPublicAsync));
+        // Old addresses (search engines, shared links) get the medium size too: the uploaded file can carry the place where
+        // the photo was taken (EXIF), and only the re-encoded sizes are free of it.
+        foreach (var path in new[] { "/foto/{photoId:guid}", "/foto/{photoId:guid}/medium" })
+            app.MapGet(path, async (Guid photoId, HttpRequest req, HttpResponse res, VehiclePhotoService svc)
+                => await ServeAsync(photoId, "-m", req, res, svc.GetPublicMediumAsync));
 
         app.MapGet("/foto/{photoId:guid}/thumb", async (Guid photoId, HttpRequest req, HttpResponse res, VehiclePhotoService svc)
             => await ServeAsync(photoId, "-t", req, res, svc.GetPublicThumbAsync));
-
-        app.MapGet("/foto/{photoId:guid}/medium", async (Guid photoId, HttpRequest req, HttpResponse res, VehiclePhotoService svc)
-            => await ServeAsync(photoId, "-m", req, res, svc.GetPublicMediumAsync));
 
         return app;
     }

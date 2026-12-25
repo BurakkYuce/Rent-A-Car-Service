@@ -31,6 +31,15 @@ public static class QuoteLink
         return "/rezervasyon-talebi?" + q;
     }
 
+    /// <summary>Page after a sent request; it repeats the car and the days, never what the visitor typed about themselves.</summary>
+    public static string Received(string? slug, string? start, string? end, string? branch, string? startTime, string? endTime)
+    {
+        var q = System.Web.HttpUtility.ParseQueryString(string.Empty);
+        if (!string.IsNullOrWhiteSpace(slug)) q["ilan"] = slug;
+        AddStay(q, start, end, branch, startTime, endTime);
+        return "/talep-alindi" + (q.Count > 0 ? "?" + q : "");
+    }
+
     /// <summary>Address of the listing page. It carries the chosen stay, so the visitor never types the dates twice.</summary>
     public static string Detail(string slug, string? start, string? end, string? branch, string? startTime, string? endTime)
     {

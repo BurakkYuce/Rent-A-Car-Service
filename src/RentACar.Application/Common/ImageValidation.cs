@@ -10,6 +10,10 @@ public enum ImageKind { Png, Jpeg, WebP, Unknown }
 /// </summary>
 public static class ImageValidation
 {
+    /// <summary>Refusal of an unknown type; the usual cause is an iPhone photo, so the text says what to do with it.</summary>
+    public const string UnsupportedType =
+        "PNG, JPEG veya WebP yükleyin. iPhone fotoğrafı (HEIC) açılmaz: fotoğrafı önce JPEG olarak kaydedin.";
+
     public static ImageKind Detect(byte[] b)
     {
         if (b.Length >= 4 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47) return ImageKind.Png;

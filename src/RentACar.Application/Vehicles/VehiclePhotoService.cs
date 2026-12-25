@@ -41,6 +41,11 @@ public sealed class VehiclePhotoService(
         IReadOnlyCollection<Guid> vehicleIds, CancellationToken ct = default)
         => repository.ListVehicleIdsWithPhotoAsync(vehicleIds, ct);
 
+    /// <summary>Photo ids of many vehicles in one query. No guard, for the same reason as <see cref="ListVehicleIdsWithPhotoAsync"/>.</summary>
+    public Task<IReadOnlyDictionary<Guid, IReadOnlyList<Guid>>> ListIdsByVehicleAsync(
+        IReadOnlyCollection<Guid> vehicleIds, CancellationToken ct = default)
+        => repository.ListIdsByVehicleAsync(vehicleIds, ct);
+
     public async Task<VehiclePhotoContent?> GetBytesAsync(Guid vehicleId, Guid photoId, CancellationToken ct = default)
     {
         await RequireVehicleAsync(vehicleId, ct);
@@ -94,7 +99,7 @@ public sealed class VehiclePhotoService(
 
         var kind = ImageValidation.Detect(bytes);
         if (kind == ImageKind.Unknown)
-            throw new ValidationException("PNG, JPEG veya WebP yükleyin.");
+            throw new ValidationException(ImageValidation.UnsupportedType);
         if (bytes.Length > MaxBytes)
             throw new ValidationException("Fotoğraf en fazla 2 MB olabilir.");
         if (await repository.CountAsync(vehicleId, ct) >= MaxPhotos)

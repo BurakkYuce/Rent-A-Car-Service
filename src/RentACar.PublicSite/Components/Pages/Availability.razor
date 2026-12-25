@@ -5,6 +5,7 @@
 @using RentACar.Application.Fleet
 @using RentACar.Application.PublicSite
 @using RentACar.Application.SiteDesign
+@using Microsoft.AspNetCore.WebUtilities
 @inject FleetShowcaseService Showcase
 @inject BranchService BranchSvc
 @inject SiteDesignService Design
@@ -95,6 +96,18 @@
     /// <summary>Fleet slotunun modeli (sonuç ya da tarihsiz filo); null → liste alanı boş.</summary>
     private FleetModel? _list;
 
+    private string? _closed;
+    /// <summary>Free cars at the other branches when the chosen one has none.</summary>
+    private int _elsewhere;
+
+    private string? ChosenBranch => _branches.FirstOrDefault(b => b == Branch);
+    private string AllBranchesHref => QueryHelpers.AddQueryString("/musaitlik", new Dictionary<string, string?>
+        { ["bas"] = Start, ["bit"] = End, ["basSaat"] = StartTime, ["bitSaat"] = EndTime }.Where(q => !string.IsNullOrWhiteSpace(q.Value)));
+
+    /// <summary>Says why "8 Oca – 13 Oca" is charged as six days.</summary>
+    private string ExtraDayText => _results![0].Days > (_end!.Value.Date - _start!.Value.Date).Days
+        ? " İade saati alış saatinden geç olduğu için bir gün eklendi." : "";
+
     private StayQuery Query => new(Start, End, StartTime, EndTime, Branch);
 
     /// <summary>The search found at least one free car (before the filter).</summary>
@@ -107,7 +120,7 @@
         {
             string At(DateTimeOffset? day, TimeOnly? time) => PriceText.ShortDate(day!.Value) + (time is { } t ? $" {t:HH\\:mm}" : "");
             var range = $"{At(_start, _fromTime)} – {At(_end, _toTime)}";
-            return string.IsNullOrWhiteSpace(Branch) ? range : $"{range}, {_branches.FirstOrDefault(b => b == Branch) ?? "Tüm şubeler"}";
+            return string.IsNullOrWhiteSpace(Branch) ? range : $"{range}, {ChosenBranch ?? "Tüm şubeler"}";
         }
     }
 
@@ -145,14 +158,22 @@
                 Dates = _results.Count > 0 ? new StayDates(_start!.Value, _end!.Value, _results[0].Days) : null,
                 Summary = cards.Count > 0
                     ? new FleetSummary($"{cards.Count} araç müsait",
-                        $"{RangeText}, {_results[0].Days} gün. Fiyatlar gün sayısına göre hesaplandı.", Live: true)
+                        $"{RangeText}, {_results[0].Days} gün.{ExtraDayText} Fiyatlar gün sayısına göre hesaplandı.", Live: true)
                     : null,
-                Notice = _requestedTitle is not null && !_requestedAvailable
-                    ? $"{_requestedTitle} bu tarihlerde müsait değil. Aşağıdaki araçlar seçtiğiniz tarihlerde boşta."
-                    : null,
+                Notice = string.Join(" ", new[]
+                {
+                    _requestedTitle is not null && !_requestedAvailable
+                        ? $"{_requestedTitle} bu tarihlerde müsait değil. Aşağıdaki araçlar seçtiğiniz tarihlerde boşta."
+                        : null,
+                    _closed,
+                }.Where(n => n is not null)) is { Length: > 0 } notice ? notice : null,
                 // PR-20: sonuç yoksa bile üç çıkış yolu: tarihi değiştir (form yukarıda), tüm filoyu gör, ya da
                 // doğrudan ulaş. Metin bir vaat içermez — yalnız durumu söyler.
-                Empty = all.Count > 0 ? FilteredOut(filter, live: true) : new FleetEmptyState("Bu tarihlerde müsait araç yok",
+                Empty = all.Count > 0 ? FilteredOut(filter, live: true)
+                    : _elsewhere > 0 ? new FleetEmptyState($"{ChosenBranch} şubesinde bu tarihlerde müsait araç yok",
+                        $"Aynı tarihlerde diğer şubelerimizde {_elsewhere} araç müsait.",
+                        [new(AllBranchesHref, "Bütün şubelerdeki araçları göster"), new("/iletisim", "Bize ulaşın")], Live: true)
+                    : new FleetEmptyState("Bu tarihlerde müsait araç yok",
                     "Tarihleri bir iki gün esnetmek çoğu zaman sonucu değiştirir; yukarıdaki formdan yeniden deneyebilirsiniz.",
                     [new("/musaitlik", "Tüm filoyu gör"), new("/iletisim", "Bize ulaşın")], Live: true),
             };
@@ -209,7 +230,8 @@
         // Kök KANONİK host'tan (istek host'u DEĞİL — SEO H-3); og:url, breadcrumb ve canonical aynı kök.
         _canonicalRoot = await Showcase.GetCanonicalRootAsync();
         _crumbRoot = _canonicalRoot;
-        _branches = (await BranchSvc.ListActiveAsync()).Select(s => s.Ad).ToList();
+        var branches = await BranchSvc.ListActiveAsync();
+        _branches = branches.Select(s => s.Ad).ToList();
 
         // Dolu ama biçimsiz saat ("10.00") sessizce düşseydi fiyat saatsiz aralıktan hesaplanır, ziyaretçi farkı görmezdi:
         // hata gösterilir, form (tarihler) korunur, filo listelenir.
@@ -246,6 +268,9 @@
             // Saatli aralık İstanbul ofsetini taşır (ekranda doğru gün); veritabanı yalnız UTC kabul eder.
             var results = await Showcase.SearchAvailabilityAsync(_start.Value.ToUniversalTime(), _end.Value.ToUniversalTime(),
                 string.IsNullOrWhiteSpace(Branch) ? null : Branch);
+            if (results.Count == 0 && ChosenBranch is not null)
+                _elsewhere = (await Showcase.SearchAvailabilityAsync(_start.Value.ToUniversalTime(), _end.Value.ToUniversalTime(), null)).Count;
+            _closed = BranchOffices.ClosedNotice(branches, Branch, SiteDate.Stay(Start, End, StartTime, EndTime));
             _requestedAvailable = !string.IsNullOrWhiteSpace(Listing) && results.Any(r => r.Slug == Listing);
             if (!string.IsNullOrWhiteSpace(Listing) && !_requestedAvailable)
                 _requestedTitle = (await Showcase.GetListingDetailAsync(Listing))?.Baslik;
