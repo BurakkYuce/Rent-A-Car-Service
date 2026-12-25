@@ -14,7 +14,7 @@ using RentACar.IntegrationTests.Infrastructure;
 
 namespace RentACar.IntegrationTests;
 
-/// <summary>Second adversarial money review. Expected values are set by hand from the scenario, never read from the code.</summary>
+/// <summary>Second and third adversarial money review. Expected values are set by hand from the scenario, never read from the code.</summary>
 [Collection("postgres")]
 public sealed class MoneyReviewRound2Tests(PostgresFixture fx)
 {
@@ -135,6 +135,44 @@ public sealed class MoneyReviewRound2Tests(PostgresFixture fx)
         Assert.Equal("ok", await TryAsync(() => dep.RefundAsync(customer, 100m, LedgerAccountType.Kasa, "EUR")));
     }
 
+    /// <summary>The customer never left a deposit, so nothing may leave the cash box as a deposit refund.</summary>
+    [Theory]
+    [InlineData("USD", 4999, 0.000001)]
+    [InlineData("USD", 1000, 0.0000001)]
+    [InlineData("TRY", 0.0049, null)]
+    public async Task No_deposit_means_no_refund(string currency, double amount, double? rate)
+    {
+        using var host = new TestHost(fx.AppConnectionString);
+        using var scope = host.ScopeFor(Guid.NewGuid());
+        var sp = scope.ServiceProvider;
+        var customer = await TestCustomer.NewAsync(sp);
+        var dep = sp.GetRequiredService<DepositService>();
+
+        var result = await TryAsync(() => dep.RefundAsync(customer, (decimal)amount, LedgerAccountType.Kasa, currency, (decimal?)rate));
+
+        var rows = await DbAsync(sp, db => db.AccountLedgerEntries.AsNoTracking()
+            .Where(e => e.AccountType == LedgerAccountType.Depozito && e.AccountRef == customer).ToListAsync());
+        Assert.True(rows.Count == 0, $"{result}; written: {string.Join(", ", rows.Select(r => $"{r.Amount.Amount} {r.Amount.Currency} @{r.Amount.Rate}"))}");
+    }
+
+    /// <summary>100.55 EUR x 47.1234 = 4,738.25787, closed with the shown 4,738.26 TRY (0.00213 too much). Then 50 EUR x 47.1233
+    /// = 2,356.165 is left: those 50 EUR are the customer's own and must be refundable.</summary>
+    [Fact]
+    public async Task Cent_remainder_of_a_closed_deposit_does_not_block_the_next_one()
+    {
+        using var host = new TestHost(fx.AppConnectionString);
+        using var scope = host.ScopeFor(Guid.NewGuid());
+        var sp = scope.ServiceProvider;
+        var customer = await TestCustomer.NewAsync(sp);
+        var dep = sp.GetRequiredService<DepositService>();
+        await dep.GetAsync(customer, 100.55m, LedgerAccountType.Kasa, "EUR", 47.1234m);
+        await dep.RefundAsync(customer, 4738.26m, LedgerAccountType.Kasa);
+        Assert.Equal(0m, await dep.GetBalanceAsync(customer));
+
+        await dep.GetAsync(customer, 50m, LedgerAccountType.Kasa, "EUR", 47.1233m);
+        Assert.Equal("ok", await TryAsync(() => dep.RefundAsync(customer, 50m, LedgerAccountType.Kasa, "EUR")));
+    }
+
     // ------------------------------------------------------------------ calendar
 
     private static async Task<Guid> RentalAsync(IServiceProvider sp, DateTimeOffset start, DateTimeOffset end)
@@ -169,6 +207,37 @@ public sealed class MoneyReviewRound2Tests(PostgresFixture fx)
         await invoices.CreatePeriodInvoiceAsync(id, 4);
         var issued = await PeriodsAsync(sp, id);
         Assert.True(issued.Sum(p => p.KesilenTutar) == 8000m && issued[^1].KesilenTutar == 1000m, Show(issued));
+    }
+
+    /// <summary>Period 3 (1 - 10 May) is being issued while the rental is extended to 20 May: the renewal waits for the invoice
+    /// and then plans 10 - 20 May. Without the lock it replaced the period under the invoice.</summary>
+    [Fact]
+    public async Task Extension_waits_for_the_period_invoice_being_issued()
+    {
+        using var host = new TestHost(fx.AppConnectionString);
+        var tenant = Guid.NewGuid();
+        using var scope = host.ScopeFor(tenant);
+        var sp = scope.ServiceProvider;
+        var id = await RentalAsync(sp, At(2027, 3, 1, 10), At(2027, 5, 10, 10));
+        var invoices = sp.GetRequiredService<InvoiceService>();
+        await invoices.CreatePeriodInvoiceAsync(id, 1);
+        await invoices.CreatePeriodInvoiceAsync(id, 2);
+
+        Task extension;
+        await using (var db = await sp.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync())
+        {
+            await using var issuing = await db.Database.BeginTransactionAsync();
+            await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({$"fatura:{tenant}:{id}"}, 42))");
+            extension = Task.Run(() => sp.GetRequiredService<RentalService>().ExtendAsync(id, At(2027, 5, 20, 10)));
+            Assert.NotSame(extension, await Task.WhenAny(extension, Task.Delay(TimeSpan.FromSeconds(1))));
+            Assert.Equal(1, await db.FaturaDonemleri.Where(p => p.RentalId == id && p.DonemSira == 3).ExecuteUpdateAsync(u => u
+                .SetProperty(p => p.Durum, InvoicePeriodStatus.Kesildi).SetProperty(p => p.KesilenTutar, 900m)));
+            await issuing.CommitAsync();
+        }
+        await extension;
+
+        var last = (await PeriodsAsync(sp, id))[^1];
+        Assert.Equal((4, At(2027, 5, 10, 10), At(2027, 5, 20, 10), InvoicePeriodStatus.Planlandi), (last.DonemSira, last.DonemBas, last.DonemBit, last.Durum));
     }
 
     /// <summary>The next months keep the day of month of the start: 10 May - 1 June, then 1 - 20 June.</summary>

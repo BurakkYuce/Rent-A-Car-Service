@@ -1,9 +1,11 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using RentACar.Application.Bookings;
 using RentACar.Application.Customers;
 using RentACar.Application.InvoicePeriods;
 using RentACar.Application.Vehicles;
 using RentACar.Domain.Enums;
+using RentACar.Infrastructure.Persistence;
 using RentACar.IntegrationTests.Infrastructure;
 
 namespace RentACar.IntegrationTests;
@@ -104,15 +106,9 @@ public sealed class FaturaDonemPlaniTests(PostgresFixture fx)
         // 1. dönem KESİLDİ işaretlenir (B2 kesimini simüle eden repo yazımı) — uzatmada KORUNMALI.
         var plans = await repo.ListForRentalAsync(id);
         var issuedId = plans[0].Id;
-        await repo.ReplacePlannedAsync(id, [new Domain.Entities.FaturaDonemi
-        {
-            Id = issuedId, RentalId = id, DonemSira = 1,
-            DonemBas = plans[0].DonemBas, DonemBit = plans[0].DonemBit,
-            Durum = InvoicePeriodStatus.Kesildi, KesilenTutar = 3100m
-        }, new Domain.Entities.FaturaDonemi
-        {
-            RentalId = id, DonemSira = 2, DonemBas = plans[1].DonemBas, DonemBit = plans[1].DonemBit
-        }]);
+        await using (var db = await sp.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync())
+            await db.FaturaDonemleri.Where(d => d.Id == issuedId).ExecuteUpdateAsync(u => u
+                .SetProperty(d => d.Durum, InvoicePeriodStatus.Kesildi).SetProperty(d => d.KesilenTutar, 3100m));
 
         // Uzatma: +30 gün → 65 gün → 3 dönem; sıra-1 Kesildi satırı DOKUNULMADAN kalır.
         await sp.GetRequiredService<RentalService>().ExtendAsync(id, start.AddDays(65));

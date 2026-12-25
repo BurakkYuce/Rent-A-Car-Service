@@ -403,14 +403,16 @@ public sealed class CashRepository(IDbContextFactory<AppDbContext> factory) : IC
                             $"Bu depozito {bookedRate:0.######} kurundan tutuluyor; iade, mahsup ve irat aynı kurdan yazılır. Kur alanını boş bırakın.", "kur");
                     SetRate(bookedRate);
                 }
-                if (entries[0].Amount.Rate <= 0m) // no daily rate and nothing held in this currency
-                    throw new ValidationException($"{requested.Currency} için kur bulunamadı; kur alanını doldurun.", "kur");
-                // Compared in cents, like the balance on the screen: the shown amount must be refundable.
-                kept = RoundToCents(kept);
-                var outflow = RoundToCents(entries
+                if (decimal.Round(entries[0].Amount.Rate, 6) <= 0m) // no daily rate and nothing held in this currency, or a typed rate the column stores as 0
+                    throw new ValidationException(rateGiven
+                        ? "Kur en az 0,000001 olmalıdır."
+                        : $"{requested.Currency} için kur bulunamadı; kur alanını doldurun.", "kur");
+                var outflow = entries
                     .Where(e => e.AccountType == LedgerAccountType.Depozito && e.Direction == LedgerDirection.Debit)
-                    .Sum(e => e.Amount.AmountInBase));
-                if (outflow > kept)
+                    .Sum(e => e.Amount.AmountInBase);
+                // One cent of tolerance: the balance shown on the screen is rounded and must be refundable. The first check keeps
+                // an outflow worth less than a cent (thousands of dollars at a typed rate of 0.000001) from passing with nothing held.
+                if (RoundToCents(kept) <= 0m || outflow > kept + 0.01m)
                     throw new ValidationException($"İşlem tutarı ({outflow:0.##} TL) tutulan depozitoyu ({kept:0.##} TL) aşamaz.", "tutar");
             }
 
