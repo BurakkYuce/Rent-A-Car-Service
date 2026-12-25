@@ -1,50 +1,53 @@
 @* Theme "otopark": DetailHero slot. FIXED signature (Components/Themes/README.md): Model (DetailHeroModel).
 
-   The listing stands on the painted floor: name with the same car from above as in the hero's lot, the cover photo in a bay,
-   the other photos in a row of smaller bays. Phone, first screen: name, daily price, two buttons, then the photo. Wide
-   screens: a sticky panel with the rates (from the page; a theme calculates nothing) and the date form on the right, the
-   company's terms under the photos. The cover is the LCP candidate: not lazy, high priority, 4:3 space reserved. *@
+   The listing stands in its bay: name and price painted on the ground, the cover photo between the lines (without a photo the car from
+   above). Phone, first screen: name, price of the chosen days (else of one day),
+   buttons, then the photo. Wide screens: the pay machine on the right carries the rates (from the page; a theme calculates
+   nothing), the buttons and the date form. The cover is the LCP candidate: not lazy, high priority, 4:3 space reserved. *@
 
 <div class="op-detail">
 <div class="wrap">
     <div class="detay">
         <header class="detay-bas">
-            <div class="op-detail-head">
-                <div>
-                    <h1><span class="op-tall">@Model.Listing.Baslik</span></h1>
-                    @if (Model.MetaLine is { Length: > 0 } meta) { <p>@meta</p> }
-                </div>
-                <div class="op-detail-car" aria-hidden="true"><span class="op-stall"><OtoparkCar Name="@Model.Listing.Baslik" Features="Model.Listing.Features" Slug="@Model.Listing.Slug" /></span></div>
+            <div>
+                <h1>@Model.Listing.Baslik</h1>
+                @if (Model.MetaLine is { Length: > 0 } meta) { <p>@meta</p> }
             </div>
-            <div class="detay-hizli op-quick">
-                <p class="op-price"><span class="op-amount">@PriceText.Tl(Model.Listing.GunlukFiyat)</span> <span>/ gün</span> <span class="kdv">@Model.VatText</span></p>
-                <StayTotal Stay="Model.Stay" />
-                <div class="op-action-pair">
-                    <a class="btn btn-brand" href="@Model.QuoteUrl">Rezervasyon talebi</a>
-                    @if (Model.WhatsAppLink is not null)
-                    {
-                        <a class="btn btn-cizgi" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
-                    }
-                </div>
+            <div class="op-detail-price">
+                @if (Model.Stay is { } stay)
+                {
+                    <p class="op-amount">@PriceText.Tl(stay.Total)</p>
+                    <p>@PriceText.ShortDate(stay.Dates.Start) – @PriceText.ShortDate(stay.Dates.End), @stay.Dates.Days gün toplam, @Model.VatText</p>
+                }
+                else
+                {
+                    <p class="op-amount">@PriceText.Tl(Model.Listing.GunlukFiyat)</p>
+                    <p>günlük, @Model.VatText</p>
+                }
+            </div>
+            <div class="op-quick">
+                <a class="btn btn-brand" href="@Model.QuoteUrl">Rezervasyon talebi</a>
+                @if (Model.WhatsAppLink is not null)
+                {
+                    <a class="btn btn-cizgi" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
+                }
             </div>
         </header>
 
-        <figure class="detay-kapak op-frame op-cover">
+        <figure class="detay-kapak op-cover">
             @if (Model.Listing.PhotoIds.Count > 0)
             {
                 var cover = Model.Listing.PhotoIds[0];
-                <img src="@VehiclePhotoUrls.Medium(cover)"
-                     srcset="@VehiclePhotoUrls.SrcSet(cover)"
-                     sizes="(min-width: 960px) 700px, 100vw"
+                <img src="@VehiclePhotoUrls.Medium(cover)" srcset="@VehiclePhotoUrls.SrcSet(cover)" sizes="(min-width: 960px) 680px, 100vw"
                      width="1200" height="900" alt="@Model.Listing.Baslik" fetchpriority="high" decoding="async" />
             }
             else
             {
-                <div class="op-cover-empty"><OtoparkCar Name="@Model.Listing.Baslik" Features="Model.Listing.Features" Slug="@Model.Listing.Slug" /></div>
+                <span class="op-cover-car"><OtoparkCar Name="@Model.Listing.Baslik" Features="Model.Listing.Features" Slug="@Model.Listing.Slug" /></span>
             }
         </figure>
 
-        <aside class="panel op-panel" aria-labelledby="rates-title">
+        <aside class="panel op-machine" aria-labelledby="rates-title">
             <h2 id="rates-title">Fiyatlar</h2>
             <table class="tarife-tablo">
                 <caption class="gorunmez">@Model.Listing.Baslik kiralama fiyatları</caption>
@@ -88,9 +91,7 @@
 
         @if (_terms.Count > 0)
         {
-            <dl class="op-terms" aria-label="Kiralama koşulları">
-                @foreach (var f in _terms) { <div><dt>@f.Label</dt><dd>@f.Text</dd></div> }
-            </dl>
+            <section class="op-detail-rules" aria-label="Kiralama koşulları"><OtoparkRules Facts="_terms" /></section>
         }
     </div>
 </div>

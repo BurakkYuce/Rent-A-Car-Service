@@ -1,49 +1,19 @@
 /* PRIMITIVES: raw values. Colour literals ONLY in this first :root block (structural test). They are the fallback for
    the palette block that App.razor prints after this file, so they equal the default palette (OtoparkPalettes.cs). */
 :root {
-  --p-bg: #f1efed;
-  --p-surface: #ffffff;
-  --p-ink: #1c1613;
-  --p-primary: #c94700;
-  --p-on-primary: #ffffff;
-  --p-accent: #2b2f36;
-  --p-on-accent: #ffffff;
-  --p-night-bg: #15110f;
-  --p-night-surface: #1f1a17;
-  --p-night-ink: #f1ebe8;
-  --p-night-primary: #ff9a6b;
-  --p-on-night-primary: #1c1613;
-  --p-night-accent: #ffd23f;
-  --p-on-night-accent: #1c1613;
   --p-white: #ffffff;
-  --p-floor: #c94700;
-  --p-night-floor: #7a2b00;
-  --p-car-white: #e6eaee;
-  --p-car-silver: #b9c0c8;
-  --p-car-grey: #5b626c;
-  --p-car-black: #2a2e35;
-  --p-car-red: #d3262c;
-  --p-car-orange: #f07f1f;
-  --p-car-yellow: #f5c22b;
-  --p-car-green: #2e8b57;
-  --p-car-blue: #3f8fe0;
-  --p-car-navy: #27396b;
-  --p-car-brown: #8a6446;
-  --p-glass: #1c2a36;
-  --p-lamp: #fff3cf;
-  --p-tail: #ff4b45;
-  --p-night-car-white: #aeb5c0;
-  --p-night-car-silver: #868d99;
-  --p-night-car-grey: #434a54;
-  --p-night-car-black: #1d2027;
-  --p-night-car-red: #9c1b25;
-  --p-night-car-orange: #b85d15;
-  --p-night-car-yellow: #bd9320;
-  --p-night-car-green: #216443;
-  --p-night-car-blue: #2c66a6;
-  --p-night-car-navy: #1d2a52;
-  --p-night-car-brown: #654a35;
-  --p-night-glass: #0e151d;
+  --p-ink: #101014;
+  --p-primary: #5b1fe0;
+  --p-accent: #ffe600;
+  --p-night-bg: #0f0826;
+  --p-night-surface: #1b1140;
+  --p-night-primary: #8a5fe9;
+  --p-car-white: #f2f5f8; --p-car-silver: #c3cbd4; --p-car-grey: #5f6875; --p-car-black: #23262e; --p-car-red: #e5232e;
+  --p-car-orange: #ff7a00; --p-car-yellow: #ffcf00; --p-car-green: #0f9d58; --p-car-blue: #1f8ae0; --p-car-navy: #1d3a8f;
+  --p-glass: #14202b; --p-lamp: #fff07a; --p-tail: #ff2f3a;
+  --p-night-car-white: #c9d0da; --p-night-car-silver: #949dab; --p-night-car-grey: #4c5562; --p-night-car-black: #1b1e25; --p-night-car-red: #c41824;
+  --p-night-car-orange: #ee6a00; --p-night-car-yellow: #f2c200; --p-night-car-green: #0c8248; --p-night-car-blue: #1a72ba; --p-night-car-navy: #1a3380;
+  --p-night-glass: #0d161f;
   --p-wa: #0b7a3e;             /* WhatsApp button: white text on #25d366 is only 1.98:1, on this green 5.4:1 */
   --p-red-700: #b42318;
   --p-red-300: #ffb3a8;
@@ -52,8 +22,9 @@
 }
 
 /* =============================================================================
-   Theme "otopark": a car park seen from above. Two grounds take turns, painted floor and bare concrete. One shape repeats:
-   the BAY, three painted lines with the fourth side open (.op-frame). Paint has crisp corners; only the cars are round.
+   Theme "otopark": the whole site is ONE painted car park seen from above. The floor has the company's own colour and runs
+   from the header to the footer; everything on it is paint (lines, prices, zebra), a car, or an object that belongs in a car
+   park and is white or dark (ticket, pay machine, board, poster). Corners are crisp, only the cars and the lane are round.
    Every class of this theme starts with `op-`; shared classes live in base.css.
    ============================================================================= */
 
@@ -63,33 +34,23 @@
 /* SEMANTIC + COMPONENT (light scheme). The palette block overrides the colour tokens. */
 :root {
   color-scheme: light;
-  --bg: var(--p-bg);
-  --surface: var(--p-surface);
+  --bg: var(--p-white);
+  --surface: var(--p-white);
   --ink: var(--p-ink);
   --brand: var(--p-primary);
   --accent: var(--p-accent);
-  --on-brand: var(--p-on-primary);
-  --accent-ink: var(--p-on-accent);
-  --day-bg: var(--p-bg);
+  --on-brand: var(--p-white);
+  --accent-ink: var(--p-ink);
+  --brand-fill: var(--p-primary);
+  --on-brand-fill: var(--p-white);
+  --day-bg: var(--p-white);
   --day-ink: var(--p-ink);
   --night-bg: var(--p-night-bg);
-  --night-ink: var(--p-night-ink);
-  --scene-floor: var(--p-floor);
-  --scene-floor-ink: var(--p-white);
-  --scene-car-white: var(--p-car-white);
-  --scene-car-silver: var(--p-car-silver);
-  --scene-car-grey: var(--p-car-grey);
-  --scene-car-black: var(--p-car-black);
-  --scene-car-red: var(--p-car-red);
-  --scene-car-orange: var(--p-car-orange);
-  --scene-car-yellow: var(--p-car-yellow);
-  --scene-car-green: var(--p-car-green);
-  --scene-car-blue: var(--p-car-blue);
-  --scene-car-navy: var(--p-car-navy);
-  --scene-car-brown: var(--p-car-brown);
-  --scene-glass: var(--p-glass);
-  --scene-lamp: var(--p-lamp);
-  --scene-tail: var(--p-tail);
+  --night-ink: var(--p-white);
+  --scene-car-white: var(--p-car-white); --scene-car-silver: var(--p-car-silver); --scene-car-grey: var(--p-car-grey);
+  --scene-car-black: var(--p-car-black); --scene-car-red: var(--p-car-red); --scene-car-orange: var(--p-car-orange);
+  --scene-car-yellow: var(--p-car-yellow); --scene-car-green: var(--p-car-green); --scene-car-blue: var(--p-car-blue);
+  --scene-car-navy: var(--p-car-navy); --scene-glass: var(--p-glass); --scene-lamp: var(--p-lamp); --scene-tail: var(--p-tail);
   /* Same formulas in both schemes: they follow --bg and --ink. */
   --bg-alt: color-mix(in srgb, var(--ink) 5%, var(--bg));
   --surface-raised: var(--surface);
@@ -99,8 +60,6 @@
   --line-strong: color-mix(in srgb, var(--ink) 45%, var(--bg));
   --brand-text: var(--brand);
   --brand-soft: color-mix(in srgb, var(--brand) 14%, var(--bg));
-  --brand-fill: var(--brand);
-  --on-brand-fill: var(--on-brand);
   --brand-ink: var(--on-brand);
   --focus: var(--ink);
   --danger: var(--p-red-700);
@@ -108,26 +67,28 @@
   --wa-bg: var(--p-wa);
   --wa-ink: var(--p-white);
 
+  --font-paint: "Big Shoulders Stencil", "Big Shoulders", "Big Shoulders Fallback", "Arial Narrow", sans-serif;
   --font-display: "Big Shoulders", "Big Shoulders Fallback", "Arial Narrow", sans-serif;
   --font-body: "Hanken Grotesk", "Hanken Grotesk Fallback", system-ui, sans-serif;
   /* Body 17px: iOS does not zoom into form fields. */
   --step--1: .9375rem;
   --step-0: 1.0625rem;
-  --step-1: 1.5rem;
-  --step-2: clamp(1.875rem, 1.65rem + .9vw, 2.375rem);
-  --step-3: clamp(2.5rem, 2.1rem + 1.7vw, 3.5rem);
-  --step-4: clamp(3.25rem, 2.5rem + 3.1vw, 5.25rem);
-  --step-5: clamp(4rem, 2.8rem + 5vw, 7.25rem);
+  --step-1: 1.625rem;
+  --step-2: clamp(2rem, 1.8rem + 1vw, 2.75rem);
+  --step-3: clamp(2.75rem, 2.1rem + 2.8vw, 5rem);
+  --step-4: clamp(3rem, 2rem + 4.4vw, 6.5rem);
+  --step-5: clamp(3.5rem, 2.4rem + 5vw, 7.5rem);
   --space-1: .5rem; --space-2: 1rem; --space-3: 1.5rem; --space-4: 2.5rem;
   --space-5: 4.5rem; --space-6: 6rem; --space-7: 7rem; --space-8: 8rem;
   --radius-s: 0px; --radius-m: 0px; --radius-l: 0px;
   --shadow-1: 0 0 0 transparent;
-  --shadow-2: 6px 8px 0 color-mix(in srgb, var(--ink) 22%, transparent);
+  --shadow-2: 0 0 0 transparent;
   --measure: 62ch;
 
-  --btn-bg: var(--brand-fill);
-  --btn-ink: var(--on-brand-fill);
-  --btn-edge: var(--brand);
+  --btn-bg: var(--accent);
+  --btn-ink: var(--accent-ink);
+  --btn-edge: var(--accent-ink);
+  --btn-cover: transparent;
   --btn-radius: 0px;
   --card-bg: transparent;
   --card-radius: 0px;
@@ -137,25 +98,41 @@
   --price-ink: var(--ink);
   --price-mark: transparent;
 
-  /* Width of a painted line and its colour on concrete (coloured) and on the floor (white, see "Painted floor"). */
-  --w: 5px;
-  --paint: var(--brand);
-  --shade: color-mix(in oklab, var(--scene-floor) 68%, var(--night-bg));
-  --stop: color-mix(in oklab, var(--scene-floor) 62%, var(--scene-floor-ink));
-  --logo-plate: transparent;
+  /* The floor: the exact colour the company chose, and the text colour that is measured on it. --tar is the driving lane,
+     --shade the hard shadow. Without relative colours the lane is simply marked by its lines. */
+  --w: 6px;
+  --floor: var(--brand-fill);
+  --floor-ink: var(--on-brand-fill);
+  --paint: var(--floor-ink);
+  --tar: var(--floor);
+  --shade: color-mix(in srgb, var(--floor-ink) 35%, transparent);
+  --hazard: repeating-linear-gradient(-45deg, var(--accent) 0 12px, var(--accent-ink) 12px 24px);
+  --speck: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.6 -.86'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.28'/%3E%3C/svg%3E");
 
-  /* The concrete scheme under other names: a white field on the floor gets its tokens back from here. */
+  /* The unpainted scheme under other names: a white or dark object on the floor gets its tokens back from here. */
   --base-bg: var(--bg);
+  --base-bg-alt: var(--bg-alt);
   --base-surface: var(--surface);
   --base-ink: var(--ink);
   --base-muted: var(--ink-muted);
   --base-subtle: var(--ink-subtle);
   --base-line: var(--line);
   --base-line-strong: var(--line-strong);
-  --base-brand: var(--brand);
-  --base-on-brand: var(--on-brand);
   --base-brand-text: var(--brand-text);
   --base-brand-soft: var(--brand-soft);
+  --base-danger: var(--danger);
+}
+/* One relative colour cannot ask "is this colour light?", but its channels can be calculated with: --light is 1 for a light
+   company colour (yellow, orange) and 0 for a dark one, and picks one of two results. Yellow gets a lighter lane instead of an
+   olive one, and a dark button instead of a yellow one. */
+@supports (color: oklch(from red calc(l - .1) c h)) {
+  :root {
+    --light: clamp(0, (l - .66) * 1000, 1);
+    --tar: oklch(from var(--brand-fill) calc(l - .065 + var(--light) * .125) c h);
+    --shade: oklch(from var(--brand-fill) calc((l - .17) * (1 - var(--light)) + .24 * var(--light)) calc(c * (1 - var(--light))) h);
+    --btn-cover: oklch(from var(--brand-fill) .2 0 0 / var(--light));
+    --btn-ink: oklch(from var(--brand-fill) calc(.2 + (l - .2) * var(--light)) calc(c * var(--light)) h);
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -163,546 +140,655 @@
     color-scheme: dark;
     --bg: var(--p-night-bg);
     --surface: var(--p-night-surface);
-    --ink: var(--p-night-ink);
+    --ink: var(--p-white);
     --brand: var(--p-night-primary);
-    --accent: var(--p-night-accent);
-    --on-brand: var(--p-on-night-primary);
-    --accent-ink: var(--p-on-night-accent);
-    --scene-floor: var(--p-night-floor);
-    --scene-floor-ink: var(--p-white);
-    --scene-car-white: var(--p-night-car-white);
-    --scene-car-silver: var(--p-night-car-silver);
-    --scene-car-grey: var(--p-night-car-grey);
-    --scene-car-black: var(--p-night-car-black);
-    --scene-car-red: var(--p-night-car-red);
-    --scene-car-orange: var(--p-night-car-orange);
-    --scene-car-yellow: var(--p-night-car-yellow);
-    --scene-car-green: var(--p-night-car-green);
-    --scene-car-blue: var(--p-night-car-blue);
-    --scene-car-navy: var(--p-night-car-navy);
-    --scene-car-brown: var(--p-night-car-brown);
-    --scene-glass: var(--p-night-glass);
-    --scene-lamp: var(--p-lamp);
-    --scene-tail: var(--p-tail);
+    --accent: var(--p-accent);
+    --on-brand: var(--p-ink);
+    --accent-ink: var(--p-ink);
+    --scene-car-white: var(--p-night-car-white); --scene-car-silver: var(--p-night-car-silver); --scene-car-grey: var(--p-night-car-grey);
+    --scene-car-black: var(--p-night-car-black); --scene-car-red: var(--p-night-car-red); --scene-car-orange: var(--p-night-car-orange);
+    --scene-car-yellow: var(--p-night-car-yellow); --scene-car-green: var(--p-night-car-green); --scene-car-blue: var(--p-night-car-blue);
+    --scene-car-navy: var(--p-night-car-navy); --scene-glass: var(--p-night-glass); --scene-lamp: var(--p-lamp); --scene-tail: var(--p-tail);
     --danger: var(--p-red-300);
     --ok: var(--p-green-300);
+    --floor: var(--night-bg);
+    --floor-ink: var(--night-ink);
+    --paint: var(--night-ink);
+    --tar: var(--floor);
+    --btn-cover: transparent;
+    --btn-ink: var(--accent-ink);
+  }
+}
+/* Lights off. A dark company colour stays the floor, deeper. A yellow or orange one would turn brown: the ground becomes bare
+   black asphalt and the company's colour moves into the paint. */
+@media (prefers-color-scheme: dark) {
+  @supports (color: oklch(from red calc(l - .1) c h)) {
+    :root {
+      --bare: min(1, clamp(0, (l - .66) * 1000, 1) + clamp(0, (39 - max(h - 73, 73 - h)) * 1000, 1));
+      --floor: oklch(from var(--brand-fill) calc(min(l, .35) * (1 - var(--bare)) + .2 * var(--bare)) calc(min(c, .2) * (1 - var(--bare))) h);
+      --tar: oklch(from var(--brand-fill) calc(min(l, .35) * (1 - var(--bare)) + .2 * var(--bare) + .055) calc(min(c, .22) * (1 - var(--bare))) h);
+      --shade: oklch(from var(--brand-fill) calc(.17 - .06 * var(--bare)) calc(min(c, .12) * (1 - var(--bare))) h);
+      --paint: oklch(from var(--brand-fill) calc(max(l, .8) * var(--bare) + 1 - var(--bare)) calc(c * var(--bare)) h);
+      --base-bg: oklch(from var(--brand-fill) calc(.19 + .1 * var(--bare)) calc(min(c, .07) * (1 - var(--bare))) h);
+      --base-surface: var(--base-bg);
+      --base-brand-text: var(--night-ink);
+    }
   }
 }
 
-/* ---- Painted floor: bar, hero, page heads, listing head and every third section of the home page (the hero is the first). ----
-   Text on it is always floor-ink, the pair that is measured for every palette. */
-.op-bar, .op-lot, .op-detail, .yol, .sayfa-ust, .page:not([data-page="home"]) .cta-bant,
-.page[data-page="home"] main > section:nth-of-type(3n + 1) {
-  --bg: var(--scene-floor);
-  --bg-alt: color-mix(in oklab, var(--scene-floor) 86%, var(--night-bg));
-  --surface: var(--bg-alt);
-  --ink: var(--scene-floor-ink);
-  --ink-muted: var(--scene-floor-ink);
-  --ink-subtle: var(--scene-floor-ink);
-  --line: color-mix(in oklab, var(--scene-floor-ink) 40%, var(--scene-floor));
-  --line-strong: var(--scene-floor-ink);
-  --brand-text: var(--scene-floor-ink);
-  --brand-soft: var(--bg-alt);
-  --focus: var(--scene-floor-ink);
-  --danger: var(--scene-floor-ink);
-  --ok: var(--scene-floor-ink);
-  --btn-bg: var(--accent);
-  --btn-ink: var(--accent-ink);
-  --btn-edge: transparent;
-  --price-ink: var(--scene-floor-ink);
-  --paint: var(--scene-floor-ink);
-  background: var(--bg);
-  color: var(--ink);
+/* ---- The floor. Text on it is always --floor-ink: by day the pair --on-brand-fill / --brand-fill, measured for every colour
+   a company can choose; at night white on a floor of at most 35 % lightness. ---- */
+body { background: var(--floor); }
+.page {
+  --bg: var(--floor); --bg-alt: var(--tar); --surface: var(--floor); --surface-raised: var(--tar);
+  --ink: var(--floor-ink); --ink-muted: var(--floor-ink); --ink-subtle: var(--floor-ink);
+  --line: color-mix(in srgb, var(--paint) 45%, var(--floor)); --line-strong: var(--paint);
+  --brand-text: var(--floor-ink); --brand-soft: var(--tar); --focus: var(--floor-ink);
+  --danger: var(--floor-ink); --ok: var(--floor-ink); --price-ink: var(--paint);
+  background: var(--speck) var(--floor); color: var(--ink);
 }
-/* A plain field painted onto the floor: the concrete scheme again. */
-.sayfa-ust .arama, .op-search .arama, .op-panel, .op-menu ul, .sayfa-ust:has(> .metin) {
-  --bg: var(--base-bg);
-  --surface: var(--base-surface);
-  --ink: var(--base-ink);
-  --ink-muted: var(--base-muted);
-  --ink-subtle: var(--base-subtle);
-  --line: var(--base-line);
-  --line-strong: var(--base-line-strong);
-  --brand-text: var(--base-brand-text);
-  --brand-soft: var(--base-brand-soft);
-  --focus: var(--base-ink);
-  --price-ink: var(--base-ink);
-  --paint: var(--base-brand);
+/* An object standing on the floor: paper or a machine, with the tokens of the unpainted scheme. */
+.arama .alan, .op-machine, .op-menu ul, .ozet-kart, .yazi, .metin, .not-kutu, .cerez-serit, .talep-form .alan :is(input, select, textarea), .fleet-filter form {
+  --bg: var(--base-bg); --bg-alt: var(--base-bg-alt); --surface: var(--base-surface); --surface-raised: var(--base-surface);
+  --ink: var(--base-ink); --ink-muted: var(--base-muted); --ink-subtle: var(--base-subtle);
+  --line: var(--base-line); --line-strong: var(--base-line-strong);
+  --brand-text: var(--base-brand-text); --brand-soft: var(--base-brand-soft); --focus: var(--base-ink);
+  --danger: var(--base-danger); --price-ink: var(--base-ink); --field-bg: var(--base-surface); --field-border: var(--base-line-strong);
   color: var(--ink);
 }
 
-/* Between two painted sections lie two of concrete, in two tones; the second starts at a wall with a row of empty bays.
-   Counted by position, so it holds for every order of sections. */
-.page[data-page="home"] main > section:nth-of-type(3n) { position: relative; padding-top: calc(var(--space-5) + 40px); background: var(--bg-alt); }
-.page[data-page="home"] main > section:nth-of-type(3n)::before { top: 0; height: 40px; border-top: var(--w) solid var(--paint); }
-
-/* ---- Shared elements ---- */
-main { overflow-x: clip; }
-h1, h2, h3 { font-weight: 800; line-height: 1; letter-spacing: 0; overflow-wrap: anywhere; }
-h1 { font-weight: 900; font-size: var(--step-4); }
-h3 { line-height: 1.05; }
+/* ---- Shared elements. Headings are stencilled onto the floor; prices and names use the closed face, which reads faster. ---- */
+main { overflow-x: clip; padding-bottom: 0; }
+h1, h2, h3 { font-weight: 900; line-height: .95; overflow-wrap: anywhere; }
+h1, h2 { font-family: var(--font-paint); }
+h1 { font-size: var(--step-4); margin-bottom: .16em; }
+h3 { line-height: 1; }
 .bolum { padding-block: var(--space-5); }
-.bolum-baslik { font-size: var(--step-3); }
-.giris { font-size: 1.1875rem; line-height: 1.5; }
-.bolum-baslik + .giris { margin-top: calc(-1 * var(--space-1)); }
-.giris:last-of-type { margin-bottom: var(--space-4); }
-/* Floor lettering is drawn long for the driver's low angle: larger type, squeezed sideways. The wider box gives the
-   squeezed line its full measure back. */
-.op-tall { display: block; width: 125%; transform: scaleX(.8); transform-origin: 0 0; }
-.btn { font: 800 1.25rem/1 var(--font-display); min-height: 50px; padding: .5rem 1.25rem; border-width: 3px; }
-.btn-brand:hover { background: var(--btn-bg); color: var(--btn-ink); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .2em; }
-.btn-cizgi { background: transparent; border-color: currentColor; }
-.btn-cizgi:hover { border-color: currentColor; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .2em; }
-.btn-wa { background: var(--wa-bg); color: var(--wa-ink); }
-.btn-wa:hover { color: var(--wa-ink); text-decoration: underline; }
-.altbar { border-top: 0; }
-.altbar a[href^="https://wa.me/"] { background: var(--wa-bg); color: var(--wa-ink); border-color: transparent; }
+.bolum-baslik { font-size: var(--step-3); margin-bottom: var(--space-2); }
+.giris { font-size: 1.1875rem; line-height: 1.5; color: inherit; }
+.bolum-baslik ~ :not(.giris) { margin-top: var(--space-4); }
+.btn { font: 900 1.375rem/1 var(--font-display); min-height: 52px; padding: .5rem 1.25rem; border-width: 3px; }
+/* The booking button: one look on every page. */
+.btn-brand, .btn-brand:hover { background: linear-gradient(var(--btn-cover), var(--btn-cover)) var(--btn-bg); color: var(--btn-ink); border-color: var(--btn-edge); }
+.btn-cizgi, .btn-cizgi:hover { background: transparent; border-color: currentColor; color: inherit; }
+.btn:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .2em; }
+.altbar { background: var(--floor); border-top: 4px solid var(--paint); }
+.altbar .btn { min-height: 48px; }
+.altbar a[href^="https://wa.me/"] { background: var(--wa-bg); color: var(--wa-ink); border-color: var(--wa-bg); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 0; }
 .op-more { margin: var(--space-4) 0 0; }
+.op-amount { font: 900 4.5rem/.86 var(--font-display); font-variant-numeric: tabular-nums; color: var(--price-ink); white-space: nowrap; }
+.not-kutu { border-left: 12px solid var(--accent); background: var(--surface); border-radius: 0; }
+.not-kutu.hata { border-left-color: var(--danger); background: var(--surface); font-weight: 600; }
+input, select, textarea, [id] { scroll-margin-top: 110px; }
 
-/* THE BAY: three lines, one side open. */
-.op-frame { border: var(--w) solid var(--paint); border-bottom: 0; padding: 14px 14px 22px; }
-
-/* ---- The car from above (OtoparkCarShapes). One centimetre of a real car is --u wide. ---- */
-.op-shapes { position: absolute; }
-.op-car { display: block; width: calc(232 * var(--u, .5px)); height: calc(var(--l) * var(--u, .5px)); overflow: visible; }
-.op-car-sedan { --l: 476; }
-.op-car-hatch { --l: 421; }
-.op-car-suv { --l: 466; }
-.op-car-van { --l: 516; }
-.op-paint-white { --car: var(--scene-car-white); }
-.op-paint-silver { --car: var(--scene-car-silver); }
-.op-paint-grey { --car: var(--scene-car-grey); }
-.op-paint-black { --car: var(--scene-car-black); }
-.op-paint-red { --car: var(--scene-car-red); }
-.op-paint-orange { --car: var(--scene-car-orange); }
-.op-paint-yellow { --car: var(--scene-car-yellow); }
-.op-paint-green { --car: var(--scene-car-green); }
-.op-paint-blue { --car: var(--scene-car-blue); }
-.op-paint-navy { --car: var(--scene-car-navy); }
-.op-paint-brown { --car: var(--scene-car-brown); }
-.op-c-lo, .op-c-pillar { fill: color-mix(in oklab, var(--car) 72%, var(--night-bg)); }
-.op-c-body { fill: var(--car); }
-.op-c-hi, .op-c-roof { fill: color-mix(in oklab, var(--car) 91%, var(--scene-floor-ink)); }
-.op-c-mirror { fill: color-mix(in oklab, var(--car) 88%, var(--night-bg)); }
+/* ---- The car from above (OtoparkCarShapes). One centimetre of a real car is --u wide. The white outline keeps every paint
+   apart from every floor. ---- */
+.op-car { display: block; width: calc(240 * var(--u, .5px)); height: calc(var(--l) * var(--u, .5px)); overflow: visible; }
+.op-c-line { fill: none; stroke: var(--day-bg); stroke-width: 15; stroke-linejoin: round; }
+.op-c-body { fill: var(--car); stroke: color-mix(in oklab, var(--car) 68%, var(--day-ink)); stroke-width: 4; }
+.op-c-lite { fill: color-mix(in oklab, var(--car) 84%, var(--day-bg)); }
+.op-c-roof { fill: color-mix(in oklab, var(--car) 93%, var(--day-bg)); }
 .op-c-glass { fill: var(--scene-glass); }
-.op-c-sun { fill: color-mix(in oklab, var(--scene-glass) 88%, var(--scene-floor-ink)); }
-.op-c-shine { fill: var(--scene-floor-ink); opacity: .13; }
-.op-c-crease, .op-c-line, .op-c-rail, .op-c-wiper { fill: none; stroke: color-mix(in oklab, var(--car) 66%, var(--night-bg)); stroke-width: 2; }
-.op-c-line { stroke-width: 2.5; }
-.op-c-rail { stroke-width: 4; stroke-linecap: round; }
-.op-c-wiper { stroke: color-mix(in oklab, var(--scene-glass) 65%, var(--scene-floor-ink)); stroke-width: 2.5; }
-.op-c-handle, .op-c-fin { fill: color-mix(in oklab, var(--car) 55%, var(--night-bg)); }
+.op-c-sun { fill: var(--sun, transparent); }
+.op-c-dark { fill: var(--day-ink); }
+.op-c-post, .op-c-crease, .op-c-rail, .op-c-wheel { fill: none; stroke: var(--car); stroke-width: 7; }
+.op-c-crease { stroke: color-mix(in oklab, var(--car) 72%, var(--day-ink)); stroke-width: 3; }
+.op-c-rail { stroke: var(--day-ink); stroke-linecap: round; }
+.op-c-wheel { stroke: var(--scene-car-silver); stroke-width: 4; }
 .op-c-lamp { fill: var(--scene-lamp); }
 .op-c-tail { fill: var(--scene-tail); }
-/* A dark gasket, or the lamps melt into red, orange and white bodies. */
-.op-c-lamp, .op-c-tail { stroke: color-mix(in oklab, var(--car) 25%, var(--night-bg)); stroke-width: 3.5; stroke-linejoin: round; paint-order: stroke; }
+.op-c-seat { fill: var(--scene-car-white); }
+.op-c-seat2 { fill: var(--scene-car-silver); }
+.op-c-soft { fill: color-mix(in oklab, var(--day-ink) 82%, var(--day-bg)); }
 
-/* ---- Header ---- */
-.op-bar { position: sticky; top: 0; z-index: 30; }
-.op-bar-inner { display: flex; align-items: center; gap: var(--space-2); min-height: 64px; padding-block: .4rem; }
+@property --turned { syntax: "<number>"; inherits: true; initial-value: 0; }
+/* The roof that turns over (OtoparkRoof): drawing and photo back to back, the photo in front. */
+.op-roof { position: relative; display: grid; justify-items: end; align-items: center; perspective: 900px; }
+.op-roof > * { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.op-roof img { display: block; width: auto; height: var(--ph); aspect-ratio: 4 / 3; object-fit: cover; border: 4px solid var(--day-bg); background: var(--tar); box-shadow: 6px 7px 0 var(--shade); }
+.op-roof-car { position: relative; display: block; width: calc(486 * var(--u)); height: calc(236 * var(--u)); visibility: hidden; filter: drop-shadow(5px 7px 0 var(--shade)); }
+.op-roof-car .op-car { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-90deg); }
+.op-roof-bare .op-roof-car { visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .op-roof-auto :is(img, .op-roof-car) { animation: op-roof-photo .6s .35s cubic-bezier(.6, 0, .4, 1) backwards; }
+  .op-roof-auto .op-roof-car { visibility: visible; animation-name: op-roof-car; animation-fill-mode: both; }
+  .op-bay .op-roof { animation: op-park .9s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .op-bay:nth-child(2) .op-roof { animation-delay: .12s; }
+  .op-bay:nth-child(3) .op-roof { animation-delay: .24s; }
+  @keyframes op-park { from { transform: translateX(-80px) rotate(-6deg); } }
+  /* The easing is symmetric, so half the time is the moment both sides stand on edge: there they also swap by opacity,
+     because WebKit does not always hide the back of a side that is turning. */
+  @keyframes op-roof-photo { from { transform: rotateX(180deg); opacity: 0; } 49.9% { opacity: 0; } 50% { opacity: 1; } to { transform: rotateX(0deg); } }
+  @keyframes op-roof-car { from { transform: rotateX(0deg); } 49.9% { opacity: 1; } 50% { opacity: 0; } to { transform: rotateX(-180deg); opacity: 0; } }
+  /* --turned: 1 shows the drawing, 0 the photo. Scrolling only switches it, the turn itself is a transition: a roof never
+     rests half way. */
+  :is(.op-roof-hover, .op-roof-scroll) > * { transition: transform .65s cubic-bezier(.6, 0, .4, 1), opacity 0s .325s; }
+  :is(.op-roof-hover, .op-roof-scroll) img { transform: rotateX(calc(var(--turned) * 180deg)); opacity: calc(1 - var(--turned)); }
+  :is(.op-roof-hover, .op-roof-scroll) .op-roof-car { visibility: visible; transform: rotateX(calc((var(--turned) - 1) * 180deg)); opacity: var(--turned); }
+  @media (hover: hover) {
+    .op-roof-hover { --turned: 1; }
+    :is(a:hover, a:focus-visible) > .op-roof-hover { --turned: 0; }
+  }
+  @supports (animation-timeline: view()) {
+    .op-card .op-roof-scroll { animation: op-turn steps(1) both; animation-timeline: view(); animation-range: cover 26% cover 27%; }
+    @media (hover: none) { .op-bay .op-roof-hover { animation: op-turn steps(1) both; animation-timeline: view(); animation-range: cover 26% cover 27%; } }
+  }
+  @keyframes op-turn { from { --turned: 1; } to { --turned: 0; } }
+}
+
+/* ---- Header: the height bar ---- */
+.op-bar { position: sticky; top: 0; z-index: 30; background: var(--floor); border-bottom: 10px solid var(--accent); border-image: var(--hazard) 10; }
+.op-bar-inner { display: flex; align-items: center; gap: var(--space-2); min-height: 60px; padding-block: .35rem; }
 .op-brand { display: inline-flex; align-items: center; min-height: 44px; min-width: 0; margin-right: auto; color: var(--ink); text-decoration: none; }
 /* Most logos are dark lettering on transparent: they always stand on a light plate. */
 .op-brand img { display: block; height: 44px; width: auto; max-width: 190px; object-fit: contain; object-position: left center; padding: 5px 9px; background: var(--day-bg); }
-.op-brand .marka-ad { font: 900 clamp(1.375rem, 1.2rem + .8vw, 1.625rem)/1 var(--font-display); overflow-wrap: anywhere; }
+.op-brand .marka-ad { font: 900 clamp(1.5rem, 1.3rem + .8vw, 1.875rem)/1 var(--font-display); overflow-wrap: anywhere; }
 .op-nav, .op-bar-tel, .op-bar-wa { display: none; }
 .op-nav a, .op-bar-tel { align-items: center; min-height: 44px; color: var(--ink); text-decoration: none; }
 .op-nav a { display: inline-flex; font-weight: 600; white-space: nowrap; }
 .op-nav a:hover, .op-bar-tel:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .35em; }
-.op-bar-tel { font: 800 1.375rem/1 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.op-bar-tel { font: 900 1.5rem/1 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .op-bar-wa { min-height: 44px; }
 .op-menu { position: relative; }
-.op-menu > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; list-style: none; cursor: pointer; border: 3px solid var(--ink); font: 800 1.25rem/1 var(--font-display); }
+.op-menu > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; list-style: none; cursor: pointer; border: 3px solid var(--ink); font: 900 1.375rem/1 var(--font-display); }
 .op-menu > summary::-webkit-details-marker { display: none; }
-.op-menu ul { position: absolute; right: 0; top: calc(100% + .5rem); z-index: 40; min-width: 240px; margin: 0; padding: .5rem 0; list-style: none; background: var(--surface); border: 3px solid var(--base-ink); }
-.op-menu li a { display: flex; align-items: center; min-height: 48px; padding: 0 1.1rem; color: var(--ink); text-decoration: none; font: 700 1.375rem/1 var(--font-display); }
+.op-menu ul { position: absolute; right: 0; top: calc(100% + .5rem); z-index: 40; min-width: 250px; margin: 0; padding: .5rem 0; list-style: none; background: var(--surface); border: 3px solid var(--ink); }
+.op-menu li a { display: flex; align-items: center; min-height: 50px; padding: 0 1.1rem; color: var(--ink); text-decoration: none; font: 900 1.5rem/1 var(--font-display); }
 .op-menu li a:hover { background: var(--bg-alt); text-decoration: underline; }
 @media (min-width: 900px) {
-  .op-bar-inner { gap: var(--space-3); min-height: 72px; }
+  .op-bar-inner { gap: var(--space-3); min-height: 70px; }
   .op-nav { display: flex; gap: 1.75rem; }
   .op-bar-tel, .op-bar-wa { display: inline-flex; }
   .op-menu { display: none; }
 }
 
-/* ---- The lot (welcome area) ----
-   --bay: width of a bay, --len: length of a bay, --u: pixels per centimetre of car. Phones first: two columns of bays with
-   the aisle between them, the cars look into the aisle. */
-.op-lot { container-type: inline-size; }
-.op-lot-grid {
-  --aisle: 44px;
-  --u: min(100cqi / 1240, .62px);
-  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--aisle) minmax(0, 1fr);
-}
-/* No facts below the lot: some floor under the last line. */
-.op-lot-grid:not(:has(.op-notes)) { padding-bottom: var(--space-3); }
-.op-lines { display: none; }
-/* Phones: one line of arrows down the aisle, about one for every row of bays. The gap is part of the drawing;
-   `space` prints whole arrows only. */
-.op-aisle-arrows { grid-column: 2; grid-row: 3 / span var(--rows); background: var(--paint); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 680'%3E%3Cpath d='M30 60V256H0L40 390L80 256H50V60Z'/%3E%3C/svg%3E") 50% 0 / 20px 170px no-repeat space; }
-.op-aisle, .op-search, .op-notes { grid-column: 1 / -1; padding-inline: var(--gutter); }
-.op-aisle { padding-top: var(--space-2); }
-.op-aisle h1 { margin: 0; line-height: .94; }
-.op-title-l { font-size: clamp(3.5rem, 17.6cqi, 7rem); }
-.op-title-m { font-size: clamp(3rem, 15cqi, 5.5rem); }
-.op-title-s { font-size: clamp(2.5rem, 12.5cqi, 4.5rem); }
-.op-title-xs { font-size: clamp(2rem, 9.5cqi, 3.5rem); }
-.op-sub { margin: .75rem 0 0; font-size: 1.0625rem; line-height: 1.4; max-width: 56ch; overflow-wrap: anywhere; }
-.op-arrow { display: none; fill: var(--paint); }
-.op-search { padding-block: var(--space-2) var(--space-3); }
+/* ---- Search form: a row of white fields on the floor; the floor shows between them like bay lines. ---- */
+.arama { gap: var(--w); padding: 0; background: none; border: 0; }
+.arama-tarihler { gap: var(--w); }
+.arama .alan { gap: 0; padding: .55rem .8rem .3rem; background: var(--surface); line-height: 1.3; }
+.arama .alan input, .arama .alan select { min-height: 34px; padding: 0; border: 0; background-color: transparent; font-weight: 700; }
+.arama .alan:focus-within { outline: 4px solid var(--accent); box-shadow: 0 0 0 7px var(--accent-ink); z-index: 1; }
+.arama .alan :focus-visible { outline: 0; }
+.arama .btn { min-height: 58px; font-size: 1.75rem; }
 
-/* The search form is a row of white blocks on the floor; the floor shows between them like bay lines. */
-.op-search .arama, .sayfa-ust .arama { gap: var(--w); padding: 0; background: none; border: 0; box-shadow: none; }
-.op-search .arama-tarihler, .sayfa-ust .arama-tarihler { gap: var(--w); }
-.op-search .alan, .sayfa-ust .arama .alan { gap: 0; padding: .55rem .8rem .3rem; background: var(--surface); line-height: 1.3; }
-.op-search .alan input, .op-search .alan select, .sayfa-ust .arama .alan input, .sayfa-ust .arama .alan select {
-  min-height: 34px; padding: 0; border: 0; background-color: transparent; font-weight: 600;
-}
-.op-search .alan:focus-within, .sayfa-ust .arama .alan:focus-within { outline: 3px solid var(--scene-floor-ink); outline-offset: 3px; z-index: 1; }
-.op-search .alan :focus-visible, .sayfa-ust .arama .alan :focus-visible { outline: 0; }
-.op-search .btn, .sayfa-ust .arama .btn { min-height: 56px; font-size: 1.625rem; --focus: var(--scene-floor-ink); }
+/* ---- The entrance (welcome area) ----
+   --bh: height of a bay, --u: pixels per centimetre of car, --ph: height of the photo. Phones first. */
+.op-lot { --bh: 150px; --u: min(.36px, .088vw); --ph: min(128px, 29vw); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); view-timeline: --zone block; }
+.op-entry { display: none; }
+.op-welcome { padding: var(--space-2) var(--gutter) var(--space-2); }
+.op-welcome h1 { margin: 0; line-height: .9; }
+.op-title-l { font-size: clamp(3.4rem, 17vw, 7rem); }
+.op-title-m { font-size: clamp(2.9rem, 14vw, 5.75rem); }
+.op-title-s { font-size: clamp(2.4rem, 11.5vw, 4.5rem); }
+.op-title-xs { font-size: clamp(1.9rem, 8.5vw, 3.5rem); }
+.op-sub { margin: .6rem 0 0; line-height: 1.4; max-width: 56ch; overflow-wrap: anywhere; }
+.op-welcome .arama { margin-top: var(--space-2); }
 
-.op-bays { display: contents; }
-.op-bay { --turn: 90deg; --dx: 1; --dy: 0; position: relative; display: block; margin-bottom: calc(-1 * var(--w)); border: solid var(--paint); border-width: var(--w) 0; list-style: none; }
-.op-left { grid-column: 1; border-left: var(--w) solid var(--paint); }
-.op-right { --turn: -90deg; --dx: -1; grid-column: 3; border-right: var(--w) solid var(--paint); }
-.op-bay a { display: block; height: 100%; color: inherit; text-decoration: none; }
-/* The stall does not turn, the car does: the hard shadow falls the same way for every car. */
-.op-stall { position: relative; display: block; height: calc(232 * var(--u) + 10px); filter: drop-shadow(4px 5px 0 var(--shade)); }
-.op-stall .op-car {
-  /* All noses at the same distance from the mouth, short cars too; --roll brings the chosen car out. */
-  --out: calc((520 - var(--l)) / 2 * var(--u) + var(--roll, 0px));
-  position: absolute; left: 50%; top: 50%; translate: calc(-50% + var(--dx) * var(--out)) calc(-50% + var(--dy) * var(--out));
-  rotate: calc(var(--turn) + var(--skew, 0deg)); transition: translate .45s cubic-bezier(.3, .1, .2, 1);
-}
-.op-bay a:is(:hover, :focus-visible, :active) { --roll: 14px; }
-/* The one moment on load: the cars back into their bays, not all at once. */
-@media (prefers-reduced-motion: no-preference) {
-  .op-bay .op-car { animation: op-park .9s cubic-bezier(.2, .7, .2, 1) backwards; }
-  .op-bay:nth-child(3n + 2) .op-car { animation-delay: .12s; }
-  .op-bay:nth-child(3n) .op-car { animation-delay: .24s; }
-  @keyframes op-park { from { translate: calc(-50% + var(--dx) * 36px) calc(-50% + var(--dy) * 56px); } }
-}
-/* People do not park with a ruler. */
-.op-bay:nth-child(3n + 1) { --skew: -1.2deg; }
-.op-bay:nth-child(4n + 2) { --skew: 1deg; }
-.op-bay:nth-child(5n) { --skew: 1.6deg; }
-.op-bay-text { display: grid; align-content: start; padding: 0 .5rem .8rem .75rem; }
-.op-bay-name { font: 800 1.375rem/1 var(--font-display); overflow-wrap: anywhere; }
-.op-bay-variant { font-size: .875rem; line-height: 1.35; }
-.op-bay-price { font: 800 1.375rem/1.15 var(--font-display); font-variant-numeric: tabular-nums; }
-.op-bay-price span { font: 400 .875rem/1 var(--font-body); }
-.op-bay a:is(:hover, :focus-visible) .op-bay-name { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .12em; }
-.op-photo-bay { grid-column: 1 / -1; margin: var(--space-3) var(--gutter) 0; padding: 12px; border: var(--w) solid var(--paint); border-bottom: 0; }
-.op-photo-bay img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
-.op-notes { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; margin: 0; padding-block: var(--space-2) var(--space-4); list-style: none; }
-.op-notes li { display: flex; align-items: center; min-height: 32px; }
-.op-notes a { color: inherit; }
-.op-all a { font: 800 1.375rem/1 var(--font-display); text-decoration-thickness: 3px; }
+/* A bay: its lines run on into the next one, the side towards the lane is open. */
+.op-bays { margin: 0; padding: 0; list-style: none; border-bottom: var(--w) solid var(--paint); }
+.op-lot { counter-reset: bay; }
+.op-bay { position: relative; min-height: var(--bh); border-top: var(--w) solid var(--paint); }
+.op-bay > a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .85rem; min-height: inherit; height: 100%; padding: .4rem var(--gutter); color: inherit; text-decoration: none; }
+.op-bay-text { display: grid; justify-items: start; line-height: 1.3; font-size: .9375rem; }
+.op-bay-name { font: 900 1.5rem/1 var(--font-display); overflow-wrap: anywhere; }
+.op-bay-price { font: 900 min(4.25rem, 98vw / var(--digits))/.95 var(--font-display); font-variant-numeric: tabular-nums; color: var(--paint); white-space: nowrap; }
+.op-bay > a:is(:hover, :focus-visible) .op-bay-name { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .12em; }
+.op-bays-empty .op-bay { display: grid; place-items: center; color: var(--paint); font: 900 calc(var(--bh) * 1.2)/.8 var(--font-paint); }
+.op-notes { display: flex; flex-wrap: wrap; gap: .25rem 1.75rem; margin: 0; padding: var(--space-2) var(--gutter); list-style: none; font-weight: 600; }
+.op-notes li { display: flex; align-items: center; min-height: 36px; }
+.op-notes a { display: inline-flex; gap: .35em; align-items: center; min-height: 44px; color: inherit; }
+/* Phones: 76 % of the width, so a 3x screen gets by with the small image file. */
+.op-billboard { border-top: var(--w) solid var(--paint); padding: var(--space-2) 0 0 24vw; }
+.op-billboard img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-left: var(--w) solid var(--paint); }
 
 @media (min-width: 900px) {
-  .op-lot-grid {
-    --bay: calc((min(1160px, 100cqi) - 2 * var(--gutter)) / 7);
-    --u: min(var(--bay) / 256, 37svh / 520);
-    --len: calc(552 * var(--u));
-    isolation: isolate;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    /* All rows explicit: the lines are out of the flow and only find rows named here (and need both ends of theirs). */
-    grid-template-rows: minmax(var(--len), auto) repeat(5, auto);
-    width: calc(7 * var(--bay)); margin-inline: auto;
+  .op-lot {
+    /* Height left below the header, and the room beside the content that the lane needs. */
+    --view: clamp(560px, 100svh - 80px, 860px);
+    --bh: calc(var(--view) / 3); --ph: min(var(--bh) - 40px, 14.4vw); --u: min(var(--bh) / 262, 19vw / 486);
+    --price: min(7.25rem, 12.5svh, 44vw / var(--digits));
+    grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); grid-template-rows: minmax(0, 1fr) auto; column-gap: var(--space-4);
+    padding-left: max(var(--gutter), 50% - 556px);
   }
-  .op-lines {
-    --start: calc(50cqi - 3.5 * var(--bay));
-    /* Out of the flow, or the cars would find no free cell in this row. */
-    position: absolute; z-index: -1; display: block; grid-column: 1 / -1; left: calc(50% - 50cqi); width: 100cqi; height: var(--len);
-    background:
-      linear-gradient(var(--paint) 0 0) 0 var(--wall) / 100% var(--w) no-repeat,
-      /* Wheel stops: a low concrete bar at the back of every bay. */
-      linear-gradient(90deg, transparent 26%, var(--stop) 26% 74%, transparent 74%) var(--start) var(--stop-at) / var(--bay) 9px repeat-x,
-      linear-gradient(90deg, var(--paint) var(--w), transparent 0) calc(var(--start) - var(--w) / 2) 0 / var(--bay) 100%;
-  }
-  .op-lines-far { --wall: 0%; --stop-at: 14px; grid-row: 1; top: 0; }
-  .op-lines-near { --wall: 100%; --stop-at: calc(100% - 14px); grid-row: 5 / 6; bottom: 0; }
-  .op-aisle, .op-search, .op-notes { padding-inline: 0; }
-  .op-aisle { grid-row: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-top: var(--space-3); }
-  .op-title-l { font-size: 7.25rem; }
-  .op-title-m { font-size: 5rem; }
-  .op-title-s { font-size: 4rem; }
-  .op-title-xs { font-size: 3.25rem; }
-  .op-arrow { display: block; flex: 0 1 330px; align-self: flex-start; min-width: 0; height: 80px; margin-top: 1.1rem; }
-  .op-search { grid-row: 3; padding-block: var(--space-3) var(--space-2); }
-  .op-one-row .op-lot-grid { padding-bottom: var(--space-4); }
-  .op-search .arama, .sayfa-ust .arama { display: flex; align-items: stretch; }
-  .op-search .arama-tarihler, .sayfa-ust .arama-tarihler { flex: 4 1 0; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr); }
-  .op-search .arama > .alan, .sayfa-ust .arama > .alan { flex: 1.25 1 0; }
-  .op-search .btn, .sayfa-ust .arama .btn { min-width: 9.5rem; }
-  .op-notes { grid-row: 4; padding-block: 0 var(--space-3); }
-  .op-one-row .op-notes { padding-bottom: 0; }
-  .op-all { order: 1; margin-left: auto; }
-
-  .op-bay, .op-left, .op-right { grid-column: auto; margin: 0; border: 0; }
-  .op-empty, .op-aisle-arrows { display: none; }
-  .op-far { --turn: 180deg; --dx: 0; --dy: 1; grid-row: 1; }
-  .op-near { --turn: 0deg; --dx: 0; --dy: -1; grid-row: 5; }
-  .op-bay a:is(:hover, :focus-visible, :active) { --roll: 20px; }
-  .op-stall { height: var(--len); }
-  .op-bay a { display: grid; grid-template-rows: auto minmax(0, 1fr); }
-  .op-near a { grid-template-rows: minmax(0, 1fr) auto; }
-  .op-near .op-stall { order: 1; }
-  .op-near .op-bay-text { align-self: end; }
-  .op-bay-text { padding: .65rem .5rem .65rem .9rem; }
-  /* Headlamps at night: two flat cones on the floor, faint, brighter under the chosen car. By day there are none, so the
-     text keeps the full contrast of floor and floor-ink. */
-  .op-bay-text { position: relative; }
-  .op-bay-text::before {
-    content: ""; position: absolute; z-index: -1; inset: -26px 6% -4px; background: var(--scene-lamp); opacity: var(--beam, 0);
-    clip-path: polygon(16% 0, 26% 0, 47% 100%, 0 100%, 16% 0, 74% 0, 84% 0, 100% 100%, 53% 100%, 74% 0); transition: opacity .3s;
-  }
-  .op-near .op-bay-text::before { inset: -4px 6% -26px; scale: 1 -1; }
-  /* Below the lot; its side lines run down to the edge of the floor. */
-  .op-photo-bay { grid-row: 6; margin: var(--space-4) calc(var(--w) / -2) 0; padding: 14px 14px 22px; }
-  .op-photo-bay img { aspect-ratio: 5 / 2; }
-  .op-lot-grid:has(.op-photo-bay) { padding-bottom: 0; }
-}
-@media (min-width: 900px) and (prefers-color-scheme: dark) {
-  .op-bay a { --beam: .1; }
-  .op-bay a:is(:hover, :focus-visible, :active) { --beam: .22; }
+  .op-welcome { align-self: center; padding: var(--space-3) 0 0; }
+  .op-title-l { font-size: min(8.25rem, 8.6vw, 16svh); }
+  .op-title-m { font-size: min(6.5rem, 6.9vw, 13svh); }
+  .op-title-s { font-size: min(5rem, 5.2vw, 10svh); }
+  .op-title-xs { font-size: min(3.75rem, 4vw, 7.6svh); }
+  .op-sub { font-size: 1.1875rem; margin-top: 1rem; }
+  .op-welcome .arama { margin-top: var(--space-3); grid-template-columns: minmax(0, 1fr) minmax(0, .6fr); }
+  .op-welcome .arama-tarihler { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); }
+  .op-welcome .arama > .btn:nth-child(2) { grid-column: 1 / -1; }
+  .op-notes { grid-column: 1; padding: var(--space-1) 0 var(--space-2); }
+  .op-bays { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-auto-rows: minmax(var(--bh), 1fr); border-bottom: 0; border-right: calc(3 * var(--w)) solid var(--paint); }
+  .op-bay:first-child { border-top: 0; }
+  .op-bay > a { gap: 1rem; padding: 0 var(--space-3) 0 1.75rem; }
+  .op-bay-text { font-size: 1rem; }
+  .op-bay-name { font-size: 1.875rem; }
+  .op-bay-price { font-size: var(--price); line-height: .92; }
+  .op-lot-1 { --bh: var(--view); --ph: min(46vh, 34vw); --u: 34vw / 486; --price: min(11rem, 22svh, 78vw / var(--digits)); }
+  .op-lot-2 { --bh: calc(var(--view) / 2); --ph: calc(var(--bh) - 110px); }
+  .op-lot-1 .op-bay > a { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 2rem; }
+  .op-lot-1 .op-roof { justify-items: start; }
+  .op-billboard { grid-column: 1 / -1; margin-left: calc(-1 * max(var(--gutter), 50% - 556px)); }
+  .op-billboard { padding: 0; } .op-billboard img { width: 100%; aspect-ratio: 5 / 2; }
 }
 
-.sonuc-ozet strong { font: 800 1.75rem/1 var(--font-display); }
-.fleet-filter { background: none; border: 0; }
-.fleet-filter > summary { width: fit-content; min-height: 50px; padding: 0 1.25rem; border: 3px solid var(--ink); font: 800 1.25rem/1 var(--font-display); list-style: none; }
-.fleet-filter > summary::-webkit-details-marker { display: none; }
-.fleet-filter > summary::after { content: ""; width: .6rem; height: .6rem; margin: -.3rem 0 0 .75rem; border: solid var(--ink); border-width: 0 3px 3px 0; rotate: 45deg; }
-.fleet-filter[open] > summary::after { margin-top: .3rem; rotate: 225deg; }
-.fleet-filter form { margin-top: var(--space-2); padding: var(--space-3); border: var(--w) solid var(--paint); border-right: 0; }
-.fleet-filter legend { font: 800 1.375rem/1.2 var(--font-display); color: var(--ink); }
+/* ---- The lane (OtoparkLane). Phones: a crossing at the head of every section. ---- */
+.op-zone { position: relative; isolation: isolate; view-timeline: --zone block; padding-top: calc(var(--lane) + var(--space-4)); }
+.page { --lane: 78px; }
+.op-road { position: absolute; z-index: -1; inset: 0 0 auto; height: var(--lane); background: var(--tar); border-block: var(--w) solid var(--paint); pointer-events: none; }
+.op-road-back { transform: scaleX(-1); }
+.op-road-in { display: none; }
+.op-road-arrows { position: absolute; inset: 0 var(--gutter); background: var(--paint); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 40'%3E%3Cpath d='M60 16h96V6l44 14-44 14V24H60z'/%3E%3C/svg%3E") 0 50% / auto 30px space no-repeat; mask-repeat: space no-repeat; }
+.op-drive { --u: .25px; position: absolute; inset: 0; container-type: size; }
+.op-drive .op-car { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) translate(34cqw, 50cqh) rotate(90deg); filter: drop-shadow(4px 4px 0 var(--shade)); }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .op-road .op-car { animation: op-cross linear both; animation-timeline: --zone; animation-range: cover 0% cover 100vh; }
+  }
+}
+@keyframes op-cross { from { transform: translate(-50%, -50%) translate(-20cqw, 50cqh) rotate(90deg); } to { transform: translate(-50%, -50%) translate(120cqw, 50cqh) rotate(90deg); } }
 
-/* ---- Bays in a row (home, similar cars, 404) and along a wall (availability) ---- */
-.op-chips { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin: 0 0 var(--space-3); padding: 0; list-style: none; color: var(--ink-muted); }
+/* Wide screens: the lane goes on down one side to the next section. */
+@media (min-width: 1100px) {
+  .page { --lane: 100px; }
+  .page[data-page="home"] .op-lot { padding-left: max(140px, 50% - 556px); }
+  .page[data-page="home"] .op-billboard { margin-left: 0; border-top: 0; margin-block: var(--space-3) 0; margin-right: max(140px, 50% - 556px); }
+  .page[data-page="home"] .op-billboard img { border: var(--w) solid var(--paint); border-bottom: 0; }
+  .page[data-page="home"] main .wrap { max-width: min(1112px, 100% - 280px); padding-inline: 0; }
+  .op-zone { padding-block: calc(var(--lane) + 4.5rem) 5.5rem; }
+  .op-road, .op-entry { --edge: max(16px, 50% - 556px - 124px); }
+  .op-entry { display: block; position: absolute; top: 0; bottom: 0; left: var(--edge); width: var(--lane); background: var(--tar); border: solid var(--paint); border-width: 0 var(--w); }
+  .op-road { inset: 0 var(--edge); height: auto; background: none; border: 0; }
+  /* Outer edge with the bend at the far end, inner edge, and the bend where the lane of the section above comes in. */
+  .op-road::before, .op-road::after, .op-road-in { content: ""; display: block; position: absolute; border: 0 solid var(--paint); }
+  .op-road::before { inset: 0 0 0 calc(var(--lane) - var(--w)); background: var(--tar); border-width: var(--w) var(--w) 0 0; border-top-right-radius: var(--lane); }
+  .op-road::after { inset: calc(var(--lane) - var(--w)) calc(var(--lane) - var(--w)) 0; background: var(--speck) var(--floor); border-width: var(--w) var(--w) 0 0; border-top-right-radius: 30px; }
+  .op-road-in { top: 0; left: 0; width: calc(var(--lane) - var(--w)); height: var(--lane); background: var(--tar); border-width: 0 0 var(--w) var(--w); border-bottom-left-radius: var(--lane); }
+  .op-road-arrows { z-index: 1; inset: 0 calc(1.6 * var(--lane)) auto; height: var(--lane); mask-size: auto 40px; }
+  .op-drive { --u: .33px; z-index: 2; }
+  .op-road .op-drive .op-car { transform: translate(-50%, -50%) translate(30cqw, calc(var(--lane) / 2)) rotate(90deg); }
+  .op-entry .op-car { transform: translate(-50%, -50%) translate(50cqw, 45cqh) rotate(180deg); }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      /* The car keeps to the middle of the screen: it takes over where a section passes it and hands over at its end.
+         Only one car is on the whole page: the others wait unseen. */
+      .op-road .op-drive .op-car { animation: op-drive linear both, op-shift linear both; animation-timeline: --zone; animation-range: cover 50vh cover calc(100% - 50vh); }
+      .op-entry .op-car { animation: op-enter linear both, op-leave linear both; animation-timeline: --zone; animation-range: exit -80px cover calc(100% - 50vh); }
+    }
+  }
+}
+@keyframes op-shift { from { opacity: 0; } .2%, 99.8% { opacity: 1; } to { opacity: 0; } }
+@keyframes op-leave { 99.8% { opacity: 1; } to { opacity: 0; } }
+@keyframes op-enter { from { transform: translate(-50%, -50%) translate(50cqw, 90px) rotate(180deg); } to { transform: translate(-50%, -50%) translate(50cqw, 100cqh) rotate(180deg); } }
+@keyframes op-drive {
+  from { transform: translate(-50%, -50%) translate(calc(var(--lane) / 2), 0px) rotate(180deg); }
+  7% { transform: translate(-50%, -50%) translate(var(--lane), calc(var(--lane) / 2)) rotate(90deg); }
+  42% { transform: translate(-50%, -50%) translate(calc(100cqw - var(--lane)), calc(var(--lane) / 2)) rotate(90deg); }
+  50% { transform: translate(-50%, -50%) translate(calc(100cqw - var(--lane) / 2), calc(var(--lane) * 1.1)) rotate(180deg); }
+  to { transform: translate(-50%, -50%) translate(calc(100cqw - var(--lane) / 2), 100cqh) rotate(180deg); }
+}
+
+.hata-kod + h1 { font-size: min(var(--step-4), 11vw); overflow-wrap: normal; }
+@media (min-width: 900px) { .hata-kod + h1 { font-size: min(5rem, 5.4vw); } .sayfa-ust:has(.hata-kod) .giris { max-width: 24rem; } }
+
+/* ---- Bays side by side (home, similar cars, 404): neighbours share their line. ---- */
 .op-cards { display: grid; margin: 0; padding: 0; list-style: none; }
 .op-cards > li { min-width: 0; }
 .op-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; }
 .op-card:has(h3 a:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
 .op-card h3 a:focus-visible { outline: none; }
-.op-card h3 a { color: var(--ink); text-decoration: none; }
+.op-card h3 a { color: inherit; text-decoration: none; }
 .op-card h3 a::after { content: ""; position: absolute; inset: 0; }
 .op-card:hover h3 a { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .12em; }
-.op-card h3 { margin: 0 0 .3rem; font-size: 1.75rem; }
+.op-card h3 { margin: 0 0 .3rem; font-size: 1.625rem; }
 .op-card p { margin: 0; }
-.op-card-body p { color: var(--ink-muted); }
-.op-card-photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-.op-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .45rem; margin: 0; }
-.op-amount { font: 900 2.375rem/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--price-ink); }
-.op-price-note { color: var(--ink-muted); font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+.op-card-body p { font-size: var(--step--1); line-height: 1.4; }
+.op-card-price p + p { margin-top: .35rem; font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+.op-card-photo > img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 4px solid var(--day-bg); background: var(--tar); }
 .op-card-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: .5rem; }
-.op-card .op-badge { justify-self: start; width: fit-content; margin-bottom: .5rem; padding: .3rem .6rem; background: var(--accent); color: var(--accent-ink); font-weight: 600; line-height: 1.2; }
-
-/* Neighbours share one line: every bay reaches one line's width to the left, over the line of the one before. */
-.op-grid, .op-terms, .ilkeler, .kanallar, .yazilar, .op-gallery { padding-left: var(--w); }
-.op-grid > li, .op-terms > div, .ilkeler li, .kanallar li, .yazilar > li, .op-gallery li { margin-left: calc(-1 * var(--w)); }
-.op-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); row-gap: var(--space-4); }
-@media screen and (max-width: 639px) { .op-grid-home > li:nth-child(n + 5) { display: none; } }
-.op-grid .op-card { grid-template-rows: auto minmax(0, 1fr) auto auto; }
-.op-grid .op-card-body, .op-grid .op-card-price, .op-grid .op-card-actions { padding-inline: calc(var(--w) + 14px); }
-.op-grid .op-card-price, .op-grid .op-card-actions { padding-top: .75rem; }
-
-.op-rows .op-card { grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr); column-gap: 1rem; align-content: start; padding-bottom: var(--space-3); }
-.op-rows .op-frame { grid-row: 1 / 3; align-self: start; border: var(--w) solid var(--paint); border-right: 0; padding: 10px 14px 10px 10px; }
-.op-rows .op-card-actions { grid-column: 1 / -1; padding-top: .9rem; }
-.op-rows .op-card-actions .btn { flex: 1 1 auto; }
-.op-rows .op-card h3 { font-size: 1.5rem; }
-.op-rows .op-amount { font-size: 2rem; }
-.op-rows .op-card-price { padding-top: .5rem; }
-@media (min-width: 720px) {
-  .op-rows > li + li { margin-top: calc(-1 * var(--w)); }
-  .op-rows .op-card { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr) minmax(0, 17rem); grid-template-rows: minmax(0, 1fr) auto; column-gap: var(--space-3); padding-bottom: 0; }
-  .op-rows .op-frame { grid-row: 1 / 3; padding: 14px 40px 14px 14px; }
-  .op-rows .op-card-body { grid-row: 1 / 3; align-self: center; }
-  .op-rows .op-card h3 { font-size: 2.125rem; }
-  .op-rows .op-card-price { align-self: end; }
-  .op-rows .op-amount { font-size: 2.625rem; }
-  .op-rows .op-card-actions { grid-column: 3; grid-row: 2; padding-block: .75rem 1.75rem; }
+.op-card .op-badge { width: fit-content; margin-bottom: .5rem; padding: .3rem .6rem; background: var(--accent); color: var(--accent-ink); font-weight: 700; line-height: 1.2; }
+.op-card .op-roof { width: 100%; aspect-ratio: 4 / 3; justify-items: center; }
+.op-card .op-roof img { width: 100%; height: 100%; }
+.op-grid { --u: .6px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: var(--space-4) 0; padding-left: var(--w); }
+.op-grid > li { margin-left: calc(-1 * var(--w)); }
+.op-grid .op-card { grid-template-rows: auto auto minmax(0, 1fr) auto; row-gap: .9rem; padding: 20px 20px var(--space-3); border: solid var(--paint); border-width: calc(2 * var(--w)) var(--w) 0; }
+.op-grid .op-amount { font-size: clamp(5rem, 7vw, 6.5rem); }
+.op-grid .btn { flex: 1 1 auto; padding-inline: .8rem; font-size: 1.25rem; }
+@media (max-width: 639px) {
+  /* Not drawn, and photos not fetched, until they come near. */
+  .op-grid > li { content-visibility: auto; contain-intrinsic-size: auto 230px; }
+  .op-grid { --u: .33px; row-gap: 0; padding: 0; margin-inline: calc(-1 * var(--gutter)); border-bottom: var(--w) solid var(--paint); }
+  .op-grid > li { margin: 0; }
+  .op-grid .op-card { grid-template-columns: minmax(0, 1fr) min(10rem, 40vw); grid-template-rows: auto auto auto; gap: .5rem .9rem; align-content: start; padding: .9rem var(--gutter) 1.1rem; border-width: var(--w) 0 0; }
+  .op-grid .op-card-photo { grid-area: 1 / 2 / 3 / 3; }
+  .op-grid .op-amount { font-size: min(4rem, 14.5vw); }
+  .op-grid .op-card h3 { font-size: 1.5rem; }
+  .op-grid .op-card-actions { grid-column: 1 / -1; }
+  .op-grid .op-card-actions .btn { flex: 1 1 auto; }
 }
 
-/* ---- Home sections ---- */
-.op-notice { border-bottom: var(--w) solid var(--paint); border-right: 0; padding: var(--space-3); }
+/* ---- Results: one car per row, photo, name, total and button on one line of sight. ---- */
+.op-list-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin-bottom: var(--space-2); }
+.op-list-head .fleet-filter { order: 1; margin: 0 0 0 auto; }
+.op-list-head .fleet-filter[open] { flex-basis: 100%; }
+.sonuc-ozet { display: grid; gap: .1rem; margin: 0; min-width: 0; }
+.sonuc-ozet strong { font: 900 2rem/1 var(--font-display); }
+.op-chips { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; order: 2; margin: 0; padding: 0; list-style: none; font-weight: 600; }
+.fleet-filter { background: none; border: 0; }
+.fleet-filter > summary { width: fit-content; min-height: 46px; padding: 0 1rem; border: 3px solid var(--ink); font: 900 1.375rem/1 var(--font-display); list-style: none; }
+.fleet-filter > summary::-webkit-details-marker { display: none; }
+.fleet-filter > summary::after { content: ""; width: .6rem; height: .6rem; margin: -.3rem 0 0 .75rem; border: solid var(--ink); border-width: 0 3px 3px 0; rotate: 45deg; }
+.fleet-filter[open] > summary::after { margin-top: .3rem; rotate: 225deg; }
+.fleet-filter form { margin-top: var(--space-1); padding: var(--space-3); background: var(--surface); }
+.fleet-filter legend { font: 900 1.375rem/1.2 var(--font-display); color: var(--ink); }
+/* The bays stand along a wall on the left and open towards the lane on the right; numbered like every bay. */
+.op-rows { --u: .28px; --lane-w: 12px; position: relative; margin-inline: calc(-1 * var(--gutter)); border-left: 8px solid var(--paint); border-bottom: var(--w) solid var(--paint); counter-reset: bay; }
+.op-rows::after { content: ""; position: absolute; inset: 0 0 calc(-1 * var(--w)) auto; width: var(--lane-w); background: var(--tar); border-left: 3px solid var(--paint); }
+/* Cars further down are not drawn and their photos not fetched until they come near. */
+.op-rows > li:nth-child(n + 4) { content-visibility: auto; contain-intrinsic-size: auto 240px; }
+.op-rows .op-card { grid-template-columns: min(9.25rem, 38vw) minmax(0, 1fr); gap: .4rem .85rem; padding: .85rem calc(var(--gutter) + 6px) .9rem 10px; border-top: var(--w) solid var(--paint); }
+.op-rows .op-card-photo { position: relative; grid-row: 1 / 3; }
+.op-rows .op-card h3 { font-size: 1.375rem; }
+.op-rows .op-amount { font-size: min(3.25rem, 13vw); }
+.op-rows .op-card-price { align-self: end; }
+.op-rows .op-card-actions { grid-column: 1 / -1; }
+.op-rows .op-card-actions .btn { flex: 1 1 auto; min-height: 46px; font-size: 1.25rem; }
+/* The number painted into the corner of a bay. */
+.op-bays, .op-cards { list-style: none; }
+.op-rows > li, .op-bay, .op-grid > li { counter-increment: bay; }
+.op-rows .op-card-photo::before, .op-bay > a::before, .op-grid .op-card::before {
+  content: counter(bay); content: counter(bay) / ""; position: absolute; z-index: 1; left: 0; top: 0; min-width: 2.1rem; padding: .3rem .4rem .35rem;
+  background: var(--paint); color: var(--floor); font: 900 1.375rem/1 var(--font-display); text-align: center;
+}
+@media (max-width: 639px) { .op-grid .op-card::before { left: auto; right: 0; } }
+/* A narrow bay has its number in front of the name. */
+@media (max-width: 899px) {
+  .op-bay > a { align-items: start; padding-block: .75rem .4rem; }
+  .op-bay > a::before { left: var(--gutter); top: .75rem; min-width: 1.75rem; padding: .22rem .3rem .26rem; font-size: 1.125rem; }
+  .op-bay-name { padding-left: 2.8rem; font-size: min(1.5rem, 6vw); }
+}
+@media (min-width: 900px) and (max-height: 820px) { .op-bay > a::before { min-width: 1.75rem; padding: .15rem .3rem .2rem; font-size: 1.125rem; } }
+@media (min-width: 720px) {
+  .op-rows { --u: .5px; margin-inline: 0; border-left-width: 12px; }
+  .op-rows::after { display: none; }
+  .op-rows .op-card { grid-template-columns: 17.5rem minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; gap: 0 var(--space-3); padding: 14px 24px 14px 14px; }
+  .op-rows .op-card-photo::before { min-width: 3.4rem; padding: .4rem .5rem .45rem; font-size: 2.25rem; }
+  .op-rows .op-card-photo { grid-row: 1 / 3; }
+  .op-rows .op-card h3 { font-size: 2.25rem; }
+  .op-rows .op-card-body { align-self: start; padding-top: .35rem; }
+  .op-rows .op-card-body p { font-size: 1rem; }
+  .op-rows .op-card-price { grid-area: 1 / 3 / 2 / 4; justify-self: end; align-self: start; text-align: right; }
+  .op-rows .op-amount { font-size: 6rem; }
+  .op-rows .op-card-actions { grid-area: 2 / 2 / 3 / 4; justify-content: flex-end; }
+  .op-rows .op-card-actions .btn { flex: 0 0 auto; min-height: 52px; font-size: 1.375rem; }
+}
+@media (min-width: 1100px) {
+  .op-rows { --lane-w: 100px; margin-right: max(0px, 124px - (100vw - 1160px) / 2); }
+  .op-rows::after { display: block; right: calc(-1 * var(--lane-w)); box-sizing: border-box; border: solid var(--paint); border-width: 0 var(--w); }
+  .op-rows::before { content: ""; position: absolute; z-index: 1; inset: 40px -70px 40px auto; width: 40px; background: var(--paint); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 420'%3E%3Cpath d='M16 60v96H6l14 44 14-44H24V60z'/%3E%3C/svg%3E") 0 0 / 40px 420px repeat-y; }
+}
+
+/* ---- Places on the home page ---- */
+/* Announcement: a barrier board across the way. */
+.op-notice { padding: var(--space-3); border: solid var(--accent); border-width: 16px 0; border-image: var(--hazard) 16; background: var(--night-bg); color: var(--night-ink); }
+.op-notice .bolum-baslik { font-size: var(--step-2); }
 .op-notice .giris:last-of-type { margin-bottom: 0; }
 @media (min-width: 900px) {
-  .op-notice { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0 var(--space-4); align-items: center; }
-  .op-notice .bolum-baslik { grid-row: 1 / span 9; margin: 0; }
-  .op-notice .bolum-baslik + .giris { margin-top: 0; }
+  .op-notice { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 0 var(--space-4); align-items: center; }
+  .op-notice .bolum-baslik { grid-row: 1 / span 9; margin: 0; font-size: var(--step-3); }
 }
 
-:is(.op-route, .adimlar) { --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 330 80' preserveAspectRatio='none'%3E%3Cpath d='M0 30H196V0L330 40L196 80V50H0Z'/%3E%3C/svg%3E"); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-4) var(--space-3); margin: 0; padding: 0; list-style: none; }
-:is(.op-route, .adimlar) li::before { content: ""; box-sizing: border-box; display: block; height: 72px; max-width: 250px; margin-bottom: 1.25rem; background: var(--paint); mask: var(--arrow) left center / 100% 60px no-repeat; }
-:is(.op-route, .adimlar) li:last-child::before { background: none; border: var(--w) solid var(--paint); border-left: 0; mask: none; }
-/* Phones: one thin line down the aisle with a small head at every step; the last step is the bay it ends in. */
-@media (max-width: 719px) {
-  :is(.op-route, .adimlar) { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  :is(.op-route, .adimlar) li { position: relative; padding: 0 0 var(--space-3) 2.75rem; }
-  :is(.op-route, .adimlar) li:last-child { padding-bottom: 0; }
-  :is(.op-route, .adimlar) li::before {
-    position: absolute; top: 0; bottom: 0; left: 0; width: 22px; height: auto; margin: 0;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 28'%3E%3Cpath d='M0 0H22L11 28Z'/%3E%3C/svg%3E") 50% 0 / 22px 28px no-repeat, linear-gradient(currentColor 0 0) 50% 0 / 4px 100% no-repeat;
-  }
-  :is(.op-route, .adimlar) li:last-child::before { bottom: auto; height: 32px; border: 4px solid var(--paint); border-top: 0; }
-}
-:is(.op-route, .adimlar) h3 { font-size: 2rem; margin-bottom: .4rem; }
-:is(.op-route, .adimlar) p { margin: 0; color: var(--ink-muted); max-width: 40ch; }
-
-.op-terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); margin: 0; }
-.op-terms > div, .ilkeler li, .kanallar li { padding: 1.1rem 1.1rem 1.75rem; border: var(--w) solid var(--paint); border-bottom: 0; }
-.op-terms dt { font: 800 1.75rem/1 var(--font-display); }
-.op-terms dd { margin: .6rem 0 0; color: var(--ink-muted); overflow-wrap: anywhere; }
-@media screen and (max-width: 479px) {
-  .op-terms > div, .ilkeler li, .kanallar li { margin-bottom: calc(-1 * var(--w)); border-bottom: var(--w) solid var(--paint); border-right: 0; padding-bottom: 1.1rem; }
+/* Steps on the bars of a zebra crossing. The bars are paint, the lettering is floor showing through. */
+.op-zebra, .adimlar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; margin: 0; padding: 0; list-style: none; }
+.op-zebra li, .adimlar li { padding: 1.1rem 1.25rem 1.2rem; border: 0; background: var(--paint); color: var(--floor); }
+.adimlar li::before { content: none; }
+.op-zebra h3, .adimlar h3 { margin: 0; font: 900 var(--step-2)/1 var(--font-paint); }
+.op-zebra p, .adimlar p { margin: .35rem 0 0; color: inherit; font-size: 1.125rem; font-weight: 500; }
+@media (min-width: 900px) {
+  .op-zebra { gap: 34px; }
+  .op-zebra li, .adimlar li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: var(--space-4); min-height: 118px; padding: 1rem 2rem; }
+  .op-zebra h3 { font-size: 4rem; }
+  .op-zebra p, .adimlar p { margin: 0; }
 }
 
-/* What always holds (TrustSection) stands in the same bays as the terms. */
-.ilkeler, .kanallar { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 0; }
-.ilkeler li::before { content: none; }
-.ilkeler strong { margin-bottom: .6rem; font: 800 1.75rem/1 var(--font-display); }
+/* Terms: round signs. */
+.op-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: var(--space-3); margin: 0; }
+.op-rules dt { display: grid; gap: .8rem; font: 900 1.875rem/1 var(--font-display); }
+.op-rules svg { width: 108px; height: 108px; padding: 20px; border: 13px solid var(--scene-tail); border-radius: 50%; background: var(--day-bg); outline: 3px solid var(--day-bg); fill: var(--day-ink); }
+.op-rules text { font: 900 38px/1 var(--font-display); text-anchor: middle; }
+.op-rules dd { margin: .4rem 0 0; line-height: 1.45; overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  .op-rules > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 1rem; align-items: start; }
+  .op-rules dt { display: contents; }
+  .op-rules svg { grid-row: 1 / span 2; width: 76px; height: 76px; padding: 13px; border-width: 9px; }
+  .op-rules dd { grid-column: 2; margin: 0; }
+}
 
 .op-about .giris:last-of-type { margin-bottom: 0; }
-.op-about .op-frame { margin-top: var(--space-3); }
+.op-print { margin-top: var(--space-3); border: solid var(--paint); border-width: calc(2 * var(--w)) var(--w) 0; padding: 16px 16px 0; }
 .section-image { aspect-ratio: 3 / 2; }
 @media (min-width: 900px) {
   .op-about > div:first-child { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 var(--space-4); }
   .op-about .bolum-baslik { grid-row: 1 / span 9; }
-  .op-about .bolum-baslik + .giris { margin-top: 0; }
   .op-about-photo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--space-4); align-items: center; }
   .op-about-photo > div:first-child { display: block; }
-  .op-about .op-frame { margin-top: 0; }
+  .op-print { margin-top: 0; }
 }
 
-.op-reviews { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2) var(--space-4); align-items: center; }
-.op-rating { margin: 0; padding-bottom: .1em; font: 900 clamp(11rem, 9rem + 14vw, 21rem)/.8 var(--font-display); font-variant-numeric: tabular-nums; }
-.op-rating-count { font: 800 var(--step-1)/1.1 var(--font-display); }
+/* The rating is painted as large as the floor allows. */
+.op-reviews { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2) var(--space-4); align-items: end; }
+.op-rating { margin: 0; font: 900 clamp(13rem, 58vw, 34rem)/.78 var(--font-paint); font-variant-numeric: tabular-nums; color: var(--paint); }
+.op-rating-count { font: 900 var(--step-1)/1.1 var(--font-display); }
 .op-reviews p:last-child { margin: 0; }
-@media (min-width: 720px) { .op-reviews { grid-template-columns: minmax(0, auto) minmax(0, 1fr); } }
+@media (min-width: 900px) { .op-reviews { grid-template-columns: auto minmax(0, 1fr); } .op-rating { font-size: min(34rem, 36vw); } }
 
-/* Branches: bays on both sides of an aisle, every bay open towards it. */
-.op-offices { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
-.op-offices > li { display: grid; gap: .45rem; align-content: start; margin-bottom: calc(-1 * var(--w)); padding: 1.35rem 1.35rem 1.6rem; border: var(--w) solid var(--paint); border-right: 0; }
-.op-offices h3 { margin: 0; font-size: 2rem; }
-.op-offices p { margin: 0; color: var(--ink-muted); }
-.op-offices .op-open { color: var(--ink); font-weight: 600; }
-.op-office-hours { display: grid; font-variant-numeric: tabular-nums; }
-.op-office-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; padding-top: .5rem; }
+/* Offices: the directory board. */
+.op-board { margin: 0; padding: 0; list-style: none; background: var(--night-bg); color: var(--night-ink); border: 4px solid var(--night-ink); }
+.op-board > li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: .6rem 1.1rem; padding: 1.25rem; }
+.op-board > li + li { border-top: 4px solid var(--night-ink); }
+.op-board > li::before { content: "P"; grid-row: 1 / span 3; display: grid; place-items: center; width: 74px; height: 74px; background: var(--accent); color: var(--accent-ink); font: 900 3.75rem/1 var(--font-display); }
+.op-board > li > * { grid-column: 2; }
+.op-board h3 { margin: 0; font-size: 2.25rem; }
+.op-board p { margin: 0; }
+.op-open { margin-top: .25rem !important; font-weight: 700; }
+.op-board-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+.op-board-actions a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
 @media (min-width: 900px) {
-  .op-offices { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 7rem; }
-  .op-offices > li:nth-child(even) { border: var(--w) solid var(--paint); border-left: 0; }
+  .op-board > li { grid-template-columns: 112px minmax(0, 4fr) minmax(0, 5fr) auto; align-items: center; gap: var(--space-3); padding: 1.5rem 1.75rem; }
+  .op-board > li::before { grid-row: auto; width: 112px; height: 112px; font-size: 5.75rem; }
+  .op-board > li > * { grid-column: auto; }
+  .op-board h3 { font-size: 3rem; }
 }
 
-/* Posts */
-.yazilar { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-4) 0; }
-.yazilar > li { max-width: 580px; }
-.yazi { background: none; border: 0; overflow: visible; }
-.yazi img, .yazi .foto-yok { padding: 14px 14px 22px; border: var(--w) solid var(--paint); border-bottom: 0; background: none; }
-.yazi-ic { padding: 0 calc(var(--w) + 14px); }
-.yazi h2, .yazi h3 { font-size: 1.75rem; }
+/* Posts: posters on concrete columns. */
+.yazilar { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: var(--space-4); }
+.yazilar > li { max-width: 560px; padding: 34px 26px 0; background: linear-gradient(var(--paint) 0 0) 50% 0 / calc(100% - 90px) 100% no-repeat; }
+.yazi { background: var(--surface); border: 4px solid var(--night-bg); overflow: hidden; }
+.yazi .foto-yok { background: var(--night-bg); }
+.yazi h2, .yazi h3 { font: 900 1.75rem/1 var(--font-display); }
 .yazi:hover :is(h2, h3) a { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .12em; }
+.yazilar > li::after { content: ""; display: block; height: 64px; margin: 18px 19px 0; background: var(--hazard); }
+.yazilar > li { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 
-/* Questions: the mark is a barrier arm that goes up when the answer opens. */
-.bolum-kontrast { background: var(--bg); border: 0; }
+/* Questions: every line is a barrier arm that goes up when the answer opens. */
 .sss-liste { max-width: 860px; border-top: var(--w) solid var(--paint); }
 .sss { border-bottom: var(--w) solid var(--paint); }
-.sss > summary { min-height: 68px; font: 800 1.625rem/1.1 var(--font-display); }
-.sss > summary::after { content: ""; flex: none; width: 58px; height: 10px; background: repeating-linear-gradient(110deg, var(--accent) 0 10px, var(--accent-ink) 10px 20px); box-shadow: 0 0 0 2px var(--ink); transform-origin: 100% 50%; transition: transform .35s cubic-bezier(.3, .1, .2, 1); }
-.sss[open] > summary::after { content: ""; transform: rotate(68deg); }
-.sss p { padding-right: 5rem; }
+.sss > summary { min-height: 74px; font: 900 1.75rem/1.05 var(--font-display); }
+.sss > summary::after, .sss[open] > summary::after { content: ""; flex: none; width: 74px; height: 14px; background: var(--hazard); box-shadow: 0 0 0 3px var(--accent-ink); transform-origin: 100% 50%; transition: transform .35s cubic-bezier(.3, .1, .2, 1); }
+.sss[open] > summary::after { transform: rotate(62deg); }
+.sss p { color: inherit; font-size: 1.125rem; padding-right: 5.5rem; }
+.op-pillar { display: none; }
+@media (min-width: 900px) {
+  .op-info { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 0 var(--space-4); }
+  .op-info > div:first-child { grid-column: 1 / -1; }
+  .op-pillar { display: grid; justify-items: center; align-content: start; min-height: 440px; padding-top: 1rem; border-bottom: 74px solid var(--accent); border-image: var(--hazard) 0 0 74 0; background: var(--night-bg); color: var(--accent); font: 900 21rem/.95 var(--font-display); }
+}
 
-/* Closing call: its ground follows its place like every section of the home page; elsewhere it is painted. */
-.cta-bant { margin-top: 0; padding-block: var(--space-5); background-color: var(--bg); color: var(--ink); }
-.cta-bant h2 { color: inherit; font-size: var(--step-4); font-weight: 900; margin-bottom: .5rem; }
+/* Closing call: the exit. The barrier opens while it comes into view. */
+.cta-bant { margin-top: 0; padding-block: 190px var(--space-6); background: none; color: var(--ink); isolation: isolate; border-top: var(--w) solid var(--paint); }
+.cta-bant::before, .cta-bant::after { content: ""; position: absolute; }
+.cta-bant { --post: max(var(--gutter), 50% - 556px); }
+.cta-bant::before { left: var(--post); top: 52px; width: 66px; height: 108px; background: var(--night-bg); border: 4px solid var(--day-bg); }
+.cta-bant::after { --open: -8deg; left: calc(var(--post) + 33px); right: 16px; top: 78px; height: 28px; background: var(--hazard); border: 4px solid var(--accent-ink); transform-origin: 0 50%; transform: rotate(var(--open)); }
+.op-zone:has(> .op-road-back) + .cta-bant::before { left: auto; right: var(--post); }
+.op-zone:has(> .op-road-back) + .cta-bant::after { --open: 8deg; left: 16px; right: calc(var(--post) + 33px); transform-origin: 100% 50%; }
+.cta-bant h2 { color: inherit; font-size: var(--step-5); margin-bottom: .5rem; }
 .cta-bant p { color: inherit; font-size: 1.1875rem; }
-.cta-bant .btn-ters, .cta-bant .btn-ters:hover { background: var(--btn-bg); color: var(--btn-ink); }
-.cta-bant .btn-ters:hover { text-decoration: underline; }
+.cta-bant .btn-ters, .cta-bant .btn-ters:hover { background: linear-gradient(var(--btn-cover), var(--btn-cover)) var(--btn-bg); color: var(--btn-ink); border-color: var(--btn-edge); }
 .cta-bant .btn-ters-cizgi, .cta-bant .btn-ters-cizgi:hover { border-color: currentColor; color: inherit; }
 .cta-bant :focus-visible { outline-color: var(--focus); }
-main:has(> .bolum:last-child) { padding-bottom: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .cta-bant::after { animation: op-barrier linear both; animation-timeline: view(); animation-range: entry 60% cover 45%; }
+  }
+}
+@keyframes op-barrier { from { transform: rotate(0deg); } to { transform: rotate(var(--open)); } }
 
-/* ---- Heads of the inner pages: painted to both edges of the screen, a row of empty bays at the lower edge ---- */
-.yol, .sayfa-ust { box-shadow: 0 0 0 100vmax var(--scene-floor); clip-path: inset(0 -100vmax); }
-.yol a, .yol li + li::before { color: inherit; }
-.sayfa-ust { position: relative; margin-bottom: var(--space-4); padding-block: var(--space-3) calc(64px + var(--space-4)); }
-.sayfa-ust h1 { width: 125%; font-size: var(--step-5); line-height: .94; margin-bottom: var(--space-2); transform: scaleX(.8); transform-origin: 0 0; }
-.sayfa-ust::after { bottom: 0; height: 64px; }
-.sayfa-ust::after, .page[data-page="home"] main > section:nth-of-type(3n)::before { --bays: 3; content: ""; position: absolute; left: 50%; width: 100vw; margin-left: -50vw; background: linear-gradient(90deg, var(--paint) var(--w), transparent 0) calc(50vw - min(580px, 50vw) + var(--gutter)) 0 / calc((min(1160px, 100vw) - 2 * var(--gutter)) / var(--bays)) 100%; }
-@media (min-width: 900px) { .sayfa-ust::after, .page[data-page="home"] main > section:nth-of-type(3n)::before { --bays: 7; } }
-
-/* An article is long: only its head is painted, the text stands on concrete below the row of bays. */
-.sayfa-ust:has(> .metin) { --btn-bg: var(--brand-fill); --btn-ink: var(--on-brand-fill); --btn-edge: var(--base-brand); display: flex; flex-direction: column; margin-bottom: 0; padding-block: 0; background: none; box-shadow: none; }
-.sayfa-ust:has(> .metin) > h1:first-child { padding-top: var(--space-3); }
-.sayfa-ust:has(> .metin) > * { order: 2; }
-.sayfa-ust:has(> .metin) > :is(h1, .alt-baslik, .kunye) { order: 0; margin: 0; padding-bottom: var(--space-2); background: var(--scene-floor); color: var(--scene-floor-ink); box-shadow: 0 0 0 100vmax var(--scene-floor); clip-path: inset(0 -100vmax); }
-.sayfa-ust:has(> .metin) > * + :is(.alt-baslik, .kunye), .sayfa-ust:has(> .metin)::after { margin-top: -1px; }
-.sayfa-ust:has(> .metin)::after { --paint: var(--scene-floor-ink); order: 1; position: relative; flex: none; margin-bottom: var(--space-4); background-color: var(--scene-floor); }
-.metin { font-size: 1.125rem; line-height: 1.65; }
-.blog-kapak { padding: 14px 14px 0; border: var(--w) solid var(--paint); border-bottom: 0; background: none; }
-.yazi-cta { padding: var(--space-3); background: var(--accent); color: var(--accent-ink); }
-.yazi-cta strong { font: 800 1.75rem/1 var(--font-display); }
-.yazi-cta p { color: inherit; }
-.yazi-cta .btn { background: var(--accent-ink); color: var(--accent); border-color: transparent; }
-
-/* Request received: the tick stands in its bay, the steps are the arrows of the home page. */
-.wrap-dar.sayfa-ust { max-width: 1160px; }
-.onay-isaret { width: 76px; border: var(--w) solid var(--paint); border-bottom: 0; border-radius: 0; }
-.onay-isaret::after { left: 25px; top: 10px; border-width: 0 var(--w) var(--w) 0; }
-.adimlar { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
-.adimlar li { padding-top: 0; border-top: 0; }
+/* ---- Inner pages ---- */
+.yol { padding-top: .6rem; }
+.yol li + li::before { color: inherit; }
+.sayfa-ust { padding-block: var(--space-2) var(--space-3); }
+.sayfa-ust h1 { font-size: var(--step-4); }
 .sayfa-ust h2 { font-size: var(--step-3); margin-block: var(--space-4) var(--space-3); }
+.page[data-page="inner"] main > :last-child:not(.cta-bant) { padding-bottom: var(--space-5); }
+.search-again > summary { font-size: 1.125rem; }
+@media (min-width: 900px) {
+  .sayfa-ust .arama { display: flex; align-items: stretch; }
+  .sayfa-ust .arama-tarihler { flex: 4 1 0; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr); }
+  .sayfa-ust .arama > .alan { flex: 1.25 1 0; }
+  .sayfa-ust .arama .btn { min-width: 9.5rem; }
+}
+/* Phones, answered search: the first car with its total and button belongs on the first screen. */
+@media (max-width: 719px) {
+  .yol { padding-top: .25rem; }
+  .sayfa-ust:has(.search-again) { padding-block: 0; }
+  .sayfa-ust:has(.search-again) h1 { font: 900 min(2.125rem, 8.4vw)/1 var(--font-display); margin: 0; }
+  .search-again > summary { min-height: 44px; font-size: var(--step-0); }
+  .op-list-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .op-list-head .sonuc-ozet { grid-column: 1; }
+  .op-list-head :is(.fleet-filter[open], .op-chips) { grid-column: 1 / -1; }
+  .op-list-head .sonuc-ozet .muted, .op-list-head .op-chips { font-size: .875rem; line-height: 1.3; }
+  .op-list-head .op-chips { gap: .2rem 1rem; }
+}
 
-/* ---- Request form ---- */
-.talep-form fieldset { padding: var(--space-3) var(--space-3) var(--space-3) 1.25rem; background: none; border: var(--w) solid var(--paint); border-right: 0; }
-.talep-form legend { float: left; margin: 0; padding: 0; font: 800 2rem/1 var(--font-display); }
-.talep-form .btn { min-height: 60px; font-size: 1.5rem; }
-.ozet-kart { padding: 14px 14px 0; background: none; border: var(--w) solid var(--paint); border-bottom: 0; }
-.ozet-kart-ic { padding: 1.1rem 0; }
-.ozet-kart h2 { font-size: 2rem; }
+.ilkeler, .kanallar { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 0; padding-left: var(--w); }
+.ilkeler li, .kanallar li { margin-left: calc(-1 * var(--w)); padding: 1.25rem 1.25rem 2rem; border: solid var(--paint); border-width: calc(2 * var(--w)) var(--w) 0; }
+.ilkeler li::before { content: none; }
+.ilkeler strong, .kanallar :is(h2, h3) { margin-bottom: .6rem; font: 900 2rem/1 var(--font-display); }
+.ilkeler span { color: inherit; }
+.buyuk-baglanti { font: 900 1.75rem/1.1 var(--font-display); color: inherit; }
+.kanallar a[href^="mailto"] { font-size: min(1.25rem, 5.5vw); }
+.kanallar a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
+@media (max-width: 559px) { .ilkeler li, .kanallar li { padding-bottom: 1.25rem; border-width: var(--w) 0 0; padding-inline: 0; margin-left: 0; } .ilkeler, .kanallar { padding: 0; } }
+.bolum-kontrast { background: none; border: 0; }
 
-/* The missing page is bay number 404: empty. */
-.hata-kod { display: grid; align-items: end; width: 7rem; height: 8rem; margin: 0 0 var(--space-3); padding: 0 0 .4rem; border: var(--w) solid var(--paint); border-bottom: 0; font: 900 3.5rem/.8 var(--font-display); text-align: center; color: inherit; }
-@media (min-width: 900px) { .hata-kod { float: right; width: 160px; height: 300px; font-size: 5rem; } }
+/* An article is a printed sheet lying on the floor. */
+.sayfa-ust + .metin, h1 + .metin { margin-top: var(--space-3); }
+.metin { max-width: 800px; padding: clamp(1.25rem, 4vw, 3rem); background: var(--surface); font-size: 1.125rem; line-height: 1.65; }
+.metin h2, .metin h3 { font-family: var(--font-display); }
+.metin h2 { font-size: var(--step-2); }
+.alt-baslik, .kunye { color: inherit; }
+.blog-kapak { max-width: 800px; margin-bottom: 0; }
+.yazi-cta { max-width: 800px; margin-top: 0; padding: var(--space-3); background: var(--night-bg); color: var(--night-ink); }
+.yazi-cta strong { font: 900 2rem/1 var(--font-display); }
+.yazi-cta p { color: inherit; }
 
-/* ---- Listing detail ---- */
-.op-detail { padding-block: var(--space-2) var(--space-5); }
-.op-detail h1 { font-size: var(--step-4); line-height: .94; }
-.op-detail-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.op-detail-head > div:first-child { min-width: 0; flex: 1 1 auto; }
-.op-detail-car { display: none; }
-.op-quick { display: grid; gap: var(--space-2); justify-content: stretch; }
-.op-action-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: .5rem; }
-.op-cover { padding-bottom: 14px; }
-.op-cover img, .op-cover-empty { aspect-ratio: 4 / 3; }
-.op-cover-empty { display: grid; place-items: center; }
-.op-gallery { grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); gap: 0; }
-.op-gallery li { margin-bottom: calc(-1 * var(--w)); padding: 8px; border: var(--w) solid var(--paint); border-bottom: 0; }
-.op-panel { align-self: start; border: 0; }
-.op-panel h2 { font-size: 2rem; }
-.op-panel .alan input, .op-panel .alan select { background-color: var(--bg); }
-.op-detail .detay { grid-template-columns: minmax(0, 1fr); grid-template-areas: "bas" "kapak" "panel" "galeri" "terms"; }
-.op-detail .op-terms { grid-area: terms; align-self: start; }
-.tarife-tablo td strong { font: 800 1.625rem/1.1 var(--font-display); }
-.tarife-tablo tr:first-child td strong { font: 900 2.75rem/1 var(--font-display); text-decoration: none; }
+/* ---- Request form: painted bays with white fields; the ticket carries car, dates and total. ---- */
+.talep-form fieldset { padding: var(--space-3) 0 var(--space-3) 1.5rem; background: none; border: solid var(--paint); border-width: calc(2 * var(--w)) 0 0 var(--w); }
+.talep-form legend { float: left; margin: 0; padding: 0; font: 900 var(--step-2)/1 var(--font-paint); }
+.talep-form legend + * { clear: both; }
+.talep-form .alan { color: inherit; font-weight: 600; }
+.talep-form .alan :is(input, select, textarea) { min-height: 54px; border: 0; background-color: var(--surface); font-weight: 600; }
+.talep-form .alan :focus-visible { outline: 4px solid var(--accent); outline-offset: 0; box-shadow: 0 0 0 7px var(--accent-ink); }
+.talep-form .zorunlu, .talep-form .alan-ipucu { color: inherit; font-weight: 400; }
+.talep-form > .btn { min-height: 66px; font-size: 1.875rem; }
+/* The ticket: perforated at both ends, the stub with a bar code at the foot. */
+.ozet-kart {
+  position: relative; padding: 14px 0; overflow: visible; background: var(--surface); border: 0;
+  mask: radial-gradient(circle 7px at 11px 0, transparent 98%, currentColor) 0 0 / 22px 51% repeat-x, radial-gradient(circle 7px at 11px 100%, transparent 98%, currentColor) 0 100% / 22px 51% repeat-x;
+}
+.ozet-kart img { padding: 12px 18px 0; }
+.ozet-kart-ic { padding: 1rem 18px 0; }
+.ozet-kart h2 { font: 900 2.25rem/1 var(--font-display); }
+.ozet-kart .stay-total { margin-top: .35rem; padding-top: .75rem; border-top: 4px dashed var(--ink); }
+.ozet-kart .stay-total strong, .ozet-kart .tutar { font: 900 4rem/.9 var(--font-display); text-decoration: none; }
+.ozet-kart::after { content: ""; display: block; height: 46px; margin: 1rem 18px 8px; background: repeating-linear-gradient(90deg, var(--ink) 0 3px, transparent 3px 5px, var(--ink) 5px 6px, transparent 6px 10px, var(--ink) 10px 15px, transparent 15px 17px, var(--ink) 17px 19px, transparent 19px 24px); }
+@media (min-width: 960px) { .talep .ozet-kart { position: sticky; top: 104px; } }
+@media (max-width: 959px) {
+  .ozet-kart { grid-template-columns: 8.25rem minmax(0, 1fr); gap: 0 .9rem; padding-block: 18px; }
+  .ozet-kart img { grid-row: 1; padding: 0 0 0 14px; aspect-ratio: 1; }
+  .ozet-kart-ic { padding: 0 14px 0 0; }
+  .ozet-kart:not(:has(img)) .ozet-kart-ic { grid-column: 1 / -1; padding-left: 14px; }
+  .ozet-kart h2 { font-size: 1.5rem; }
+  .ozet-kart .stay-total { margin: 0; padding-top: .35rem; border-width: 3px; }
+  .ozet-kart .stay-total strong, .ozet-kart .tutar { font-size: 3rem; }
+  .ozet-kart::after { display: none; }
+  .talep { gap: var(--space-3); }
+}
+@media (max-width: 719px) { .page:has(.talep) .sayfa-ust h1 { font-size: 2.75rem; } .page:has(.talep) .sayfa-ust { padding-block: .25rem .5rem; } .page:has(.talep) .giris { font-size: 1rem; line-height: 1.4; } }
+
+/* Request received: the barrier is open. */
+.onay-isaret { width: 60px; height: 112px; margin: 150px 0 var(--space-3); border: 4px solid var(--day-bg); border-radius: 0; background: var(--night-bg); }
+.onay-isaret::after { left: 26px; top: 20px; width: min(420px, 62vw); height: 26px; background: var(--hazard); border: 4px solid var(--accent-ink); transform-origin: 0 50%; transform: rotate(-38deg); animation: op-open 1.1s .25s cubic-bezier(.3, .1, .2, 1) backwards; }
+@keyframes op-open { from { transform: rotate(0deg); } }
+@media (min-width: 720px) { .onay-isaret::after { width: 520px; transform: rotate(-15deg); } }
+.wrap-dar.sayfa-ust { max-width: 1160px; }
+
+/* The missing page: the wrong level. */
+.hata-kod { width: fit-content; margin: 0 0 var(--space-2); padding: .02em .12em .06em; background: var(--night-bg); border: 4px solid var(--day-bg); color: var(--accent); font: 900 clamp(9rem, 40vw, 24rem)/.86 var(--font-display); }
+@media (min-width: 900px) { .hata-kod { float: right; margin-left: var(--space-4); } }
+
+/* ---- Listing ---- */
+.op-detail { padding-block: var(--space-1) var(--space-5); }
+.op-detail .detay { grid-template-columns: minmax(0, 1fr); grid-template-areas: "bas" "kapak" "panel" "galeri" "rules"; }
+.op-detail .detay-bas { display: grid; gap: .75rem; }
+.op-detail h1 { font-size: clamp(2.5rem, 1.6rem + 4vw, 5.5rem); margin: 0; }
+.op-detail .detay-bas p { color: inherit; margin: 0; }
+.op-detail .detay-bas .op-amount { font-size: 5.25rem; color: var(--price-ink); }
+.op-quick .btn { padding-inline: .4rem; font-size: 1.25rem; }
+.op-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: .5rem; }
+.op-cover { position: relative; border: solid var(--paint); border-width: calc(2 * var(--w)) var(--w) 0; padding: 14px 14px 0; }
+.op-cover img { aspect-ratio: 4 / 3; border: 4px solid var(--day-bg); }
+.op-cover-car { --u: min(.75px, .17vw); display: grid; place-items: center; min-height: calc(500 * var(--u)); }
+.op-gallery { grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); gap: var(--w); }
+.op-gallery img { aspect-ratio: 4 / 3; border: 3px solid var(--day-bg); }
+.op-detail-rules { grid-area: rules; }
+/* The pay machine. */
+.op-machine { align-self: start; padding: var(--space-3); background: var(--surface); border: 0; border-top: 20px solid var(--accent); border-image: var(--hazard) 20 0 0 0; }
+.op-machine h2 { font: 900 2.25rem/1 var(--font-display); }
+.op-machine .arama .alan { border: 2px solid var(--line-strong); }
+.op-machine .arama { gap: .5rem; } .op-machine .arama-tarihler { gap: .5rem; }
+.op-machine .arama .btn { background: transparent; color: var(--ink); border-color: var(--ink); font-size: 1.375rem; min-height: 52px; }
+.op-machine .stay-total { padding-block: .5rem; border-bottom: 4px solid var(--ink); }
+.op-machine .stay-total strong { font: 900 3.75rem/.9 var(--font-display); }
+.op-machine .tarife-tablo td strong, .op-machine .tarife-tablo tr:first-child td strong { font: 900 1.875rem/1 var(--font-display); text-decoration: none; }
 @media (min-width: 960px) {
+  .op-detail .detay { grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); grid-template-areas: "bas bas" "kapak panel" "galeri panel" "rules panel"; grid-template-rows: auto auto auto minmax(0, 1fr); }
+  .op-detail .detay-bas { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-4); }
+  .op-detail .detay-bas .op-amount { font-size: 8.5rem; }
+  .op-detail-price { text-align: right; }
   .op-quick { display: none; }
-  .op-detail .detay { grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); grid-template-areas: "bas bas" "kapak panel" "galeri panel" "terms panel"; grid-template-rows: auto auto auto minmax(0, 1fr); }
-  .op-detail-car { --u: .5px; --turn: -90deg; --dx: -1; --dy: 0; display: block; flex: none; width: 300px; border: var(--w) solid var(--paint); border-left: 0; }
-  .op-detail-car .op-stall { height: 122px; }
+  .op-machine { top: 100px; }
+  .op-detail-rules .op-rules { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .bolum-ic > h2 { font-size: var(--step-3); }
-.ozellik-tablo { background: none; border: 0; }
-.ozellik-tablo th, .ozellik-tablo td { padding-inline: 0; }
+.ozellik-tablo { background: none; border: 0; max-width: none; }
+.ozellik-tablo tbody { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 var(--space-4); }
+.ozellik-tablo tr { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); border-bottom: 3px solid var(--paint); }
+.ozellik-tablo th, .ozellik-tablo td { width: auto; padding-inline: 0; border: 0; color: inherit; }
+.ozellik-tablo td { font-weight: 700; }
 
-/* ---- Footer: bare asphalt, dark in both schemes ---- */
-.op-footer { --ink: var(--night-ink); --focus: var(--night-ink); padding-top: var(--space-5); background: var(--night-bg); color: var(--night-ink); }
-.op-footer-inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-4) 0; }
-.op-footer-inner > div { padding: 0 1.25rem .5rem; border-left: var(--w) solid var(--night-ink); }
-.op-footer ul { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+/* ---- Footer: the street outside, dark in both schemes ---- */
+.op-footer { --ink: var(--night-ink); --focus: var(--night-ink); padding-top: var(--space-5); background: var(--night-bg); color: var(--night-ink); border-top: 20px solid var(--accent); border-image: var(--hazard) 20 0 0 0; }
+.op-footer-inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-4) var(--space-3); }
+.op-footer ul { display: grid; gap: .1rem; margin: 0; padding: 0; list-style: none; }
 .op-footer li { min-width: 0; overflow-wrap: anywhere; }
+.op-footer li a { display: inline-flex; align-items: center; min-height: 40px; }
 .op-footer a { color: var(--night-ink); }
 .op-footer-brand p { margin: .5rem 0 0; }
-.op-footer-title { margin: 0 0 .6rem; font: 800 1.5rem/1 var(--font-display); }
-.op-footer-tel { font: 800 1.75rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.op-footer-title { margin: 0 0 .4rem; font: 900 1.75rem/1 var(--font-display); }
+.op-footer-tel { font: 900 2rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
 .op-footer-end { margin-top: var(--space-4); padding-block: var(--space-2); font-size: var(--step--1); }
