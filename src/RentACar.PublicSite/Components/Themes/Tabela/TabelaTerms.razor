@@ -1,0 +1,59 @@
+@using RentACar.Application.Fleet
+
+@* The company's terms as road signs (home page and listing detail). The colours keep their meaning from the road: a blue
+   disc is a MINIMUM (age, licence years), a red ring is a MAXIMUM (daily distance), and the white disc with black stripes
+   ends a limit (no distance limit). What needs words stands on white rectangular signs. A value the company did not enter
+   has no sign (T2). *@
+
+@if (Facts is { } f)
+{
+    var plates = Plates(f).ToList();
+    <div class="tb-terms-signs">
+        @if (f.MinYas is not null || f.MinEhliyetYili > 0 || f.KmSinirsiz || f.GunlukKmSiniri is not null)
+        {
+            <dl class="tb-discs">
+                @if (f.MinYas is { } age) { @Disc("Alt yaş sınırı", "tb-least", age) }
+                @if (f.MinEhliyetYili is { } years and > 0) { @Disc("En az ehliyet yılı", "tb-least", years) }
+                @if (f.KmSinirsiz) { @Disc("Kilometre sınırı yok", "tb-no-limit", null) }
+                else if (f.GunlukKmSiniri is { } km) { @Disc("Günlük km sınırı", "tb-limit", km) }
+            </dl>
+        }
+        @if (plates.Count > 0)
+        {
+            <dl class="tb-written">
+                @foreach (var (label, amount, text) in plates)
+                {
+                    <div class="tb-plate tb-term">
+                        <dt>@label</dt>
+                        @if (amount is not null) { <dd class="tb-term-amount">@amount</dd> }
+                        @if (text is not null) { <dd>@text</dd> }
+                    </div>
+                }
+            </dl>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public SiteFacts? Facts { get; set; }
+
+    /// <summary>One round sign and its caption plate. The number of digits (at most four) lets css pick a letter size that
+    /// fits inside the ring; no value = the sign itself is the statement.</summary>
+    private static RenderFragment Disc(string label, string kind, int? value) => __builder =>
+    {
+        <div class="tb-round">
+            <dt class="tb-plate">@label</dt>
+            <dd class="tb-disc @kind" data-digits="@(value is { } v ? Math.Min(4, v.ToString(System.Globalization.CultureInfo.InvariantCulture).Length) : null)">
+                @if (value is null) { <span class="gorunmez">Sınırsız</span> } else { @value }
+            </dd>
+        </div>
+    };
+
+    private static IEnumerable<(string Label, string? Amount, string? Text)> Plates(SiteFacts f)
+    {
+        var note = string.IsNullOrWhiteSpace(f.DepozitoAciklama) ? null : f.DepozitoAciklama.Trim();
+        if (f.DepozitoTutari is { } deposit) yield return ("Depozito", deposit == 0 ? "Alınmıyor" : PriceText.Tl(deposit), note);
+        else if (note is not null) yield return ("Depozito", null, note);
+        foreach (var line in SiteFactsText.Lines(f).Where(l => l.Label is "Sigorta" or "İptal")) yield return (line.Label, null, line.Text);
+    }
+}

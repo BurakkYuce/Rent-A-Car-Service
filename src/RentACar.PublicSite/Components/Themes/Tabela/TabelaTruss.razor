@@ -1,0 +1,74 @@
+@using System.Globalization
+
+@* The steel of the gantry: a box truss between two columns. Decoration only (aria-hidden).
+
+   The truss is ONE bay (88 x 84) repeated as an SVG pattern, so it is as long as the screen needs and never stretched.
+   Every member is a tube lit from above: dark underside, steel body, one light line along its upper edge. The far side of
+   the box is drawn first, higher and to the right, in the darker steel. The pattern id is unique on the page because only
+   the welcome area prints this component. *@
+
+<svg class="tb-truss" viewBox="0 0 4048 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <defs>
+        <pattern id="tb-truss-bay" width="88" height="84" patternUnits="userSpaceOnUse">
+            <g class="tb-far">
+                @foreach (var (x1, y1, x2, y2) in Far) { <line x1="@x1" y1="@y1" x2="@x2" y2="@y2" /> }
+            </g>
+            @foreach (var (x1, y1, x2, y2) in Braces) { @Tube(x1, y1, x2, y2, 4) }
+            @foreach (var (x1, y1, x2, y2) in Web) { @Tube(x1, y1, x2, y2, 6) }
+            @Tube(0, 21, 88, 21, 11)
+            @Tube(0, 73, 88, 73, 11)
+            @foreach (var x in new[] { 0, 88 })
+            {
+                <path class="tb-gusset" d="@($"M{x - 17} 67h34l-9-14h-16z")" />
+                <path class="tb-bolt" d="@Bolts(x, 60)" />
+            }
+            <path class="tb-gusset" d="M27 27h34l-9 14h-16z" />
+            <path class="tb-bolt" d="@Bolts(44, 34)" />
+        </pattern>
+    </defs>
+    <rect width="4048" height="84" fill="url(#tb-truss-bay)" />
+</svg>
+@foreach (var side in new[] { "left", "right" })
+{
+    <svg class="@($"tb-column tb-column-{side}")" width="46" aria-hidden="true" focusable="false">
+        <rect class="tb-s-dark" x="7" y="4" width="32" height="100%" />
+        <rect class="tb-s-mid" x="7" y="4" width="24" height="100%" />
+        <rect class="tb-s-light" x="11" y="4" width="5" height="100%" />
+        <rect class="tb-s-dark" x="3" y="0" width="40" height="8" rx="2" />
+        <rect class="tb-s-light" x="3" y="0" width="40" height="3" rx="1.5" />
+        @foreach (var y in new[] { 12, 64 })
+        {
+            <rect class="tb-s-dark" x="0" y="@y" width="46" height="19" rx="2" />
+            <rect class="tb-s-mid" x="0" y="@y" width="46" height="16" rx="2" />
+            <path class="tb-bolt" d="@($"M6 {y + 8}h.01M15 {y + 8}h.01M31 {y + 8}h.01M40 {y + 8}h.01")" />
+        }
+    </svg>
+}
+
+@code {
+    /// <summary>The far side: chords and diagonals, shifted by (12, -11) and running the other way.</summary>
+    private static readonly (int, int, int, int)[] Far =
+        [(0, 9, 88, 9), (0, 61, 88, 61), (12, 9, 56, 61), (56, 61, 100, 9), (-32, 61, 12, 9)];
+
+    /// <summary>Short members that tie the two sides together at every node.</summary>
+    private static readonly (int, int, int, int)[] Braces = [(0, 21, 12, 9), (44, 21, 56, 9), (88, 21, 100, 9), (44, 73, 56, 61)];
+
+    /// <summary>Uprights and diagonals of the near side; members on the edge are drawn in both halves of the bay.</summary>
+    private static readonly (int, int, int, int)[] Web =
+        [(0, 21, 0, 73), (88, 21, 88, 73), (44, 21, 44, 73), (0, 73, 44, 21), (44, 21, 88, 73)];
+
+    private static string N(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+    /// <summary>A round member: shadow side, body, and the light on the edge that looks up.</summary>
+    private static RenderFragment Tube(double x1, double y1, double x2, double y2, double width) => __builder =>
+    {
+        var length = Math.Sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
+        var (nx, ny) = ((y2 - y1) / length, -(x2 - x1) / length);
+        if (ny > 0 || (ny == 0 && nx > 0)) (nx, ny) = (-nx, -ny);
+        <line class="tb-l-dark" stroke-width="@N(width)" x1="@N(x1)" y1="@N(y1)" x2="@N(x2)" y2="@N(y2)" />
+        <line class="tb-l-mid" stroke-width="@N(width * .7)" x1="@N(x1 + nx * width * .15)" y1="@N(y1 + ny * width * .15)" x2="@N(x2 + nx * width * .15)" y2="@N(y2 + ny * width * .15)" />
+        <line class="tb-l-light" stroke-width="@N(width * .2)" x1="@N(x1 + nx * width * .27)" y1="@N(y1 + ny * width * .27)" x2="@N(x2 + nx * width * .27)" y2="@N(y2 + ny * width * .27)" />
+    };
+
+    private static string Bolts(int x, int y) => $"M{x - 8} {y + 3}h.01M{x} {y + 3}h.01M{x + 8} {y + 3}h.01M{x - 4} {y - 3}h.01M{x + 4} {y - 3}h.01";
+}

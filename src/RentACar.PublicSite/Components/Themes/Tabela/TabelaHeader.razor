@@ -1,14 +1,15 @@
 @using RentACar.Application.Fleet
+@inject ThemeAccessor Themes
 
 @* Theme "tabela": Header slot. FIXED signature (Components/Themes/README.md): Branding, Nav.
 
-   Phones: brand and menu only; phone and WhatsApp sit in the action bar at the bottom of the screen (MainLayout). Wide
-   screens also show the phone number as text, because a desktop cannot open `tel:`. No channel, no element (T2). The
-   menu is a <details> element: the site has no script. *@
+   A strip of the same sky the signs stand in. Phones: brand and menu only; phone and WhatsApp sit in the action bar at the
+   bottom of the screen (MainLayout). Wide screens also show the phone number as text, because a desktop cannot open
+   `tel:`. No channel, no element (T2). The menu is a <details> element: the site has no script. *@
 
-<header class="tb-bar">
+<header class="tb-bar @(_ownColor ? "tb-own-color" : null)">
     <div class="wrap tb-bar-inner">
-        <a class="tb-brand" href="/" aria-label="@($"{Name} ana sayfa")">
+        <a class="tb-brand @(Name.Length > 28 ? "tb-brand-long" : null)" href="/" aria-label="@($"{Name} ana sayfa")">
             <BrandMark Name="@Name" LogoVersion="@Branding?.LogoVersion" />
         </a>
         <nav class="tb-nav" aria-label="Ana menü">
@@ -41,5 +42,13 @@
     private ContactLinks _contact = ContactLinks.From(null);
     private string Name => string.IsNullOrWhiteSpace(Branding?.BrandName) ? "RentPro" : Branding!.BrandName!;
 
-    protected override void OnParametersSet() => _contact = ContactLinks.From(Branding, Name);
+    /// <summary>The company chose its own main colour: css gives it to the search button and the arrow boards. The header is on
+    /// every page, so it carries the mark.</summary>
+    private bool _ownColor;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _contact = ContactLinks.From(Branding, Name);
+        _ownColor = (await Themes.GetAppearanceAsync()).CustomPrimary is not null;
+    }
 }
