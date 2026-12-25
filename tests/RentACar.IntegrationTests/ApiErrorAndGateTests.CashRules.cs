@@ -141,4 +141,44 @@ public sealed partial class ApiErrorAndGateTests
         }
         Assert.Empty((await c.GetFromJsonAsync<List<JsonElement>>("/api/v1/reports/account-ledger?type=Kasa"))!);
     }
+
+    /// <summary>Client data that does not fit gives 400 on every other write/read endpoint too, never 500.</summary>
+    [Fact]
+    public async Task Oversized_values_get_400_on_all_endpoints()
+    {
+        using var api = new ApiFactory(fx.AppConnectionString);
+        var t = await TenantAsync();
+        var c = await api.LoginClientAsync(t.Code, "umit", t.Password);
+        var rental = await RentalAsync(c);
+        var vehicle = await CreateAsync(c, "/api/v1/vehicles", Vehicle());
+        var (start, longText) = (TestZaman.DaysLater(20), new string('x', 5000));
+        object Booking(decimal dailyRate = 100m, decimal? ota = null, string? note = null, string? office = null, decimal fuel = 0m) => new
+        { musteriId = rental.CustomerId, vehicleId = vehicle, basTar = start, bitTar = start.AddDays(3), gunlukUcret = dailyRate, otaCdw = ota, aciklama = note, cikisOfisi = office, yakitBirimUcret = fuel };
+
+        var failures = new List<string>();
+        foreach (var (url, body) in new (string, object)[]
+                 {
+                     ("customers", new { tip = "Bireysel", ad = longText }),
+                     ("customers", new { tip = "Bireysel", ad = "Risk", riskLimiti = ColumnLimit }),
+                     ("customers", new { tip = "Bireysel", ad = "Risk", riskLimiti = decimal.MaxValue }),
+                     ("vehicles", new { plaka = "34" + longText }),
+                     ("vehicles", new { plaka = "34ABC987", marka = longText }),
+                     ("ek-hizmetler", new { kod = "BIG", ad = "Big", birimUcret = ColumnLimit }),
+                     ("ek-hizmetler", new { kod = "LONG", ad = longText, birimUcret = 1m }),
+                     ("reservations", Booking(ColumnLimit)), ("reservations", Booking(decimal.MaxValue)), ("reservations", Booking(ota: ColumnLimit)),
+                     ("reservations", Booking(note: longText)), ("reservations", Booking(office: longText)), ("reservations", Booking(fuel: decimal.MinValue)),
+                     ("rentals", Booking(ColumnLimit)), ("rentals", Booking(decimal.MaxValue)), ("rentals", Booking(note: longText)),
+                 })
+        {
+            var resp = await c.PostAsJsonAsync($"/api/v1/{url}", body);
+            if (resp.StatusCode != HttpStatusCode.BadRequest)
+                failures.Add($"{(int)resp.StatusCode} {url} {JsonSerializer.Serialize(body).Replace(longText, "<long>")}");
+        }
+        foreach (var url in new[] { "customers", "vehicles" })
+        {
+            var resp = await c.GetAsync($"/api/v1/{url}?page={int.MaxValue}&pageSize=100");
+            if (resp.StatusCode == HttpStatusCode.InternalServerError) failures.Add($"500 {url} page");
+        }
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
 }

@@ -3,6 +3,7 @@ using RentACar.Application.Bookings;
 using RentACar.Application.Common;
 using RentACar.Application.Customers;
 using RentACar.Application.Vehicles;
+using RentACar.Infrastructure.Persistence;
 
 namespace RentACar.Api.Common;
 
@@ -12,7 +13,7 @@ public sealed record ApiError(string Error, string Message,
 
 /// <summary>
 /// Domain/uygulama istisnalarını tutarlı HTTP durum + JSON zarfına çevirir:
-///   ValidationException → 400, availability conflict/concurrent change → 409 (conflict), duplicate national id/tax no/plate
+///   ValidationException and data that does not fit its column → 400, availability conflict/concurrent change → 409 (conflict), duplicate national id/tax no/plate
 ///   → 409 (duplicate), repeated operation → 409 (duplicate_submission), permission denied → 403, anything else → 500.
 /// İş kuralı hataları log'a WARNING, beklenmeyenler ERROR olarak yazılır.
 /// </summary>
@@ -51,6 +52,12 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
         catch (BadHttpRequestException ex)
         {
             await WriteAsync(ctx, ex.StatusCode, "bad_request", "İstek biçimi geçersiz (parametre ya da gövde okunamadı).");
+        }
+        // Client data that does not fit its column; still logged, because a limit is missing at the endpoint.
+        catch (Exception ex) when (ColumnOverflow.Is(ex))
+        {
+            logger.LogWarning(ex, "Kolona sığmayan veri: {Path}", ctx.Request.Path);
+            await WriteAsync(ctx, StatusCodes.Status400BadRequest, "validation", ColumnOverflow.Message);
         }
         catch (Exception ex)
         {
