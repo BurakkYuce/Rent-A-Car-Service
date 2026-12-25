@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RentACar.Application.Authorization;
 using RentACar.Application.Common;
+using RentACar.Application.Finance;
 using RentACar.Infrastructure.Persistence;
 using RentACar.Web.Api.Finance;
 using RentACar.Web.Identity;
@@ -44,51 +45,15 @@ public static partial class FinanceHubApi
 
     // ------------------------------------------------------------------ giriş sınırları
 
-    /// <summary>Tutar en çok 4 ondalık (<c>numeric(19,4)</c>): fazlası SESSİZCE yuvarlanmaz, 400.</summary>
-    internal static void AmountScale(decimal value, string field, int maxDecimals = 4)
-    {
-        if (decimal.Round(value, maxDecimals) != value)
-            throw new ValidationException($"En çok {maxDecimals} ondalık basamak girilebilir.", field);
-    }
-
-    /// <summary>Kur en çok 6 ondalık (<c>numeric(19,6)</c>).</summary>
-    internal static void RateScale(decimal? rate, string field = "kur")
-    {
-        if (rate is { } r && decimal.Round(r, 6) != r)
-            throw new ValidationException("Kur en çok 6 ondalık basamak olabilir.", field);
-    }
-
-    /// <summary>Para girdisinin ortak kuralları (F4.4 yardımcıları + ölçek): pozitif, kolona sığan tutar; ISO döviz;
-    /// pozitif, sığan kur; baz (tutar × kur) sınırı. Normalize döviz kodunu döner.</summary>
+    // Limits live in MoneyInputRules (shared with the external API); the short names keep the callers readable.
+    internal static void AmountScale(decimal value, string field, int maxDecimals = 4) => MoneyInputRules.AmountScale(value, field, maxDecimals);
+    internal static void RateScale(decimal? rate, string field = "kur") => MoneyInputRules.RateScale(rate, field);
     internal static string MoneyInput(decimal amount, string? currency, decimal? rate, string amountField = "tutar")
-    {
-        FinanceOpsApi.Amount(amount, amountField);
-        AmountScale(amount, amountField);
-        var code = FinanceOpsApi.NormalizeCurrency(currency);
-        FinanceOpsApi.Setup(rate);
-        RateScale(rate);
-        FinanceOpsApi.BaseLimit(amount, rate, amountField);
-        return code;
-    }
-
-    /// <summary>
-    /// F8.1a adversarial M1: kur boş bırakıldıysa servisin ÇÖZECEĞİ kuru (TRY=1; firma sabit kuru → TCMB) önceden çözüp
-    /// baz sınırını (tutar × kur &lt; 10^15) ONA da uygular. Önce sınır yalnız açık kurda denetleniyordu; dev bir sabit
-    /// kurla yazılan satır sonraki her toplamada taşma (500) üretiyordu. Açık kur <see cref="MoneyInput"/>'ta denetlendi.
-    /// Kur çözülemezse servisle aynı 400 (<c>kur</c> alanı).
-    /// </summary>
-    internal static async Task ResolvedBaseLimitAsync(
+        => MoneyInputRules.Money(amount, currency, rate, amountField);
+    internal static Task ResolvedBaseLimitAsync(
         RentACar.Application.ExchangeRates.ExchangeRateResolver rates, decimal amount, string currency, decimal? rate, DateTimeOffset? date,
         CancellationToken ct, string field = "tutar")
-    {
-        if (rate is not null) return;
-        decimal resolved = 0m;
-        try { resolved = await rates.ResolveAsync(currency, null, date, ct); }
-        catch (ValidationException ex) when (ex.GetType() == typeof(ValidationException) && ex.Alan is null)
-        { throw new ValidationException(ex.Message, "kur"); }
-        if (!RentACar.Infrastructure.Persistence.Interceptors.LedgerAmountGuardInterceptor.IsWithinLimit(amount, resolved))
-            throw new ValidationException("Tutar × kur çok büyük.", field);
-    }
+        => MoneyInputRules.ResolvedBaseAsync(rates, amount, currency, rate, date, ct, field);
 
     /// <summary>İsteğe bağlı metin: boş → null, aksi Trim; kolon uzunluğu aşılırsa alan hatası.</summary>
     internal static string? Text(string? value, int max, string field)
