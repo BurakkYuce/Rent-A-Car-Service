@@ -2,16 +2,13 @@
 
 @* Theme "otopark": Card slot. FIXED signature (Components/Themes/README.md): Card, Dates.
 
-   TWO price modes: dates CHOSEN (Card.Days/Total filled) shows the total and "₺1.650 × 3 gün"; NO dates shows the daily
-   price and never says "müsait" (T1). The whole card leads to the listing (the heading link covers it with ::after);
+   No card box: the photo stands in a bay (three painted lines, the fourth side open) and name and price are written at its
+   mouth. TWO price modes: dates CHOSEN (Card.Days/Total filled) shows the total and "₺1.650 × 3 gün"; NO dates shows the
+   daily price and never says "müsait" (T1). The whole card leads to the listing (the heading link covers it with ::after);
    the two buttons are separate targets above it. No <a> inside an <a>. *@
 
 <article class="op-card">
-    @if (!string.IsNullOrWhiteSpace(Card.Badge))
-    {
-        <p class="op-badge">@Card.Badge</p>
-    }
-    <div class="op-card-photo">
+    <div class="op-frame op-card-photo">
         @if (Card.CoverPhotoId is { } photoId)
         {
             @* Small image (400 px), lazy; only the first card of the first screen (Priority) loads at once. *@
@@ -20,33 +17,34 @@
         }
         else
         {
-            <VehicleSilhouette />
+            <OtoparkCar Name="@Card.Baslik" Features="Card.AllFeatures" />
         }
     </div>
     <div class="op-card-body">
+        @if (!string.IsNullOrWhiteSpace(Card.Badge)) { <p class="op-badge">@Card.Badge</p> }
         <h3><a href="@Card.DetailUrl">@Card.Baslik</a></h3>
-        @if (MetaLine is { Length: > 0 } meta) { <p class="op-card-meta">@meta</p> }
-        @if (FleetFilter.SpecLine(Card) is { } spec) { <p class="op-card-spec">@spec</p> }
+        @if (MetaLine is { Length: > 0 } meta) { <p>@meta</p> }
+        @if (FleetFilter.SpecLine(Card) is { } spec) { <p>@spec</p> }
     </div>
     <div class="op-card-price">
         @if (Card.Days is { } days && Card.Total is { } total)
         {
-            <p class="op-price"><span class="op-unit">@PriceText.Count(days) gün</span> <span class="op-amount">@PriceText.Tl(total)</span></p>
+            <p class="op-price"><span class="op-amount">@PriceText.Tl(total)</span> <span>@PriceText.Count(days) gün</span></p>
             <p class="op-price-note">@PriceText.Tl(Card.GunlukFiyat) × @PriceText.Count(days) gün, @VatText</p>
         }
         else
         {
-            <p class="op-price"><span class="op-amount">@PriceText.Tl(Card.GunlukFiyat)</span> <span class="op-unit">/ gün</span></p>
+            <p class="op-price"><span class="op-amount">@PriceText.Tl(Card.GunlukFiyat)</span> <span>/ gün</span></p>
             <p class="op-price-note">@VatText</p>
         }
-        <div class="op-card-actions">
-            <a class="btn btn-brand" href="@Card.QuoteUrl">Rezervasyon talebi</a>
-            @if (Card.WhatsAppLink is not null)
-            {
-                @* The accessible name starts with the visible label (WCAG 2.5.3) and names the car. *@
-                <a class="btn btn-cizgi" href="@Card.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp<span class="gorunmez">'tan sor: @Card.Baslik</span></a>
-            }
-        </div>
+    </div>
+    <div class="op-card-actions">
+        <a class="btn btn-brand" href="@Card.QuoteUrl">Rezervasyon talebi</a>
+        @if (Card.WhatsAppLink is not null)
+        {
+            @* The accessible name starts with the visible label (WCAG 2.5.3) and names the car. *@
+            <a class="btn btn-cizgi" href="@Card.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp<span class="gorunmez">'tan sor: @Card.Baslik</span></a>
+        }
     </div>
 </article>
 

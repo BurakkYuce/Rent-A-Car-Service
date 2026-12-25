@@ -6,14 +6,14 @@ namespace RentACar.PublicSite.Components.Themes.Otopark;
 /// only lists it, so work on one theme touches no shared file.</summary>
 public static class OtoparkTheme
 {
-    /// <summary>Starting fonts, shared by all four themes until the design brings its own. The lira sign (U+20BA) is in
-    /// latin-ext, Turkish letters are in both files.</summary>
+    /// <summary>Big Shoulders (tall, narrow: floor lettering) and Hanken Grotesk, both variable. The lira sign (U+20BA) is
+    /// in latin-ext, Turkish letters are in both files.</summary>
     private static readonly IReadOnlyList<ThemeFont> Fonts =
     [
-        new("Plus Jakarta Sans", "700 800", "fonts/plus-jakarta-sans-latin-ext.woff2", SiteThemes.LatinExt),
-        new("Plus Jakarta Sans", "700 800", "fonts/plus-jakarta-sans-latin.woff2", SiteThemes.Latin),
-        new("Public Sans", "400 600", "fonts/public-sans-latin-ext.woff2", SiteThemes.LatinExt),
-        new("Public Sans", "400 600", "fonts/public-sans-latin.woff2", SiteThemes.Latin),
+        new("Big Shoulders", "600 900", "fonts/big-shoulders-latin-ext.woff2", SiteThemes.LatinExt),
+        new("Big Shoulders", "600 900", "fonts/big-shoulders-latin.woff2", SiteThemes.Latin),
+        new("Hanken Grotesk", "400 700", "fonts/hanken-grotesk-latin-ext.woff2", SiteThemes.LatinExt),
+        new("Hanken Grotesk", "400 700", "fonts/hanken-grotesk-latin.woff2", SiteThemes.Latin),
     ];
 
     public static readonly SiteTheme Theme = new(SiteThemeKeys.Otopark, "Otopark",

@@ -2,10 +2,12 @@
 
 @* Theme "otopark": Header slot. FIXED signature (Components/Themes/README.md): Branding, Nav.
 
-   Phones: brand and menu only; phone and WhatsApp sit in the action bar at the bottom of the screen (MainLayout). Wide
-   screens also show the phone number as text, because a desktop cannot open `tel:`. No channel, no element (T2). The
-   menu is a <details> element: the site has no script. *@
+   The bar has the colour of the floor, so on every page the paint starts at the top edge of the screen. Phones: brand and
+   menu only; phone and WhatsApp sit in the action bar at the bottom of the screen (MainLayout). Wide screens also show the
+   phone number as text, because a desktop cannot open `tel:`. No channel, no element (T2). The menu is a <details>
+   element: the site has no script. *@
 
+<OtoparkCarShapes />
 <header class="op-bar">
     <div class="wrap op-bar-inner">
         <a class="op-brand" href="/" aria-label="@($"{Name} ana sayfa")">
@@ -20,7 +22,7 @@
         }
         @if (_contact.WaLink is not null)
         {
-            <a class="btn btn-wa op-bar-wa" href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <a class="btn btn-cizgi op-bar-wa" href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp</a>
         }
         <details class="op-menu">
             <summary>Menü</summary>
