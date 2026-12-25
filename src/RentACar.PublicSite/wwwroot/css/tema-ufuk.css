@@ -157,7 +157,8 @@
   /* Side padding of a full-width band whose content follows .wrap. */
   --side: max(var(--gutter), calc((100% - 1160px) / 2 + var(--gutter)));
 
-  /* Outlines used as css masks: the colour always comes from a token. */
+  /* Outlines used as css masks (the colour always comes from a token). To edit one by hand: closed path, 1440 wide and 100 high, filled down to
+     y = 100, stretched to the element, no repeat; town and windows keep their proportions and repeat in x; photo is 1440 x 1000, road and marks 600 x 300. */
   --shape-hills: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V56C150 24 300 18 460 36C640 58 760 76 930 60C1110 42 1250 12 1440 30V100Z'/%3E%3C/svg%3E");
   --shape-hills-far: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V60C120 34 240 52 380 34C560 10 700 24 860 38C1020 54 1160 18 1290 20C1360 22 1400 34 1440 42V100Z'/%3E%3C/svg%3E");
   --shape-crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100V84C200 78 400 8 600 8H840C1040 8 1240 70 1440 62V100Z'/%3E%3C/svg%3E");
@@ -302,6 +303,12 @@ h1 { font-size: var(--step-4); }
 .uf-road { fill: var(--scene-road); }
 .uf-line { fill: var(--scene-line); }
 .uf-cap { fill: var(--scene-car); }
+/* The valley (UfukScene, Valley = true). */
+.uf-plain { fill: color-mix(in oklab, var(--scene-hill-far) 55%, var(--scene-sand)); }
+.uf-fold { fill: color-mix(in oklab, var(--scene-hill) 62%, var(--scene-sand)); }
+.uf-tuff { fill: color-mix(in oklab, var(--scene-wall) 55%, var(--scene-sand)); }
+.uf-tuff-shade { fill: color-mix(in oklab, var(--scene-hill) 48%, var(--scene-sand)); }
+.uf-basalt { fill: color-mix(in oklab, var(--scene-land) 52%, var(--scene-road)); }
 .uf-trunk { fill: color-mix(in oklab, var(--scene-road) 55%, var(--night-bg)); }
 .uf-tree { fill: color-mix(in oklab, var(--scene-land) 62%, var(--night-bg)); }
 .uf-tree-lit { fill: color-mix(in oklab, var(--scene-land) 86%, var(--night-bg)); }
@@ -357,10 +364,9 @@ h1 { font-size: var(--step-4); }
 .uf-c-tail { fill: color-mix(in oklab, var(--danger) 80%, var(--night-bg)); }
 .uf-c-rim, .uf-c-hub { fill: color-mix(in oklab, var(--scene-road) 78%, var(--night-bg)); }
 .uf-c-spoke { fill: color-mix(in oklab, var(--scene-line) 86%, var(--scene-road)); }
-.uf-c-beam { display: none; }
 /* The one entrance of the theme: transform only, nothing waits for it. */
 @media (prefers-reduced-motion: no-preference) {
-  .uf-parked .uf-car { animation: uf-drive-in 2.2s cubic-bezier(.17, .67, .3, 1) .15s backwards; }
+  .uf-parked .uf-car, .uf-parked::after { animation: uf-drive-in 2.2s cubic-bezier(.17, .67, .3, 1) .15s backwards; }
   .uf-c-wheel circle, .uf-c-wheel path { animation: uf-roll 2.2s cubic-bezier(.17, .67, .3, 1) .15s backwards; }
 }
 @keyframes uf-drive-in { from { transform: translateX(-100vw); } }
@@ -378,7 +384,10 @@ h1 { font-size: var(--step-4); }
       radial-gradient(circle at 64% 62%, color-mix(in oklab, var(--scene-sun) 82%, var(--scene-sky)) 0 9%, transparent 9.5%),
       radial-gradient(circle at 60% 26%, color-mix(in oklab, var(--scene-sun) 82%, var(--scene-sky)) 0 6%, transparent 6.5%), var(--scene-sun);
   }
-  .uf-c-beam { display: block; fill: var(--scene-sun); opacity: .15; }
+  /* The headlight: narrow at the lamp, wide and gone after two car lengths. */
+  .uf-parked { position: relative; }
+  @media (max-width: 1159px) { .uf-parked { margin-right: 28%; } }
+  .uf-parked::after { content: ""; position: absolute; left: 96.5%; top: 48%; width: 150%; height: 74%; pointer-events: none; background: linear-gradient(90deg, color-mix(in oklab, var(--scene-sun) 42%, transparent), color-mix(in oklab, var(--scene-sun) 13%, transparent) 45%, transparent); clip-path: polygon(0 14%, 100% 0, 100% 100%, 0 26%); }
   .uf-c-lamp { fill: var(--accent); }
   .uf-c-tail { fill: color-mix(in oklab, var(--danger) 60%, var(--scene-car)); }
 }
@@ -420,9 +429,13 @@ main > :not(.bolum, .uf-hero) + .cta-bant { margin-top: calc(var(--ridge) * 1.5 
 main > #howitworks::after { --edge: var(--shape-dune); }
 #terms { --ground: var(--scene-sea); --ground-ink: var(--scene-sea-ink); }
 main > #terms::before, main > #terms::after { --edge: var(--shape-shore); }
+/* No water in the valley: hills in place of the shore, and in front of the setting sun. */
+.uf-valley ~ .bolum { --shape-shore: var(--shape-hills); }
 #terms::before { transform: scaleX(-1); }
 #branches { --ground: var(--scene-sand); --ground-ink: var(--scene-sand-ink); }
 #faq { --ground: var(--bg-alt); }
+/* --brand-text is measured on --bg and --surface; on --bg-alt a company's own colour needs a little ink (4.45 for a red at night). */
+:is(#faq, .ozet-kart, .yazi-cta, .fleet-filter, .uf-detail-more .arama) a:not(.btn) { color: color-mix(in oklab, var(--brand-text) 84%, var(--ink)); }
 main > .cta-bant { --ground: var(--scene-land); --ground-ink: var(--scene-land-ink); }
 
 /* The company chooses the order, so two sections with one ground can meet: the second gets another shade ... */
@@ -455,20 +468,20 @@ main > .uf-fleet::after { --edge: var(--shape-crest-phone); transform: none; }
 .uf-stops > li { grid-column: 2; grid-row: calc(var(--i) + 1); min-width: 0; padding-bottom: 3rem; }
 .uf-route-end { grid-column: 2; grid-row: calc(var(--i) + 1); margin: 0; }
 @media (min-width: 900px) {
-  .uf-fleet { --road-w: clamp(150px, 17vw, 230px); }
+  .uf-fleet { --road-w: clamp(190px, 17vw, 230px); }
   main > .uf-fleet::after { --edge: var(--shape-crest); }
-  /* Equal rows; a car takes two of them and starts one row after the previous car, on the other side. */
-  .uf-route { grid-template-columns: minmax(0, 1fr) var(--road-w) minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); column-gap: 0; }
+  /* Two cars to a row. The left one starts under the heading; the right one is lifted beside the heading. */
+  .uf-route { --lift: 5.5rem; grid-template-columns: minmax(0, 1fr) var(--road-w) minmax(0, 1fr); column-gap: 0; }
   .uf-route-head { grid-column: 1; }
-  .uf-route-road { grid-column: 2; grid-row: 1 / span var(--rows); --up: calc(var(--space-4) + var(--ridge) * .92); }
+  .uf-route-road { grid-column: 2; grid-row: 1 / span calc(var(--pairs) + 1); --up: calc(var(--space-4) + var(--ridge) * .92); }
   .uf-rr-verge { stroke-width: 88px; }
   .uf-rr-asphalt { stroke-width: 72px; }
   .uf-rr-line { stroke-width: 62px; }
   .uf-rr-inner { stroke-width: 57px; }
   .uf-rr-dash { stroke-width: 3.5px; stroke-dasharray: 30 26; }
-  .uf-stops > li { grid-column: 3; grid-row: var(--i) / span 2; padding-bottom: var(--space-4); }
-  .uf-stops > li:nth-child(even) { grid-column: 1; }
-  .uf-route-end { grid-column: 3; grid-row: var(--i); align-self: center; }
+  .uf-stops > li { grid-column: 3; grid-row: var(--pair); margin-top: calc(-1 * var(--lift)); padding-bottom: var(--space-5); }
+  .uf-stops > li:nth-child(even) { grid-column: 1; margin-top: 0; }
+  .uf-route-end { grid-column: 3; grid-row: var(--pair); margin-top: calc(-1 * var(--lift)); }
 }
 
 /* ---- A car: photo, name, price. No box around it. ---- */
@@ -493,6 +506,17 @@ main > .uf-fleet::after { --edge: var(--shape-crest-phone); transform: none; }
 .uf-ask { display: inline-flex; align-items: center; min-height: 48px; color: var(--ink); font-weight: 700; }
 .uf-badge { position: absolute; top: .75rem; left: .75rem; z-index: 1; margin: 0; padding: .3rem .7rem; border-radius: var(--radius-s); background: var(--accent); color: var(--accent-ink); font-size: .875rem; font-weight: 700; }
 .uf-stops .uf-card-body { padding-top: 1.1rem; }
+/* A single car: the road at the side, the photo and its text over the whole width. */
+@media (min-width: 900px) {
+  .uf-route:has(> .uf-stops > li:only-child) { --lift: 0px; grid-template-columns: var(--road-w) minmax(0, 1fr); }
+  .uf-route:has(> .uf-stops > li:only-child) > .uf-route-road { grid-column: 1; }
+  .uf-route:has(> .uf-stops > li:only-child) > .uf-route-head, .uf-stops > li:only-child { grid-column: 2; }
+  .uf-stops > li:only-child .uf-card { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto auto 1fr; grid-template-areas: "photo body" "photo price" "photo actions"; column-gap: var(--space-4); }
+  .uf-stops > li:only-child .uf-card-photo { grid-area: photo; }
+  .uf-stops > li:only-child .uf-card-body { grid-area: body; padding-top: 0; }
+  .uf-stops > li:only-child .uf-card-price { grid-area: price; }
+  .uf-stops > li:only-child .uf-card-actions { grid-area: actions; align-self: start; }
+}
 .uf-stops .uf-card h3 { font-size: var(--step-2); }
 .uf-stops .uf-amount { font-size: 2.375rem; }
 @media (max-width: 639px) { .uf-card-actions { column-gap: .75rem; } .uf-card-actions .btn { padding-inline: 1rem; } }
@@ -566,6 +590,8 @@ main > .uf-reviews { --ground: var(--scene-sky); --half: clamp(120px, 15vw, 190p
   background: var(--light) 50% 12px / 82% 4px no-repeat, var(--light) 18% 28px / 44% 5px no-repeat, var(--light) 92% 30px / 34% 5px no-repeat,
     var(--light) 60% 50px / 58% 6px no-repeat, var(--light) 28% 74px / 40% 7px no-repeat;
 }
+.uf-valley ~ .uf-reviews .uf-rating { padding-bottom: calc(var(--ridge) * .5); }
+.uf-valley ~ .uf-reviews > .wrap::after { position: absolute; left: 0; top: calc(var(--half) + 1rem - var(--ridge) * .5 + 1px); width: 100%; height: calc(var(--ridge) * .5); background: var(--scene-sea); -webkit-mask: var(--shape-hills) center / 100% 100% no-repeat; mask: var(--shape-hills) center / 100% 100% no-repeat; }
 .uf-reviews > .wrap { display: grid; grid-template-columns: minmax(0, 1fr); }
 .uf-reviews-text { order: 2; padding-top: 1.25rem; }
 .uf-reviews-text p { margin: 0; }
@@ -597,7 +623,6 @@ main > .uf-reviews { --ground: var(--scene-sky); --half: clamp(120px, 15vw, 190p
 /* No photo: a small poster of flat planes; under a car also the road it stands on. */
 .uf-poster { display: grid; align-items: end; justify-items: center; width: 100%; height: 100%; padding-bottom: 7%; overflow: hidden; }
 .uf-poster .uf-car { width: 58%; }
-.uf-poster .uf-c-beam { display: none; }
 .foto-yok, .uf-poster {
   --road-strip: transparent, transparent;
   background:
@@ -630,22 +655,26 @@ main > .cta-bant { padding-block: var(--space-5) calc(var(--ridge) + var(--space
 .cta-bant h2, .cta-bant p { color: var(--ground-ink); }
 .cta-bant h2 { font-size: var(--step-4); }
 .cta-bant :focus-visible { outline-color: var(--ground-ink); }
-.cta-ic { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.cta-ic { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.cta-ic::before, .cta-ic::after { content: ""; position: absolute; z-index: 1; background: var(--scene-road); -webkit-mask: var(--shape-road) center / 100% 100% no-repeat; mask: var(--shape-road) center / 100% 100% no-repeat; }
+.cta-ic::after { background: var(--scene-line); -webkit-mask-image: var(--shape-marks); mask-image: var(--shape-marks); }
+/* Phones: one more hill under the buttons, and the road comes down from its top. */
+@media (max-width: 899px) {
+  main > .cta-bant { --rise: 8.5rem; padding-bottom: calc(var(--ridge) + var(--rise) + var(--space-3)); background: radial-gradient(ellipse 115% calc(var(--ridge) + var(--rise)) at 68% 100%, color-mix(in oklab, var(--ground) 80%, var(--night-bg)) 99.6%, transparent) var(--ground); }
+  .cta-ic::before, .cta-ic::after { left: 45%; width: 46%; bottom: 0; height: calc(var(--ridge) + var(--rise) - 1px); }
+}
 @media (min-width: 900px) {
-  .cta-ic { position: static; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-5); }
+  .cta-ic { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-5); }
   .cta-ic > * { grid-column: 1; }
-  .cta-ic::before, .cta-ic::after {
-    content: ""; position: absolute; z-index: 1; left: 52%; width: 40%; top: calc(var(--ridge) * -.96); bottom: 0;
-    background: var(--scene-road); -webkit-mask: var(--shape-road) center / 100% 100% no-repeat; mask: var(--shape-road) center / 100% 100% no-repeat;
-  }
-  .cta-ic::after { background: var(--scene-line); -webkit-mask-image: var(--shape-marks); mask-image: var(--shape-marks); }
+  .cta-ic::before, .cta-ic::after { left: 52%; width: 40%; top: calc(var(--ridge) * -.96); bottom: 0; }
 }
 
 /* ---- Inner pages: a strip of sky, a far hill, then the ground ---- */
 .yol, .sayfa-ust { max-width: none; padding-inline: var(--side); background: var(--scene-sky); color: var(--scene-sky-ink); --focus: var(--scene-sky-ink); }
 .yol a, .yol [aria-current] { color: inherit; }
 .yol li + li::before { color: inherit; }
-.sayfa-ust { --brand-text: var(--scene-sky-ink); position: relative; padding-block: var(--space-2) calc(var(--ridge) * 1.5 + var(--space-2)); }
+.sayfa-ust:not(:has(.metin)) { --brand-text: var(--scene-sky-ink); }
+.sayfa-ust { position: relative; padding-block: var(--space-2) calc(var(--ridge) * 1.5 + var(--space-2)); }
 .sayfa-ust h1 { margin-bottom: .6rem; }
 .sayfa-ust .giris { color: inherit; font-weight: 500; }
 .sayfa-ust::before, .sayfa-ust::after { bottom: -1px; }
@@ -655,7 +684,7 @@ main > .cta-bant { padding-block: var(--space-5) calc(var(--ridge) + var(--space
 .sayfa-ust + .wrap { padding-top: var(--space-3); }
 .wrap-dar.sayfa-ust { padding-inline: max(var(--gutter), calc((100% - 760px) / 2 + var(--gutter))); }
 /* Long texts lie on the ground, not in the sky: the hill line stands right under the page path. */
-.sayfa-ust:has(.metin) { --sky-end: calc(var(--ridge) * 1.45); background: linear-gradient(var(--scene-sky) calc(var(--sky-end) - 2px), transparent 0); color: var(--ink); --brand-text: var(--brand); --focus: var(--ink); padding-block: calc(var(--sky-end) + var(--space-3)) 0; }
+.sayfa-ust:has(.metin) { --sky-end: calc(var(--ridge) * 1.45); background: linear-gradient(var(--scene-sky) calc(var(--sky-end) - 2px), transparent 0); color: var(--ink); --focus: var(--ink); padding-block: calc(var(--sky-end) + var(--space-3)) 0; }
 .sayfa-ust:has(.metin)::before { bottom: auto; top: 0; }
 .sayfa-ust:has(.metin)::after { bottom: auto; top: calc(var(--sky-end) - var(--ridge)); }
 .hata-kod { padding-top: .12em; color: var(--scene-sea); font-size: clamp(6rem, 4rem + 9vw, 12rem); line-height: .8; }

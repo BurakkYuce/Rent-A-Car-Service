@@ -11,7 +11,7 @@
 {
     @if (_stops > 0)
     {
-        <svg class="uf-route-road" viewBox="0 0 100 @((_stops + 1) * 100)" preserveAspectRatio="none" style="--rows:@(_stops + 1)" aria-hidden="true" focusable="false">
+        <svg class="uf-route-road" viewBox="0 0 100 @((_stops + 1) * 100)" preserveAspectRatio="none" style="--rows:@(_stops + 1);--pairs:@((_stops + 1) / 2)" aria-hidden="true" focusable="false">
             <path class="uf-rr-verge" d="@_road" /><path class="uf-rr-asphalt" d="@_road" /><path class="uf-rr-line" d="@_road" />
             <path class="uf-rr-inner" d="@_road" /><path class="uf-rr-dash" d="@_road" />
         </svg>
@@ -20,13 +20,13 @@
             <ul class="uf-stops" role="list">
                 @foreach (var (card, i) in Model.Cards.Take(_stops).Select((c, i) => (c, i)))
                 {
-                    <li style="--i:@(i + 1)"><ThemedCard Card="card" Dates="Model.Dates" /></li>
+                    <li style="--i:@(i + 1);--pair:@(i / 2 + 2)"><ThemedCard Card="card" Dates="Model.Dates" /></li>
                 }
             </ul>
         </CascadingValue>
         @if (Model.Cards.Count > _stops)
         {
-            <p class="uf-route-end" style="--i:@(_stops + 1)">
+            <p class="uf-route-end" style="--i:@(_stops + 1);--pair:@((_stops + 1) / 2 + 2)">
                 <a class="btn btn-brand" href="/musaitlik">Tüm araçlar (@PriceText.Count(Model.Cards.Count))</a>
             </p>
         }
@@ -92,7 +92,7 @@ else if (Model.Empty is { } empty)
         _road = Road(_stops + 1);
     }
 
-    /// <summary>The road seen from above, one bend per grid row (100 units) towards the car of that row. It starts a row early
+    /// <summary>The road seen from above, one bend for each car (100 units), towards its side. It starts a row early
     /// and ends a row late; css clips it at the section's edges.</summary>
     private static string Road(int rows)
     {

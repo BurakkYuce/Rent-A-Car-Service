@@ -66,17 +66,18 @@ public static class UfukPalettes
                 line: "#8ea69a", wall: "#3a5548", car: "#ad3a2c"),
         });
 
+    /// <summary>No sea here: UfukHero draws a valley for this key, and "sea" is the plum of its shaded rocks.</summary>
     public static readonly SitePalette Kapadokya = new("kapadokya", "Kapadokya",
         new SchemeColors("#fbf4f2", "#ffffff", "#2a2342", "#3f3a8c", "#e58a5b")
         {
             Extras = Scene(ink: "#2a2342", onDeep: "#ffffff", sunInk: "#2a2342", sky: "#f6d3cf", skyLow: "#fbe6dc", sun: "#f2a65a",
-                sea: "#6a62ab", hillFar: "#dcb3b0", hill: "#cf8f6e", land: "#9a5a43", sand: "#f3d6b3", road: "#463f4d",
+                sea: "#7d4a63", hillFar: "#dcb3b0", hill: "#cf8f6e", land: "#9a5a43", sand: "#f3d6b3", road: "#463f4d",
                 line: "#fdf3e8", wall: "#fff2e4", car: "#2f9c95"),
         },
         new SchemeColors("#14111f", "#1e1a2d", "#ece9f6", "#aaa4ec", "#e58a5b")
         {
             Extras = Scene(ink: "#ece9f6", onDeep: "#ece9f6", sunInk: "#2a2342", sky: "#1b1730", skyLow: "#2c2447", sun: "#f4ecd2",
-                sea: "#322c6c", hillFar: "#553f5e", hill: "#4e3545", land: "#35232f", sand: "#3c2f42", road: "#0b0910",
+                sea: "#382036", hillFar: "#553f5e", hill: "#4e3545", land: "#35232f", sand: "#4a394b", road: "#0b0910",
                 line: "#a79fb8", wall: "#5a4a5c", car: "#23807a"),
         });
 

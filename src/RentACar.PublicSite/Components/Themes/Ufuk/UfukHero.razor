@@ -1,3 +1,5 @@
+@inject ThemeAccessor Themes
+
 @* Theme "ufuk": welcome area, printed by UfukHome (it is not a slot of its own).
 
    One scene from the sky to the road. The text takes its own room in the flow and the landscape follows below it, so a
@@ -5,7 +7,7 @@
    first frame; the car that drives in is decoration beside it. The company's image is optional and takes the place of
    the sun. "Open today" is written with its hours, so it stays true whenever the page is opened. *@
 
-<section class="uf-hero" aria-labelledby="welcome-title">
+<section class="uf-hero @(_valley ? "uf-valley" : null)" aria-labelledby="welcome-title">
     <div class="wrap uf-sky">
         @* The name stands in the header; the title gets the sky. A long title is set smaller. *@
         <h1 id="welcome-title" class="@(Model.Welcome.Title.Length > 44 ? "uf-title-long" : null)">@Model.Welcome.Title</h1>
@@ -22,7 +24,7 @@
             {
                 <div class="uf-sun"></div>
             }
-            <UfukScene />
+            <UfukScene Valley="_valley" />
         </div>
     </div>
 
@@ -59,8 +61,12 @@
     private string? _founded;
     private string? _rating;
 
-    protected override void OnParametersSet()
+    private bool _valley;
+
+    protected override async Task OnParametersSetAsync()
     {
+        // Only the palette key, resolved once per request: the drawing must fit the place the set is named after.
+        _valley = (await Themes.GetAppearanceAsync()).Palette.Key == UfukPalettes.Kapadokya.Key;
         _founded = SiteFactsText.Founded(Model.Branding?.Facts);
         _rating = SiteFactsText.Rating(Model.Branding?.Facts);
     }
