@@ -66,9 +66,8 @@
                     {
                         var rate = Model.Rates[i];
                         <li style="@KadranScale.Place(KadranScale.Angle(i, Model.Rates.Count))">
-                            <strong>@PriceText.Tl(rate.PerDay ?? rate.Amount)</strong>
+                            <strong>@PriceText.Tl(rate.Amount)</strong>
                             <span>@rate.Label</span>
-                            @if (rate.PerDay is not null) { <span>toplam @PriceText.Tl(rate.Amount)</span> }
                         </li>
                     }
                 </ul>
@@ -100,7 +99,7 @@
     {
         (_name, _rest) = ListingTitle.Split(Model.Listing.Baslik, Model.Listing.Features);
         var daily = Model.Stay is { } s ? s.Total / s.Dates.Days : Model.Listing.GunlukFiyat;
-        var nearest = Model.Rates.Select((r, i) => (Gap: Math.Abs((r.PerDay ?? r.Amount) - daily), i)).DefaultIfEmpty().MinBy(x => x.Gap).i;
+        var nearest = Model.Rates.Select((r, i) => (Gap: Math.Abs(r.Amount - daily), i)).DefaultIfEmpty().MinBy(x => x.Gap).i;
         _needle = KadranScale.Angle(nearest, Model.Rates.Count);
     }
 }

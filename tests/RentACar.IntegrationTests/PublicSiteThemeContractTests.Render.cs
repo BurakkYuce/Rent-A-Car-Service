@@ -327,9 +327,10 @@ public sealed partial class PublicSiteThemeContractTests
             }
             if (path == $"/araclar/{slug}")
             {
-                // DetailHero: tarife satırları sayfadan — haftalık toplam 9.100, gün başı 9.100 / 7 = 1.300 (elle).
-                Assert.Contains("₺9.100", visible);
+                // Rates are daily prices per stay length: 1.500 up to 7 days, 9.100 / 7 = 1.300 from the 8th day (by hand).
+                Assert.Contains("₺1.500", visible);
                 Assert.Contains("₺1.300", visible);
+                Assert.DoesNotContain("₺9.100", visible); // a weekly total next to a daily price reads as a contradiction
                 Assert.Matches($@"name=""ilan""[^>]*value=""{Regex.Escape(slug)}""|value=""{Regex.Escape(slug)}""[^>]*name=""ilan""", html);
             }
         }
