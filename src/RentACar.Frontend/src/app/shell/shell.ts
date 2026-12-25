@@ -20,6 +20,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { branchLabel, type MenuResponse } from '@core/api/ui-types';
 import type { CeviriAnahtari } from '@core/i18n/translation-keys';
 import { trUpperCase } from '@core/text/tr-normalize';
+import { PendingMoneyAttempts } from '@core/form/money-attempts';
 import { PageLeave } from '@core/form/unsaved-changes';
 import { SessionService } from '@core/session/session-service';
 import { MenuRefresh } from '@core/counters/menu-refresh';
@@ -145,6 +146,9 @@ export class Kabuk {
   private isPaletteOpen = false;
 
   constructor() {
+    // Pencereler arası oturum kanalı bu serviste: para ekranı hiç açılmasa da öteki penceredeki giriş duyulsun.
+    inject(PendingMoneyAttempts);
+
     this.policy.connect({
       parametre: signal<number>(0),
       yukle: (p) => this.store.menu.yukle(p),

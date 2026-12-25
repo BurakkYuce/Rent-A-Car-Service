@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { provideApiClient } from '@core/api/api-client';
 import { contextOfSession } from '@core/form/money-attempts';
+import { FULL_PAGE_NAVIGATION } from '@core/form/unsaved-changes';
 import { ToastService } from '@core/feedback/toast-service';
 import { WarningBannerService } from '@core/feedback/warning-banner-service';
 import { provideTranslation } from '@core/i18n/translation';
@@ -29,6 +30,7 @@ const BEN: Ben = {
 describe('OturumServisi', () => {
   let http: HttpTestingController;
   let session: SessionService;
+  const navigate = vi.fn<(address: string) => void>();
   const root = document.documentElement;
 
   async function login(ben: Ben = BEN): Promise<void> {
@@ -51,12 +53,14 @@ describe('OturumServisi', () => {
     localStorage.clear();
     sessionStorage.clear();
     root.removeAttribute('style');
+    navigate.mockClear();
     TestBed.configureTestingModule({
       providers: [
         ...provideTranslation(),
         provideRouter([]),
         provideApiClient(sessionInterceptor),
         provideHttpClientTesting(),
+        { provide: FULL_PAGE_NAVIGATION, useValue: navigate },
       ],
     });
     await firstValueFrom(TestBed.inject(TranslocoService).load('tr'));
@@ -179,6 +183,112 @@ describe('OturumServisi', () => {
     http.expectOne('/api/ui/v1/oturum/cikis').error(new ProgressEvent('error'));
     await pickup;
     expect(session.loggedIn()).toBe(false);
+  });
+
+  describe('ortak çerez başka kimliğe geçti (öteki pencerede giriş)', () => {
+    const HOME = '/app/panel?hata=oturum_degisti';
+    const OTHER_USER: Ben = {
+      ...BEN,
+      kullanici: { id: 'u-2', kullaniciAdi: 'mehmet', adSoyad: 'Mehmet Kaya' },
+    };
+    const OTHER_TENANT: Ben = { ...BEN, kiraci: { id: 't-2', kod: 'baska', ad: 'Başka Firma' } };
+
+    /** `ben` yeniden okunur; dönen söz bilinçli beklenmez (kimlik değişince hiç çözülmez). */
+    function refresh(ben: Ben | null): void {
+      void session.yukle();
+      const request = http.expectOne('/api/ui/v1/oturum/ben');
+      if (ben) request.flush(ben);
+      else
+        request.flush(
+          { status: 401, kod: 'oturum_yok' },
+          { status: 401, statusText: 'Unauthorized' },
+        );
+    }
+    const settle = () => new Promise((r) => setTimeout(r));
+
+    for (const [name, ben] of [
+      ['başka kullanıcı', OTHER_USER],
+      ['aynı kullanıcı kimliği, başka firma', OTHER_TENANT],
+    ] as const) {
+      it(`${name}: yeni kimlik bu sayfaya UYGULANMAZ; depo temizlenir, sayfa Panel'e tam yenilenir`, async () => {
+        await login();
+        localStorage.setItem('rc.sekmeler', '[{"rota":"/kiralar/:id","id":"5"}]');
+        localStorage.setItem(THEME_KEY, 'koyu');
+
+        refresh(ben);
+        await settle();
+
+        expect(navigate.mock.calls).toEqual([[HOME]]);
+        expect(session.ben()).toBeNull(); // eski sekmeler yeni kullanıcının izniyle yeniden yüklenmez
+        expect(localStorage.getItem('rc.sekmeler')).toBeNull();
+        expect(localStorage.getItem(THEME_KEY)).toBe('koyu');
+
+        // "Geri" bu belgeyi tarayıcı önbelleğinden eski ekranla diriltirse yine yenilenir.
+        window.dispatchEvent(new Event('pageshow'));
+        expect(navigate.mock.calls).toEqual([[HOME], [HOME]]);
+      });
+    }
+
+    it('öteki pencerede önce çıkış (401), sonra başka kullanıcı: arada ben boşalsa da yenilenir', async () => {
+      await login();
+      refresh(null);
+      await settle();
+      expect(session.loggedIn()).toBe(false);
+      expect(navigate).not.toHaveBeenCalled();
+
+      refresh(OTHER_USER);
+      await settle();
+      expect(navigate.mock.calls).toEqual([[HOME]]);
+    });
+
+    it('öteki pencerede çıkış, sonra AYNI kullanıcı: hiçbir şey sıfırlanmaz', async () => {
+      await login();
+      localStorage.setItem('rc.sekmeler', '[]');
+      const cleaner = vi.fn();
+      session.registerCleanup(cleaner);
+      refresh(null);
+      await settle();
+      refresh(BEN);
+      await settle();
+
+      expect(session.ben()?.kullanici.id).toBe('u-1');
+      expect(navigate).not.toHaveBeenCalled();
+      expect(cleaner).not.toHaveBeenCalled();
+      expect(localStorage.getItem('rc.sekmeler')).toBe('[]');
+    });
+
+    it('aynı kullanıcının olağan yenilemesi (izin/şube değişse de): sayfa yenilenmez, temizleyici koşmaz', async () => {
+      await login();
+      localStorage.setItem('rc.sekmeler', '[]');
+      const cleaner = vi.fn();
+      session.registerCleanup(cleaner);
+
+      refresh({
+        ...BEN,
+        izinler: ['OperationsWrite'],
+        subeKapsami: { tumSubeler: true, subeId: null, subeAd: null },
+      });
+      await settle();
+
+      expect(session.izinVar('ViewReports')).toBe(false); // taze ben uygulandı
+      expect(navigate).not.toHaveBeenCalled();
+      expect(cleaner).not.toHaveBeenCalled();
+      expect(localStorage.getItem('rc.sekmeler')).toBe('[]');
+    });
+
+    it('bu pencerede çıkış yapıp başka kullanıcıyla giriş: temizlik çıkışta yapıldı, tam yenileme gerekmez', async () => {
+      await login();
+      vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const pickup = session.logout();
+      http
+        .expectOne('/api/ui/v1/oturum/cikis')
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await pickup;
+
+      await login(OTHER_USER);
+      expect(session.ben()?.kullanici.id).toBe('u-2');
+      expect(navigate).not.toHaveBeenCalled();
+    });
   });
 
   // Güvenlik kilidi: para denemeleri `contextOfSession` ile yazılır, bağlam `baglam` ile okunur. İkisi farklı biçim

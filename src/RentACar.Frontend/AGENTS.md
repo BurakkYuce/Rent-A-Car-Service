@@ -111,7 +111,8 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
 - **Oturum:** `OturumServisi` (`@core/session/session-service`) — `ben()` (üretilen `BenYaniti`), `girisYapildi()`,
   `izinVar('FinanceWrite')`, `baglam()` (= `OTURUM_BAGLAMI`), `girisYap`, `cikisYap` (tam temizlik: kayıtlı
   temizleyiciler + `rc.*` localStorage/sessionStorage, `rc.tema` hariç), `temizlikKaydet(fn)` (sekmeler, önbellekler
-  çıkışta silinsin diye buraya kaydolur). Rotalar: `canMatch: [oturumGuard]` ya da `[izinGuard('FinanceWrite')]`
+  çıkışta silinsin diye buraya kaydolur). Kimlik (kiracı|kullanıcı) sayfa açıkken değişirse — başka pencerede başka
+  kullanıcı girdi — sayfa Panel'e TAM yenilenir (`adopt`); aynı kimlikte hiçbir şey sıfırlanmaz. Rotalar: `canMatch: [oturumGuard]` ya da `[izinGuard('FinanceWrite')]`
   (`@core/session/session-guard`); `/giris` `misafirGuard`. Dönüş adresi yalnız uygulama içi (`guvenliDonusAdresi`).
 - **Hatalar `kod`'a göre** (`oturumInterceptor`, `provideApiIstemcisi(oturumInterceptor)`): `oturum_yok` → yerinde
   yeniden giriş diyaloğu + AYNI isteğin taze XSRF ile tekrarı (sayfadan gidilmez); `xsrf_gecersiz` → belirteç

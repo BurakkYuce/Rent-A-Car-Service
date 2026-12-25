@@ -2597,6 +2597,7 @@ export type CeviriAnahtari =
   | 'geriBildirim.sorgu.hata.bulunamadi'
   | 'geriBildirim.sorgu.hata.dogrulama'
   | 'geriBildirim.sorgu.hata.genel'
+  | 'geriBildirim.sorgu.hata.oturum_degisti'
   | 'geriBildirim.sorgu.hata.oturum_yok'
   | 'geriBildirim.sorgu.hata.yetki_yok'
   | 'geriBildirim.sunucuHatasi'

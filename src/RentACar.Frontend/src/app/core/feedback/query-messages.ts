@@ -6,13 +6,14 @@ import { translationFunction } from '@core/i18n/translation';
 import { ToastService } from './toast-service';
 import { WarningBannerService } from './warning-banner-service';
 
-/** `?hata=` için bilinen kodlar (sunucu `Cutover.ErrorTarget` ile aynı küme). */
+/** `?hata=` için bilinen kodlar: sunucunun `Cutover.ErrorTarget` kümesi + SPA'nın kendi yazdığı `oturum_degisti`. */
 export const ERROR_CODES = [
   'yetki_yok',
   'bulunamadi',
   'oturum_yok',
   'dogrulama',
   'beklenmeyen',
+  'oturum_degisti',
 ] as const;
 
 /** `?bilgi=` için bilinen kodlar. */

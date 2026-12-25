@@ -232,7 +232,8 @@ describe('TahsilPaneli (PARA)', () => {
     const first = http.expectOne(COLLECT_ENDPOINT);
     expect(first.request.headers.get('X-Beklenen-Oturum')).toBe('kiraci-1|kullanici-a');
     first.error(new ProgressEvent('error')); // sonucu bilinmiyor
-    await loadAs('kullanici-b'); // öteki sekmede B girdi, bu sekme ben'i tazeledi
+    // Kimlik aynı sayfada B'ye geçti: canlıda sayfa yenilenir (`SessionService.adopt`), bağ kuralı ikinci savunma.
+    session['deger'].set(ben('kullanici-b'));
 
     await gonder();
     const retry = http.expectOne(COLLECT_ENDPOINT);
