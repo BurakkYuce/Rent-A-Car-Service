@@ -7,20 +7,19 @@
    menu is a <details> element: the site has no script. *@
 
 <header class="sl-bar">
-    <div class="wrap sl-bar-inner">
-        <a class="sl-brand" href="/" aria-label="@($"{Name} ana sayfa")">
+    <div class="sl-bar-inner">
+        <a class="sl-brand @(Name.Length > 28 ? "sl-brand-long" : null)" href="/" aria-label="@($"{Name} ana sayfa")">
             <BrandMark Name="@Name" LogoVersion="@Branding?.LogoVersion" />
         </a>
         <nav class="sl-nav" aria-label="Ana menü">
             @foreach (var n in Nav) { <a href="@n.Href">@n.Label</a> }
         </nav>
-        @if (_contact.TelLink is not null)
+        @if (_contact.TelLink is not null || _contact.WaLink is not null)
         {
-            <a class="sl-bar-tel" href="@_contact.TelLink">@_contact.Phone</a>
-        }
-        @if (_contact.WaLink is not null)
-        {
-            <a class="btn btn-wa sl-bar-wa" href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <p class="sl-bar-contact">
+                @if (_contact.TelLink is not null) { <a href="@_contact.TelLink">@_contact.Phone</a> }
+                @if (_contact.WaLink is not null) { <a href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp</a> }
+            </p>
         }
         <details class="sl-menu">
             <summary>Menü</summary>

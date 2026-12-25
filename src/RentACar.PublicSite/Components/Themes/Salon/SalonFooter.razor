@@ -8,38 +8,29 @@
 <footer class="sl-footer">
     <div class="wrap sl-footer-inner">
         <div class="sl-footer-brand">
-            <a class="sl-brand" href="/"><BrandMark Name="@Name" LogoVersion="@Branding?.LogoVersion" /></a>
-            @if (SiteFactsText.Founded(Branding?.Facts) is { } founded) { <p>@founded</p> }
+            <a class="sl-brand @(Name.Length > 28 ? "sl-brand-long" : null)" href="/"><BrandMark Name="@Name" LogoVersion="@Branding?.LogoVersion" /></a>
             @if (!string.IsNullOrWhiteSpace(Branding?.Address)) { <p>@Branding!.Address</p> }
+            @if (SiteFactsText.Founded(Branding?.Facts) is { } founded) { <p>@founded</p> }
         </div>
         @if (_contact.TelLink is not null || _contact.WaLink is not null || _contact.Email is not null)
         {
-            <div>
-                <p class="sl-footer-title">İletişim</p>
-                <ul>
-                    @if (_contact.TelLink is not null) { <li><a class="sl-footer-tel" href="@_contact.TelLink">@_contact.Phone</a></li> }
-                    @if (_contact.WaLink is not null) { <li><a href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan yazın</a></li> }
-                    @if (_contact.Email is not null) { <li><a href="@($"mailto:{_contact.Email}")">@_contact.Email</a></li> }
-                </ul>
-            </div>
-        }
-        <div>
-            <p class="sl-footer-title">Sayfalar</p>
-            <ul>
-                @foreach (var s in Pages) { <li><a href="@s.Href">@s.Label</a></li> }
+            <ul class="sl-footer-contact" aria-label="İletişim">
+                @if (_contact.TelLink is not null) { <li><a class="sl-footer-tel" href="@_contact.TelLink">@_contact.Phone</a></li> }
+                @if (_contact.WaLink is not null) { <li><a href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan yazın</a></li> }
+                @if (_contact.Email is not null) { <li><a href="@($"mailto:{_contact.Email}")">@_contact.Email</a></li> }
             </ul>
-        </div>
+        }
+        <ul aria-label="Sayfalar">
+            @foreach (var s in Pages) { <li><a href="@s.Href">@s.Label</a></li> }
+        </ul>
         @if (LegalPages.Count > 0)
         {
-            <div>
-                <p class="sl-footer-title">Yasal</p>
-                <ul>
-                    @foreach (var s in LegalPages) { <li><a href="@s.Href">@s.Label</a></li> }
-                </ul>
-            </div>
+            <ul aria-label="Yasal metinler">
+                @foreach (var s in LegalPages) { <li><a href="@s.Href">@s.Label</a></li> }
+            </ul>
         }
     </div>
-    <div class="sl-footer-end"><div class="wrap">© @DateTime.Now.Year @Name</div></div>
+    <p class="wrap sl-footer-end">© @DateTime.Now.Year @Name</p>
 </footer>
 
 @code {

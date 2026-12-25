@@ -1,0 +1,39 @@
+@* One car, one screen (home page only): the name very large on the wall, the photo running off one edge, price and one
+   button small. SalonFleet stacks the stages; css makes them sticky, so the next one slides over this one. The whole stage
+   leads to the listing (the heading link covers it with ::after); the button stands above it. *@
+
+<article class="sl-stage-in" style="@_title.Fit">
+    <h3 class="sl-stage-name"><a href="@Card.DetailUrl">@_title.Name</a></h3>
+    <div class="sl-stage-photo">
+        <div class="sl-photo">
+            @if (Card.CoverPhotoId is { } photoId)
+            {
+                <img src="@($"/foto/{photoId}")" srcset="@($"/foto/{photoId}/thumb 400w, /foto/{photoId} 1600w")"
+                     sizes="(min-width: 960px) 69vw, 93vw" alt="@Card.Baslik" loading="lazy" decoding="async" />
+            }
+            else
+            {
+                <SalonCarDrawing />
+            }
+        </div>
+    </div>
+    <div class="sl-stage-info">
+        @if (_spec.Length > 0) { <p class="sl-spec">@_spec</p> }
+        <p class="sl-price"><span class="sl-amount">@PriceText.Tl(Card.GunlukFiyat)</span> / gün <span class="sl-vat">@(Card.KdvDahil ? "KDV dahil" : "KDV hariç")</span></p>
+        <a class="btn btn-brand" href="@Card.QuoteUrl">Rezervasyon talebi<span class="gorunmez">: @Card.Baslik</span></a>
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public ListingCard Card { get; set; } = default!;
+
+    private SalonTitle _title = default!;
+    private string _spec = "";
+
+    protected override void OnParametersSet()
+    {
+        _title = SalonTitle.From(Card.Baslik, Card.AllFeatures);
+        var year = string.IsNullOrWhiteSpace(Card.YearRange) ? null : $"{Card.YearRange} model";
+        _spec = string.Join(", ", new[] { year, FleetFilter.SpecLine(Card) }.OfType<string>());
+    }
+}
