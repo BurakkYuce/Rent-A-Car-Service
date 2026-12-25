@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RentACar.Application.Authorization;
+using RentACar.Application.Customers;
 using RentACar.Application.Reporting;
 using RentACar.Api.Common;
 using RentACar.Domain.Common;
@@ -31,9 +32,9 @@ public static class ReportsApi
             LedgerAccountType type = LedgerAccountType.Kasa, DateTimeOffset? from = null, DateTimeOffset? to = null,
             Guid? hesapId = null) =>
         {
-            var mask = await CustomerMask.LoadAsync(dbf, ct);
+            var mask = await dbf.LoadCustomerMaskAsync(null, ct);
             return Results.Ok((await svc.GetAccountLedgerAsync(type, from, to, hesapId, ct))
-                .Select(r => r with { CariAd = mask.Name(r.CariAd) }));
+                .Select(r => r with { CariAd = mask.NameOrNull(r.CariAd) }));
         });
 
         // FAZ-50: hesap-bazlı kasa/banka özeti (her FinancialAccount ayrı satır + legacy kova).
@@ -58,7 +59,7 @@ public static class ReportsApi
                 MinTutar = decimal.TryParse(min, System.Globalization.NumberStyles.Number,
                     System.Globalization.CultureInfo.InvariantCulture, out var m) ? m : null
             }, ct);
-            var mask = await CustomerMask.LoadAsync(dbf, ct);
+            var mask = await dbf.LoadCustomerMaskAsync(rows.Select(r => r.CariId), ct);
             return Results.Ok(rows.Select(r => r with
             {
                 Ad = mask.Name(r.CariId, r.Ad), Telefon = mask.Phone(r.CariId, r.Telefon), Email = mask.Email(r.CariId, r.Email),
@@ -67,9 +68,9 @@ public static class ReportsApi
 
         grp.MapGet("/aging", async (DateTimeOffset? asOf, ReportService svc, IDbContextFactory<AppDbContext> dbf, CancellationToken ct) =>
         {
-            var mask = await CustomerMask.LoadAsync(dbf, ct);
-            return Results.Ok((await svc.GetAgingAsync(asOf ?? DateTimeOffset.UtcNow, ct))
-                .Select(r => r with { Ad = mask.Name(r.CariId, r.Ad) }));
+            var rows = await svc.GetAgingAsync(asOf ?? DateTimeOffset.UtcNow, ct);
+            var mask = await dbf.LoadCustomerMaskAsync(rows.Select(r => r.CariId), ct);
+            return Results.Ok(rows.Select(r => r with { Ad = mask.Name(r.CariId, r.Ad) }));
         });
 
         grp.MapGet("/filo", async (ReportService svc, CancellationToken ct) =>
@@ -86,8 +87,8 @@ public static class ReportsApi
         {
             var report = await svc.GetProfitabilityAsync(from, to, sube, grup, plaka, kaynak, sipp,
                 kdvDahil ? VatStatus.KdvDahil : VatStatus.Kdvsiz, ct);
-            var mask = await CustomerMask.LoadAsync(dbf, ct);
-            return Results.Ok(report with { Satirlar = report.Satirlar.Select(r => r with { CariAd = mask.Name(r.CariAd) }).ToList() });
+            var mask = await dbf.LoadCustomerMaskAsync(null, ct);
+            return Results.Ok(report with { Satirlar = report.Satirlar.Select(r => r with { CariAd = mask.NameOrNull(r.CariAd) }).ToList() });
         });
 
         return app;

@@ -3,9 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using RentACar.Application.Authorization;
 using RentACar.Application.Common;
 using RentACar.Domain.Common;
-using RentACar.Domain.Entities;
 using RentACar.Infrastructure.Persistence;
-using RentACar.Web.Api.Rentals;
 using RentACar.Web.Identity;
 
 namespace RentACar.Web.Api.Reports;
@@ -61,61 +59,6 @@ internal static class ReportScope
             .Select(r => new { r.Id, r.CikisSubeId, r.CikisOfisi }).ToListAsync(ct);
         return rentals.Where(r => BranchScope.InScope(f, r.CikisSubeId, r.CikisOfisi)).Select(r => r.Id).ToHashSet();
     }
-}
-
-/// <summary>
-/// F10.1 — rapor yanıtlarındaki müşteri adı/iletişimi, KVKK TEK KURALIYLA (<see cref="CustomerView"/>).
-/// Rapor servisleri cari adını <c>DisplayName</c>'den üretir ve anonimleştirme bayraklarını okumaz; uç yeniden çözer.
-/// <list type="bullet">
-/// <item>Kimliği bilinen satır: carinin kendi bayrakları (<c>AnonimAd/AnonimTelefon/AnonimMail</c>).</item>
-/// <item>Kimliği taşımayan satır (servis DTO'sunda yalnız ad var): firmanın <c>AnonimAd</c> işaretli carilerinin
-/// görünen ad kümesiyle eşleşen ad maskelenir. Aynı adlı anonim olmayan cari de maskelenir — güvenli yön.</item>
-/// <item>TC/ehliyet/pasaport hiçbir rapor yanıtında yoktur (şifreli kolonlara dokunulmaz).</item>
-/// </list>
-/// </summary>
-internal sealed class CustomerMask
-{
-    private readonly Dictionary<Guid, (bool Ad, bool Tel, bool Mail)> _flags;
-    private readonly HashSet<string> _anonNames;
-
-    private CustomerMask(Dictionary<Guid, (bool, bool, bool)> flags, HashSet<string> anonNames)
-    {
-        _flags = flags;
-        _anonNames = anonNames;
-    }
-
-    public static async Task<CustomerMask> LoadAsync(
-        IDbContextFactory<AppDbContext> dbf, IEnumerable<Guid>? ids, CancellationToken ct)
-    {
-        await using var db = await dbf.CreateDbContextAsync(ct);
-        var list = ids?.Distinct().ToList() ?? [];
-        var flags = list.Count == 0
-            ? new Dictionary<Guid, (bool, bool, bool)>()
-            : (await db.Customers.AsNoTracking().Where(c => list.Contains(c.Id))
-                    .Select(c => new { c.Id, c.AnonimAd, c.AnonimTelefon, c.AnonimMail }).ToListAsync(ct))
-                .ToDictionary(c => c.Id, c => (c.AnonimAd, c.AnonimTelefon, c.AnonimMail));
-        var anon = (await db.Customers.AsNoTracking().Where(c => c.AnonimAd)
-                .Select(c => new { c.Tip, c.Unvan, c.Ad, c.Soyad }).ToListAsync(ct))
-            .Select(c => new Customer { Tip = c.Tip, Unvan = c.Unvan, Ad = c.Ad, Soyad = c.Soyad }.DisplayName)
-            .ToHashSet(StringComparer.Ordinal);
-        return new CustomerMask(flags, anon);
-    }
-
-    /// <summary>Görünen ad: anonimse sabit etiket.</summary>
-    public string Name(Guid? id, string? name)
-    {
-        if (id is { } i && _flags.TryGetValue(i, out var f))
-            return f.Ad ? CustomerView.AnonymousNameLabel : name ?? "—";
-        return Name(name);
-    }
-
-    /// <summary>Yalnız adla (kimliksiz satır) maskeleme.</summary>
-    public string Name(string? name)
-        => name is not null && _anonNames.Contains(name) ? CustomerView.AnonymousNameLabel : name ?? "—";
-
-    public string? Phone(Guid id, string? phone) => _flags.TryGetValue(id, out var f) && f.Tel ? null : phone;
-
-    public string? Email(Guid id, string? email) => _flags.TryGetValue(id, out var f) && f.Mail ? null : email;
 }
 
 /// <summary>

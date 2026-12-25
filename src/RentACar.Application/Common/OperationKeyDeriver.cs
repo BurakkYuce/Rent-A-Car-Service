@@ -29,6 +29,9 @@ public static class OperationKeyDeriver
     /// farklı anahtar üretir ve çift gönderim korumasını bir sürüm boyunca kaybederiz.</summary>
     public static readonly Guid NameField = new("2adf1c10-4f5c-4c27-bad3-3294d841ee0c");
 
+    /// <summary>Header name (IETF draft-ietf-httpapi-idempotency-key-header); also the field name of its errors.</summary>
+    public const string HeaderName = "Idempotency-Key";
+
     /// <summary>Başlık değeri en az bu uzunlukta olmalı (düşük entropili sabit değer — ör. "1" — her
     /// gönderimi "mükerrer" yapardı; SPA <c>crypto.randomUUID()</c> 36 karakter üretir).</summary>
     public const int MinLength = 16;
@@ -57,11 +60,34 @@ public static class OperationKeyDeriver
     {
         if (tenantId == Guid.Empty) throw new ArgumentException("Kiracı boş olamaz.", nameof(tenantId));
         if (userId == Guid.Empty) throw new ArgumentException("Kullanıcı boş olamaz.", nameof(userId));
+        RequireValid(clientKey);
+        return UuidV5(NameField, $"{tenantId:D}|{userId:D}|{clientKey}");
+    }
+
+    /// <summary>
+    /// Key derived from the values of the <see cref="HeaderName"/> header; no header → <c>null</c>. More than one value or a
+    /// malformed one → 400. A header on a request without tenant/user is a programming error: deriving there would put all
+    /// anonymous callers in one namespace.
+    /// </summary>
+    public static Guid? DeriveFromHeader(IReadOnlyList<string?> values, Guid? tenantId, Guid? userId)
+    {
+        if (values.Count == 0) return null;
+        if (values.Count > 1) throw new ValidationException("Idempotency-Key başlığı tek değer olmalı.", HeaderName);
+        RequireValid(values[0]);
+        if (tenantId is not { } tenant || userId is not { } user)
+            throw new InvalidOperationException("Idempotency-Key kimliksiz istekte türetilemez (tenant/kullanıcı claim'i yok).");
+        return Derive(tenant, user, values[0]!);
+    }
+
+    /// <summary>Money-writing endpoints need a key: a call without one counts as a NEW operation every time.</summary>
+    public static Guid Require(Guid? key)
+        => key ?? throw new ValidationException("Idempotency-Key başlığı zorunlu (para işlemi çift gönderim koruması).", HeaderName);
+
+    private static void RequireValid(string? clientKey)
+    {
         if (!IsValid(clientKey))
             throw new ValidationException(
-                $"Idempotency-Key geçersiz: {MinLength}-{MaxLength} karakter, yalnız görünür ASCII olmalı.",
-                "Idempotency-Key");
-        return UuidV5(NameField, $"{tenantId:D}|{userId:D}|{clientKey}");
+                $"Idempotency-Key geçersiz: {MinLength}-{MaxLength} karakter, yalnız görünür ASCII olmalı.", HeaderName);
     }
 
     /// <summary>
