@@ -1,6 +1,7 @@
 using RentACar.Application.Bookings;
 using RentACar.Application.Common;
 using RentACar.Application.Customers;
+using RentACar.Application.Vehicles;
 
 namespace RentACar.Api.Common;
 
@@ -9,8 +10,8 @@ public sealed record ApiError(string Error, string Message);
 
 /// <summary>
 /// Domain/uygulama istisnalarını tutarlı HTTP durum + JSON zarfına çevirir:
-///   ValidationException → 400, çakışma (Availability/Duplicate) → 409, YetkiYok → 403,
-///   MukerrerIslem → 409 (duplicate_submission), diğer → 500.
+///   ValidationException → 400, müsaitlik/eşzamanlı değişiklik → 409 (conflict), TC/vergi no/plaka tekrarı → 409
+///   (duplicate), mükerrer işlem → 409 (duplicate_submission), yetki reddi → 403, diğer → 500.
 /// İş kuralı hataları log'a WARNING, beklenmeyenler ERROR olarak yazılır.
 /// </summary>
 public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger)
@@ -22,11 +23,11 @@ public sealed class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Ex
             await next(ctx);
         }
         // NOT: çakışma istisnaları ValidationException'dan TÜRER → önce onları yakala (sıra önemli).
-        catch (AvailabilityConflictException ex)
+        catch (ValidationException ex) when (ex is AvailabilityConflictException or ConcurrentModificationException)
         {
             await WriteAsync(ctx, StatusCodes.Status409Conflict, "conflict", ex.Message);
         }
-        catch (DuplicateCustomerException ex)
+        catch (ValidationException ex) when (ex is DuplicateCustomerException or DuplicatePlateException)
         {
             await WriteAsync(ctx, StatusCodes.Status409Conflict, "duplicate", ex.Message);
         }
