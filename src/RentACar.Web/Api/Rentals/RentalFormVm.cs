@@ -113,10 +113,6 @@ public sealed class RentalFormVm
     public static readonly string[] PaymentMethods =
         ["Nakit", "Kredi Kartı", "Havale/EFT", "Cari Hesap (Vadeli)", "Çek", "Senet", "Ödeme Yok (Bedelsiz)"];
 
-    // Tarih sınırları (UI aynası; asıl koruma sunucuda — TarihPolitikasi: kira geçmişe açık, gelecek ≤ +1 yıl)
-    public static string BugunStr => DateTime.Today.ToString("yyyy-MM-dd");
-    public static string MaxBasTarStr => DateTimeOffset.Now.AddYears(1).ToString("yyyy-MM-ddTHH:mm");
-
     /// <summary>Müsaitlik penceresinden tarih prefill (yoksa boş).</summary>
     public string BasTarPrefill => MusaitMod && !string.IsNullOrEmpty(Vfrom) ? $"{Vfrom}T09:00" : "";
     public string BitTarPrefill => MusaitMod && !string.IsNullOrEmpty(Vto) ? $"{Vto}T09:00" : "";

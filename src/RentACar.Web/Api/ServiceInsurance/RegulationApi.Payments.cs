@@ -83,7 +83,7 @@ internal static partial class RegulationApi
         if (await ScopedInspectionAsync(id, dbf, user, ct) is not { } m) return S.NotFound("Muayene kaydı bulunamadı.");
         var account = S.CashAccount(r.Hesap);
         var date = S.Date(r.OdemeTarihi, "odemeTarihi");
-        var label = $"Muayene {m.MuayeneTarihi:dd.MM.yyyy}";
+        var label = $"Muayene {TenantDay.Day(m.MuayeneTarihi):dd.MM.yyyy}";
         await ExistingInstallmentAsync(dbf, key, m.Id, label, r, account, date, ct); // (1)
         S.PaymentAmount(r.Tutar, "tutar");
         S.RecordAmount(r.Ceza, "ceza");

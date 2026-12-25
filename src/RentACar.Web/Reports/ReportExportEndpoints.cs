@@ -242,8 +242,8 @@ public static class ReportExportEndpoints
               MaskName(mask, l.CariAd), l.BelgeNo, l.Sube, l.Kanal,
               l.Aciklama, l.Native, l.Doviz, l.Borc, l.Alacak, l.YuruyenBakiye }).ToList());
 
-    /// <summary>Export tarihi = YEREL gün+saat (ekranla aynı). Bkz. ListExportCatalog.DG.</summary>
-    private static string DG(DateTimeOffset d) => d.LocalDateTime.ToString("yyyy-MM-dd HH:mm");
+    /// <summary>Export tarihi = İstanbul gün+saat (ekranla aynı). Bkz. <see cref="ExportDate"/>.</summary>
+    private static string DG(DateTimeOffset d) => ExportDate.Text(d, "yyyy-MM-dd HH:mm");
 
     /// <summary>Ekranla (ReportApi.Customer) aynı: ad, telefon ve e-posta carinin kendi anonimlik bayraklarıyla.</summary>
     private static async Task<Table> AccountBalance(

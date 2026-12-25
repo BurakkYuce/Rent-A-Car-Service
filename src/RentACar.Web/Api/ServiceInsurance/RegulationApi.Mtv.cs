@@ -176,6 +176,6 @@ internal static partial class RegulationApi
 
     private static DuplicateOperationException InspectionDuplicate(InspectionRecord m, InspectionRequest r)
         => new("Bu muayene kaydı zaten eklendi; yeni kayıt yazılmadı.",
-            new MevcutIslem(m.Id, m.MuayeneTarihi.ToString("yyyy-MM-dd"), m.Ucret, "TRY",
+            new MevcutIslem(m.Id, TenantDay.Day(m.MuayeneTarihi).ToString("yyyy-MM-dd"), m.Ucret, "TRY",
                 m.VehicleId == r.VehicleId && m.Ucret == (r.Ucret ?? 0m)));
 }

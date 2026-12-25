@@ -2031,14 +2031,14 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
         foreach (var p in policies)
             events.Add(new AracOlayRow(p.Baslangic,
                 p.Tip == InsuranceType.Kasko ? "Kasko" : "Trafik Sigortası",
-                $"Poliçe {p.PoliceNo ?? "-"} ({p.Firma ?? "-"}) — bitiş {p.Bitis:dd.MM.yyyy}" + (p.Odendi ? "" : " — ÖDENMEDİ"),
+                $"Poliçe {p.PoliceNo ?? "-"} ({p.Firma ?? "-"}) — bitiş {TenantDay.Day(p.Bitis):dd.MM.yyyy}" + (p.Odendi ? "" : " — ÖDENMEDİ"),
                 p.Prim + p.ZeyilPrim, p.Odendi));
         foreach (var m in mtvs)
             events.Add(new AracOlayRow(m.Vade, "MTV",
                 $"Dönem {m.Donem}" + (m.Odendi ? "" : " — ÖDENMEDİ"), m.Tutar, m.Odendi));
         foreach (var i in inspections)
             events.Add(new AracOlayRow(i.MuayeneTarihi, "Muayene",
-                $"Geçerlilik {i.Bitis:dd.MM.yyyy}" + (i.Odendi ? "" : " — ÖDENMEDİ"), i.Ucret + i.Ceza, i.Odendi));
+                $"Geçerlilik {TenantDay.Day(i.Bitis):dd.MM.yyyy}" + (i.Odendi ? "" : " — ÖDENMEDİ"), i.Ucret + i.Ceza, i.Odendi));
         foreach (var s in serviceRecords)
             events.Add(new AracOlayRow(s.GirisTarihi, $"Servis ({s.Tip})",
                 $"{s.No} — km {s.GirisKm}→{(s.CikisKm?.ToString() ?? "-")} ({s.Durum})"
@@ -2060,7 +2060,7 @@ public sealed class ReportRepository(IDbContextFactory<AppDbContext> factory) : 
                 s.Durum == SaleStatus.Tamamlandi));
         foreach (var r in rentals)
             events.Add(new AracOlayRow(r.BasTar, "Kira",
-                $"{r.SozlesmeNo} — {r.BasTar:dd.MM.yyyy} → {(r.GercekDonusTar ?? r.BitTar):dd.MM.yyyy} ({r.Durum})"
+                $"{r.SozlesmeNo} — {TenantDay.Day(r.BasTar):dd.MM.yyyy} → {TenantDay.Day(r.GercekDonusTar ?? r.BitTar):dd.MM.yyyy} ({r.Durum})"
                 + (invoicedRentals.Contains(r.Id) ? "" : " — faturalanmamış"),
                 r.GenelToplam, invoicedRentals.Contains(r.Id)));
         if (from is { } of) events.RemoveAll(o => o.Tarih < of);

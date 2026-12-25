@@ -40,6 +40,21 @@ public sealed class DonemFaturaKesTests(PostgresFixture fx)
     }
 
     [Fact]
+    public async Task Fatura_satirindaki_donem_gunleri_Istanbul_gunudur()
+    {
+        using var host = new TestHost(fx.AppConnectionString);
+        using var scope = host.ScopeFor(Guid.NewGuid());
+        var sp = scope.ServiceProvider;
+        // Çıkış 15.01.2027 01:00 İstanbul = 14.01 22:00Z; bir aylık dönem 15.02 01:00 İstanbul'da biter.
+        var start = new DateTimeOffset(2027, 1, 14, 22, 0, 0, TimeSpan.Zero);
+        var id = await RentalAsync(sp, "34 DF 90", start, start.AddDays(90));
+
+        var invoiceId = await sp.GetRequiredService<InvoiceService>().CreatePeriodInvoiceAsync(id, 1);
+        var line = (await sp.GetRequiredService<IInvoiceRepository>().FindAsync(invoiceId))!.Lines.Single();
+        Assert.Contains("(15.01.2027 – 15.02.2027)", line.Aciklama);
+    }
+
+    [Fact]
     public async Task Uc_donem_kesimi_kurus_birebir_ve_idempotent()
     {
         using var host = new TestHost(fx.AppConnectionString);

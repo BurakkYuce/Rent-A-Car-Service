@@ -75,12 +75,12 @@ public sealed class VadeBildirimJobSaatDilimiTests(PostgresFixture fx)
         await svc.SaveTemplateAsync(new MessageTemplateInput
         {
             Tur = MessageType.TeslimHatirlatma, Kanal = MessageChannel.Eposta,
-            Konu = "Yarın teslim", Govde = "<p>{MusteriAd}, {No} yarın.</p>", Aktif = true,
+            Konu = "Yarın teslim", Govde = "<p>{MusteriAd}, {No}: {CikisTarih} – {DonusTarih}</p>", Aktif = true,
         });
         await svc.SaveTemplateAsync(new MessageTemplateInput
         {
             Tur = MessageType.IadeHatirlatma, Kanal = MessageChannel.Eposta,
-            Konu = "Bugün iade", Govde = "<p>{MusteriAd}, {No} bugün.</p>", Aktif = true,
+            Konu = "Bugün iade", Govde = "<p>{MusteriAd}, {No}: {CikisTarih} – {DonusTarih}</p>", Aktif = true,
         });
     }
 
@@ -171,6 +171,12 @@ public sealed class VadeBildirimJobSaatDilimiTests(PostgresFixture fx)
             new[] { "a@ornek.com", "b@ornek.com", "e@ornek.com" },
             mail.Sent.Select(g => g.Mesaj.Alici).Order().ToArray());
 
+        // Metindeki saat müşterinin duvar saatidir (İstanbul), DB'nin UTC anı değil.
+        string Body(string to) => mail.Sent.Single(g => g.Mesaj.Alici == to).Mesaj.GovdeDuz;
+        Assert.Contains("RZA: 08.07.2026 10:00 – 11.07.2026 10:00", Body("a@ornek.com"));
+        Assert.Contains("RZB: 08.07.2026 00:30 – 11.07.2026 00:30", Body("b@ornek.com")); // UTC basılsa 07.07 21:30
+        Assert.Contains("KRE: 04.07.2026 18:00 – 07.07.2026 18:00", Body("e@ornek.com"));
+
         await using (var db = await sp.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync())
         {
             var records = await db.GidenMesajlar.AsNoTracking().ToListAsync();
@@ -243,6 +249,8 @@ public sealed class VadeBildirimJobSaatDilimiTests(PostgresFixture fx)
         {
             var notifications = await db.Bildirimler.AsNoTracking().ToListAsync();
             Assert.Equal(new[] { "Bakım-Km", "Kasko" }, notifications.Select(b => b.Tur).Order().ToArray());
+            // Bitiş 11.07 22:30Z = İstanbul 12.07 01:30 → metin İstanbul gününü yazar.
+            Assert.Contains("12.07.2026, 5 gün kaldı", notifications.Single(b => b.Tur == "Kasko").Mesaj);
             // Oluşturma anı = job'ın anı (ofset ne olursa olsun aynı UTC an).
             Assert.All(notifications, b => Assert.Equal(NowUtc.UtcDateTime, b.OlusturmaTarihi.UtcDateTime));
             var key = Assert.Single(await db.GidenMesajlar.AsNoTracking().Select(m => m.Anahtar).ToListAsync());

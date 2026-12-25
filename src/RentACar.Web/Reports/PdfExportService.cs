@@ -43,8 +43,8 @@ public sealed class PdfExportService
                 p.DefaultTextStyle(t => t.FontSize(8).FontColor("#111827"));
                 var pb = string.Equals(RentACar.Application.ExchangeRates.ExchangeRateService.NormalizeCode(s.Doviz), "TRY",
                     StringComparison.OrdinalIgnoreCase) ? "TL" : (s.Doviz ?? "TL");
-                string DT(DateTimeOffset? d) => d is { } x ? x.LocalDateTime.ToString("dd.MM.yyyy") : "";
-                string Sa(DateTimeOffset? d) => d is { } x ? x.LocalDateTime.ToString("HH:mm") : "";
+                string DT(DateTimeOffset? d) => d is { } x ? ExportDate.Text(x, "dd.MM.yyyy") : "";
+                string Sa(DateTimeOffset? d) => d is { } x ? ExportDate.Text(x, "HH:mm") : "";
                 static string Dots(int n) => new('.', n);
 
                 // Marka-özel şablon metinleri: token'lar ({BelgeNo}/{Tarih}/{Firma*}) burada konur.
@@ -52,7 +52,7 @@ public sealed class PdfExportService
                 var tk = new Dictionary<string, string?>
                 {
                     ["FirmaUnvan"] = s.FirmaUnvan, ["FirmaMarka"] = s.FirmaMarka, ["FirmaVergiNo"] = s.FirmaVergiNo,
-                    ["BelgeNo"] = s.SozlesmeNo, ["Tarih"] = s.BasTar.LocalDateTime.ToString("dd.MM.yyyy")
+                    ["BelgeNo"] = s.SozlesmeNo, ["Tarih"] = DT(s.BasTar)
                 };
                 string Text(string? template, string defaultValue) => TemplateToken.Apply(template ?? defaultValue, tk) ?? defaultValue;
 
@@ -241,7 +241,7 @@ public sealed class PdfExportService
                 p.Header().PaddingBottom(6).Column(c =>
                 {
                     c.Item().Text(title).FontSize(13).Bold();
-                    c.Item().Text($"{rows.Count} kayıt · {DateTime.Now:dd.MM.yyyy HH:mm}").FontSize(7).FontColor("#6b7280");
+                    c.Item().Text($"{rows.Count} kayıt · {ExportDate.Text(DateTimeOffset.UtcNow, "dd.MM.yyyy HH:mm")}").FontSize(7).FontColor("#6b7280");
                 });
 
                 p.Content().Table(tbl =>
@@ -266,7 +266,7 @@ public sealed class PdfExportService
     {
         null => "",
         decimal d => d.ToString("N2"),
-        DateTimeOffset dto => dto.LocalDateTime.ToString("dd.MM.yyyy"),
+        DateTimeOffset dto => ExportDate.Text(dto, "dd.MM.yyyy"),
         DateTime dt => dt.ToString("dd.MM.yyyy"),
         bool b => b ? "Evet" : "Hayır",
         _ => c.ToString() ?? ""
@@ -282,13 +282,14 @@ public sealed class PdfExportService
                 p.Size(PageSizes.A4);
                 p.Margin(40);
                 p.DefaultTextStyle(t => t.FontSize(9).FontColor("#111827"));
-                var tk = BrandTokens(brand, inv.No, $"{inv.Tarih:dd.MM.yyyy}");
+                var date = ExportDate.Text(inv.Tarih, "dd.MM.yyyy");
+                var tk = BrandTokens(brand, inv.No, date);
                 var title = TemplateToken.Apply(template?.Baslik, tk)
                     ?? (inv.IadeMi ? "İADE FATURASI" : DocumentTemplateDefaults.InvoiceTitle);
                 var footer = TemplateToken.Apply(template?.AltBilgi, tk)
                     ?? $"{brand.Marka ?? brand.Unvan ?? ""} — {inv.No}";
                 p.Header().Element(h => BrandHeader(h, brand, title, inv.No,
-                    $"Tarih: {inv.Tarih:dd.MM.yyyy}" + (inv.VadeTarihi is { } v ? $"  ·  Vade: {v:dd.MM.yyyy}" : "")));
+                    $"Tarih: {date}" + (inv.VadeTarihi is { } v ? $"  ·  Vade: {ExportDate.Text(v, "dd.MM.yyyy")}" : "")));
                 p.Content().PaddingVertical(12).Column(col =>
                 {
                     col.Spacing(5);
@@ -314,10 +315,11 @@ public sealed class PdfExportService
                 p.Margin(30);
                 p.DefaultTextStyle(t => t.FontSize(10).FontColor("#111827"));
                 var receiptType = tx.Tip == RentACar.Domain.Enums.CashTransactionType.Tahsilat ? "TAHSİLAT MAKBUZU" : "ÖDEME MAKBUZU";
-                var tk = BrandTokens(brand, tx.No, $"{tx.Tarih:dd.MM.yyyy}");
+                var date = ExportDate.Text(tx.Tarih, "dd.MM.yyyy");
+                var tk = BrandTokens(brand, tx.No, date);
                 var title = TemplateToken.Apply(template?.Baslik, tk) ?? receiptType;
                 var footer = TemplateToken.Apply(template?.AltBilgi, tk) ?? $"{brand.Marka ?? brand.Unvan ?? ""} — {tx.No}";
-                p.Header().Element(h => BrandHeader(h, brand, title, tx.No, $"Tarih: {tx.Tarih:dd.MM.yyyy}"));
+                p.Header().Element(h => BrandHeader(h, brand, title, tx.No, $"Tarih: {date}"));
                 p.Content().PaddingVertical(16).Column(col =>
                 {
                     col.Spacing(8);

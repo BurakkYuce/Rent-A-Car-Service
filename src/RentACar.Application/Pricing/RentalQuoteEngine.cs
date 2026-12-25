@@ -1,6 +1,7 @@
 using RentACar.Application.Bookings;
 using RentACar.Application.Common;
 using RentACar.Application.CoverageProducts;
+using RentACar.Application.Periods;
 using RentACar.Application.RateMatrices;
 using RentACar.Application.RentalRules;
 using RentACar.Application.VehicleGroups;
@@ -536,9 +537,9 @@ public sealed class RentalQuoteEngine(
                 customerSegment?.Trim(), StringComparison.OrdinalIgnoreCase))
             throw new ValidationException($"'{k}' kampanyası bu müşteri segmentinde geçerli değil (kapsam: {rule.MusteriSegment}).");
         if (rule.GecerlilikBas is { } gb && gb > date)
-            throw new ValidationException($"'{k}' kampanyası henüz başlamadı (başlangıç {gb:dd.MM.yyyy}).");
+            throw new ValidationException($"'{k}' kampanyası henüz başlamadı (başlangıç {PeriodLock.LocalDay(gb):dd.MM.yyyy}).");
         if (rule.GecerlilikBit is { } gt && gt < date)
-            throw new ValidationException($"'{k}' kampanyasının süresi doldu ({gt:dd.MM.yyyy}). Kod alanını temizleyin.");
+            throw new ValidationException($"'{k}' kampanyasının süresi doldu ({PeriodLock.LocalDay(gt):dd.MM.yyyy}). Kod alanını temizleyin.");
         if (rule.MinGun is { } min && day < min)
             throw new ValidationException($"'{k}' kampanyası en az {min} gün kiralamada geçerli (istenen {day} gün).");
         if (rule.MaxGun is { } max && day > max)

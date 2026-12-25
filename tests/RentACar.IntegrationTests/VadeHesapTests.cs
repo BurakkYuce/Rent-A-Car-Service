@@ -22,4 +22,16 @@ public sealed class VadeHesapTests
         Assert.Equal(expRemaining, remaining);
         Assert.Equal(expBucket, bucket);
     }
+
+    [Fact]
+    public void Kalan_gun_Istanbul_takvim_gunuyle_sayilir()
+    {
+        // Vade 10.07 (İstanbul gece yarısı = 09.07 21:00Z), şimdi 07.07 öğlen → ELLE 3 gün. UTC günüyle 2 çıkıyordu.
+        var noon = new DateTimeOffset(2026, 7, 7, 9, 0, 0, TimeSpan.Zero);
+        var expiry = new DateTimeOffset(2026, 7, 9, 21, 0, 0, TimeSpan.Zero);
+        Assert.Equal(3, DueCalculation.Classify(noon, expiry).KalanGun);
+
+        // Şimdi 08.07 01:30 İstanbul (07.07 22:30Z) → 2 gün.
+        Assert.Equal(2, DueCalculation.Classify(new DateTimeOffset(2026, 7, 7, 22, 30, 0, TimeSpan.Zero), expiry).KalanGun);
+    }
 }
