@@ -1,0 +1,10 @@
+@* Theme "ufuk": the road crossing a strip of landscape, from the right lane to the left one. It is stretched to its box;
+   non-scaling strokes keep its width. The car's `offset-path` in tema-ufuk.css is the same curve. *@
+<svg class="uf-road" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+    <path class="uf-road-edge" d="@Path" /><path class="uf-road-tar" d="@Path" /><path class="uf-road-dash" d="@Path" />
+</svg>
+
+@code {
+    /// <summary>Joints lie at the top right and the bottom left, both vertical, so any two strips meet.</summary>
+    [Parameter] public string Path { get; set; } = "M100 0C100 36 97 50 88 50H12C3 50 0 64 0 100";
+}

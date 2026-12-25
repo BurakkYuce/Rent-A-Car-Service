@@ -1,23 +1,39 @@
 @using RentACar.Application.Fleet
+@inject NavigationManager Navigation
 
 @* Theme "ufuk": Header slot. FIXED signature (Components/Themes/README.md): Branding, Nav.
 
-   Phones: brand and menu only; phone and WhatsApp sit in the action bar at the bottom of the screen (MainLayout). Wide
-   screens also show the phone number as text, because a desktop cannot open `tel:`. No channel, no element (T2). The
-   menu is a <details> element: the site has no script. *@
+   Bar: phones show brand and menu only; phone and WhatsApp sit in the action bar at the bottom of the screen
+   (MainLayout). Wide screens also show the phone number as text, because a desktop cannot open `tel:`. No channel, no
+   element (T2). The menu is a <details> element: the site has no script.
 
-<header class="uf-bar">
-    <div class="wrap uf-bar-inner">
+   Below the bar every page but the home page shows a strip of the drive. Booking is the trip: with each step it is later
+   in the day and the car is further down the road (search, car, request, arrived at night). *@
+
+<svg class="uf-symbols" width="0" height="0" aria-hidden="true" focusable="false">
+    <symbol id="uf-car" viewBox="0 0 104 52" overflow="visible">
+        <path class="uf-beam" d="M96 11L246-34V38ZM96 41L246 14V86Z" />
+        <path class="uf-car-paint" d="M11 3H76C93 3 102 12 102 26S93 49 76 49H11C5 49 2 45 2 38V14C2 7 5 3 11 3Z" />
+        <path class="uf-car-glass" d="M62 9H75C82 16 82 36 75 43H62C66 34 66 18 62 9ZM14 11H23C20 20 20 32 23 41H14C10 32 10 20 14 11ZM27 5.5H58L55 9H29ZM27 46.500H58L55 43H29Z" />
+        <path class="uf-car-paint" d="M66 0H70L69 4H65ZM66 52H70L69 48H65Z" />
+        <path class="uf-car-bag" d="M28 13H40V39H28ZM43 16H55V29H43Z" />
+        <path class="uf-car-light" d="M92 7L99 13 98 18 91 12ZM92 45L99 39 98 34 91 40Z" />
+    </symbol>
+    <symbol id="uf-pine" overflow="visible">
+        <path class="uf-c-road" d="M-4 0V-14H4V0Z" />
+        <path class="uf-c-pine" d="M0-100L17-68H9L26-40H15L34-10H-34L-15-40H-26L-9-68H-17Z" />
+        <path class="uf-c-shade" d="M0-100L17-68H9L26-40H15L34-10H0Z" />
+    </symbol>
+</svg>
+<header class="uf-top uf-at-@_stage">
+    <div class="uf-bar">
         <a class="uf-brand" href="/" aria-label="@($"{Name} ana sayfa")">
             <BrandMark Name="@Name" LogoVersion="@Branding?.LogoVersion" />
         </a>
         <nav class="uf-nav" aria-label="Ana menü">
             @foreach (var n in Nav) { <a href="@n.Href">@n.Label</a> }
         </nav>
-        @if (_contact.TelLink is not null)
-        {
-            <a class="uf-bar-tel" href="@_contact.TelLink">@_contact.Phone</a>
-        }
+        @if (_contact.TelLink is not null) { <a class="uf-bar-tel" href="@_contact.TelLink">@_contact.Phone</a> }
         @if (_contact.WaLink is not null)
         {
             <a class="btn btn-wa uf-bar-wa" href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp</a>
@@ -30,6 +46,19 @@
             </ul>
         </details>
     </div>
+    @if (_stage != "home")
+    {
+        <div class="uf-band uf-vista" aria-hidden="true">
+            <i class="uf-vista-sun"></i>
+            <UfukArt Leg="_leg" />
+            <div class="uf-lane">
+                <UfukRoad Path="M-20 50H88C97 50 100 64 100 100" />
+                <UfukRoad Path="M-20 50H120" />
+                <UfukCar />
+            </div>
+            <UfukArt Leg="_leg" Front="true" />
+        </div>
+    }
 </header>
 
 @code {
@@ -39,7 +68,21 @@
     [Parameter] public IReadOnlyList<SiteLink> Nav { get; set; } = [];
 
     private ContactLinks _contact = ContactLinks.From(null);
+    private string _stage = "home";
+    private int _leg;
     private string Name => string.IsNullOrWhiteSpace(Branding?.BrandName) ? "RentPro" : Branding!.BrandName!;
 
-    protected override void OnParametersSet() => _contact = ContactLinks.From(Branding, Name);
+    protected override void OnParametersSet()
+    {
+        _contact = ContactLinks.From(Branding, Name);
+        (_stage, _leg) = new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/') switch
+        {
+            "" => ("home", 0),
+            "/musaitlik" => ("search", 1),
+            var p when p.StartsWith("/araclar/", StringComparison.Ordinal) => ("car", 3),
+            "/rezervasyon-talebi" => ("form", 7),
+            "/talep-alindi" => ("done", 10),
+            _ => ("page", 2),
+        };
+    }
 }

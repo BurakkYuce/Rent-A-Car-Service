@@ -1,0 +1,32 @@
+@using RentACar.Application.SiteDesign
+
+@* Theme "ufuk": one leg of the drive = one section of the home page. FIRST a strip of landscape in which the road crosses
+   from the side it came from to this section's own side, THEN the stop itself with the road running along its edge.
+
+   The leg number (1 = first light, 10 = night) decides ground and drawing, the section only its content, so every order
+   and every number of sections is one unbroken road. Two cars (crossing, run) are shown one after the other while the
+   page scrolls; css hands over between them at the joint, which reads as one car. *@
+<section class="uf-leg uf-g@(Leg) @(Left ? "uf-left" : null) @(Leg >= 8 ? "uf-lit" : null)" id="@Section.Id"
+         aria-labelledby="@Section.TitleId" style="--from:var(--g@(From))">
+    <div class="uf-band" aria-hidden="true">
+        <UfukArt Leg="Leg" />
+        <div class="uf-lane">
+            <UfukRoad />
+            <UfukCar />
+        </div>
+        <UfukArt Leg="Leg" Front="true" />
+    </div>
+    <div class="uf-run" aria-hidden="true"><UfukCar /></div>
+    <div class="uf-stop uf-@Section.Id">@ChildContent</div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public HomeSection Section { get; set; } = default!;
+    /// <summary>Which part of the day this section lies in, 1 to 10.</summary>
+    [Parameter, EditorRequired] public int Leg { get; set; }
+    /// <summary>The leg before (0 = the welcome area): its ground is the sky of this drawing.</summary>
+    [Parameter, EditorRequired] public int From { get; set; }
+    /// <summary>The road runs along the left edge (every other section).</summary>
+    [Parameter] public bool Left { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
