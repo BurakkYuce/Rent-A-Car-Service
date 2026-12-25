@@ -133,6 +133,16 @@ img { max-width: 100%; height: auto; }
   background: var(--field-bg); border: 1.5px solid var(--field-border); border-radius: var(--radius-s);
 }
 .alan textarea { min-height: 96px; resize: vertical; }
+/* Safari ignores the height of its own select box, so the box and its arrow are drawn here. Themes colour fields with
+   background-color: the shorthand would delete the arrow. */
+.alan select {
+  appearance: none; padding-right: 1.75rem !important; text-overflow: ellipsis;
+  background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 13px center / 6px 6px no-repeat,
+    linear-gradient(-45deg, transparent 50%, currentColor 50%) right 7px center / 6px 6px no-repeat var(--field-bg);
+}
+.alan select option { color: CanvasText; background: Canvas; }
+/* iOS centres the value of date and time fields. */
+.alan input::-webkit-date-and-time-value { text-align: left; }
 .alan input:hover, .alan select:hover, .alan textarea:hover { border-color: var(--ink-subtle); }
 .alan input:focus-visible, .alan select:focus-visible, .alan textarea:focus-visible { outline-offset: 1px; border-color: var(--ink); }
 .alan-ipucu { color: var(--ink-subtle); font-size: .875rem; }

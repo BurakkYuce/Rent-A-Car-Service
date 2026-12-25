@@ -355,7 +355,7 @@ h3 { line-height: 1.05; }
 .op-search .arama-tarihler, .sayfa-ust .arama-tarihler { gap: var(--w); }
 .op-search .alan, .sayfa-ust .arama .alan { gap: 0; padding: .55rem .8rem .3rem; background: var(--surface); line-height: 1.3; }
 .op-search .alan input, .op-search .alan select, .sayfa-ust .arama .alan input, .sayfa-ust .arama .alan select {
-  min-height: 34px; padding: 0; border: 0; background: transparent; font-weight: 600;
+  min-height: 34px; padding: 0; border: 0; background-color: transparent; font-weight: 600;
 }
 .op-search .alan:focus-within, .sayfa-ust .arama .alan:focus-within { outline: 3px solid var(--scene-floor-ink); outline-offset: 3px; z-index: 1; }
 .op-search .alan :focus-visible, .sayfa-ust .arama .alan :focus-visible { outline: 0; }
@@ -680,7 +680,7 @@ main:has(> .bolum:last-child) { padding-bottom: 0; }
 .op-gallery li { margin-bottom: calc(-1 * var(--w)); padding: 8px; border: var(--w) solid var(--paint); border-bottom: 0; }
 .op-panel { align-self: start; border: 0; }
 .op-panel h2 { font-size: 2rem; }
-.op-panel .alan input, .op-panel .alan select { background: var(--bg); }
+.op-panel .alan input, .op-panel .alan select { background-color: var(--bg); }
 .op-detail .detay { grid-template-columns: minmax(0, 1fr); grid-template-areas: "bas" "kapak" "panel" "galeri" "terms"; }
 .op-detail .op-terms { grid-area: terms; align-self: start; }
 .tarife-tablo td strong { font: 800 1.625rem/1.1 var(--font-display); }
