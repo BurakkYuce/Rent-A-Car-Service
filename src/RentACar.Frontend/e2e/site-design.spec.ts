@@ -1,7 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { collectErrors, logIn, problem, seriousViolations } from './common';
-import { ADMIN_BEN, siteDesign, siteDesignEndpoints, type Write } from './system-fakes';
+import {
+  ADMIN_BEN,
+  settingsEndpoints,
+  siteDesign,
+  siteDesignEndpoints,
+  type Write,
+} from './system-fakes';
 
 /** The e2e tsconfig has no Node types; Playwright runs in Node and wants a Buffer. */
 declare const Buffer: { from(data: string, encoding: 'base64'): never };
@@ -39,7 +45,7 @@ test('site design: palette follows the theme; previews carry theme, palette and 
   await open(page);
   const themes = page.getByRole('radiogroup', { name: 'Tema' });
   const sets = page.getByRole('radiogroup', { name: 'Renk seti' });
-  await expect(themes.getByRole('radio', { name: /^Ufuk:/ })).toBeChecked();
+  await expect(themes.getByRole('radio', { name: 'Ufuk' })).toBeChecked();
   await expect(sets.getByRole('radio', { name: /^Ege/ })).toBeChecked();
   await expect(page.getByRole('textbox', { name: 'Kendi ana rengim' })).toHaveValue('#0b5d6b');
 
@@ -48,18 +54,18 @@ test('site design: palette follows the theme; previews carry theme, palette and 
   await expect(perTheme).toHaveAttribute('target', '_blank');
   await expect(perTheme).toHaveAttribute('rel', 'noopener noreferrer');
 
-  await themes.getByRole('radio', { name: /^Tabela:/ }).check();
+  await themes.getByRole('radio', { name: 'Tabela' }).check();
   await expect(sets.getByRole('radio')).toHaveCount(2);
-  await sets.getByRole('radio', { name: /^Turistik/ }).check();
+  await sets.getByRole('radio', { name: /^Havalimanı/ }).check();
   const current = page.getByRole('link', { name: 'Seçili görünümü önizle' });
   await expect(current).toHaveAttribute(
     'href',
     '//ornek.site.test/?tema=tabela&palet=havalimani&renk=%230b5d6b',
   );
 
-  await themes.getByRole('radio', { name: /^Kadran:/ }).check();
-  await expect(sets.getByRole('radio', { name: /^Bordo/ })).toBeChecked();
-  await sets.getByRole('radio', { name: /^Petrol/ }).check();
+  await themes.getByRole('radio', { name: 'Kadran' }).check();
+  await expect(sets.getByRole('radio', { name: /^Sarı/ })).toBeChecked();
+  await sets.getByRole('radio', { name: /^Kobalt/ }).check();
   await page.getByRole('button', { name: 'Temizle' }).click();
   await expect(current).toHaveAttribute('href', '//ornek.site.test/?tema=kadran&palet=kobalt');
 
@@ -180,7 +186,7 @@ test('site design: a conflict keeps the typed text, takes over the rest and save
   await expect(welcome.getByRole('textbox', { name: 'Başlık' })).toHaveValue('Benim başlığım');
   await expect(welcome.getByRole('textbox', { name: 'Metin' })).toHaveValue('Yeni alt başlık');
   await expect(
-    page.getByRole('radiogroup', { name: 'Tema' }).getByRole('radio', { name: /^Tabela:/ }),
+    page.getByRole('radiogroup', { name: 'Tema' }).getByRole('radio', { name: 'Tabela' }),
   ).toBeChecked();
 
   await save(page);
@@ -202,7 +208,7 @@ test('site design: an image is stored as soon as it is chosen, removed only afte
   await open(page);
   const welcome = card(page, 'Welcome');
   await welcome.getByRole('textbox', { name: 'Başlık' }).fill('Kıyı Rent');
-  const field = welcome.getByLabel(/^Karşılama alanı görseli/);
+  const field = welcome.getByLabel(/^İlk ekran görseli/);
   await field.setInputFiles({
     name: 'buyuk.png',
     mimeType: 'image/png',
@@ -249,4 +255,29 @@ test('site design: a company without the website module sees the reason and no r
   await page.goto('/app/site-design');
   await expect(page.getByText('Web sitesi modülü bu firmada açık değil.')).toBeVisible();
   expect(calls).toBe(0);
+});
+
+test('site design: every design has a picture; logo and terms links open the right part of the settings', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await siteDesignEndpoints(page);
+  await settingsEndpoints(page);
+  await open(page);
+  for (const key of ['ufuk', 'tabela', 'kadran', 'otopark']) {
+    const picture = page.locator(`[data-theme-key="${key}"] img`);
+    await picture.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => picture.evaluate((i) => (i as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0);
+  }
+  await page.getByRole('link', { name: 'Site logosunu değiştir' }).click();
+  await expect(page.getByRole('heading', { name: /^Firma logosu/ })).toBeFocused();
+  await expect(page.getByRole('heading', { name: /^Firma logosu/ })).toBeInViewport();
+  await expect(page.getByRole('textbox', { name: 'Kuruluş yılı' })).toHaveValue(/^(\d{4})?$/);
+
+  await page.goto('/app/site-design');
+  await page.getByRole('link', { name: 'Kiralama koşulları: İçeriği düzenle' }).click();
+  await expect(page.getByRole('heading', { name: 'Web sitesi bilgileri' })).toBeFocused();
+  expect(errors).toEqual([]);
 });

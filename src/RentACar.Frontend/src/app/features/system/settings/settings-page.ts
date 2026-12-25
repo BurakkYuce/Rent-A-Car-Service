@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { map } from 'rxjs';
 
@@ -124,6 +124,7 @@ export class SettingsPage {
   private readonly confirm = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly route = inject(ActivatedRoute);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly t = translationFunction();
 
@@ -255,9 +256,30 @@ export class SettingsPage {
       .get<SettingsDto>(ROOT)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (dto) => this.apply(dto),
+        next: (dto) => {
+          this.apply(dto);
+          this.scrollToLinkedSection();
+        },
         error: (e: unknown) => this.loadError.set(toApiError(e).detay),
       });
+  }
+
+  /** `/ayarlar#ayar-logo`: the section exists only once the settings are loaded, so the router cannot scroll to it. */
+  private scrollToLinkedSection(): void {
+    const id = this.route.snapshot.fragment;
+    if (!id) return;
+    afterNextRender(
+      () => {
+        const heading = [...this.host.nativeElement.querySelectorAll('h2')].find(
+          (h) => h.id === id,
+        );
+        if (!heading) return;
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: 'start' });
+      },
+      { injector: this.injector },
+    );
   }
 
   private apply(dto: SettingsDto): void {

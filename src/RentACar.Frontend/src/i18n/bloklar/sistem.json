@@ -572,15 +572,15 @@
         "siteGoogleProfilUrl": "Google işletme profili bağlantısı"
       },
       "logo": {
-        "baslik": "PDF logo (sözleşme / fatura / makbuz başlığı)",
+        "baslik": "Firma logosu (web sitesi, sözleşme, fatura, makbuz)",
         "onizleme": "Yüklü logo:",
         "alt": "Firma logosu önizleme",
-        "yok": "Logo yüklü değil — PDF başlıklarında firma adı basılıyor.",
+        "yok": "Logo yüklü değil; web sitesinde ve belgelerde firma adı yazılır.",
         "dosya": "Logo dosyası (PNG, en çok 1 MB)",
         "yukle": "Logoyu yükle",
         "kaldir": "Logoyu kaldır",
         "kaldirBaslik": "Firma logosu kaldırılsın mı?",
-        "kaldirMesaj": "Kayıtlı logo silinir; fatura, makbuz ve kira sözleşmesi yalnız firma adıyla basılır.",
+        "kaldirMesaj": "Kayıtlı logo silinir; web sitesinde, faturada, makbuzda ve kira sözleşmesinde yalnız firma adı yazılır.",
         "yuklendi": "Logo yüklendi.",
         "kaldirildi": "Logo kaldırıldı.",
         "secilmedi": "Logo dosyası seçilmedi.",
@@ -652,7 +652,8 @@
       "save": "Tasarımı kaydet",
       "saved": "Site tasarımı kaydedildi.",
       "look": "Görünüm",
-      "lookDescription": "Logo ve \"kiralamadan önce\" bilgileri Ayarlar ekranındadır.",
+      "lookDescription": "Sitedeki logonuz Ayarlar ekranından yüklenir.",
+      "openLogo": "Site logosunu değiştir",
       "theme": {
         "label": "Tema",
         "hint": "Sitenin tasarımı. Yazılarınız, araçlarınız ve logonuz her temada aynı kalır.",
@@ -680,7 +681,7 @@
       },
       "color": {
         "label": "Kendi ana rengim",
-        "hint": "İsteğe bağlı, #rrggbb biçiminde. Seçili renk setinin ana rengi yerine düğme ve vurgu rengi olur; zemin ve yazı renkleri setten gelir. Düğmelerde renginiz aynen kalır; ince çizgi ve yazılarda okunabilmesi için gerekirse koyulaşır ya da açılır.",
+        "hint": "İsteğe bağlı. Kutuya tıklayıp firmanızın rengini seçin; sitenin ana rengi o olur. Düğmelerde renginiz aynen kalır, ince yazılarda okunabilmesi için gerekirse biraz koyulaşır ya da açılır.",
         "picker": "Renk seçici",
         "clear": "Temizle"
       },
@@ -690,7 +691,7 @@
         "current": "Seçili görünümü önizle"
       },
       "sections": "Ana sayfa bölümleri",
-      "sectionsDescription": "Bölümler sitede bu sırayla çıkar. Boş bıraktığınız başlık ve metin için gri yazılı varsayılan kullanılır. İçeriği olmayan bölüm sitede hiç görünmez.",
+      "sectionsDescription": "Bölümler sitede bu sırayla çıkar. Boş bıraktığınız başlık ve metin için gri yazılı varsayılan kullanılır. İçeriği olmayan bölüm sitede hiç görünmez. Gizlediğiniz bölüm sitenin üst menüsünden de kalkar.",
       "sectionTitle": "Başlık",
       "sectionText": "Metin",
       "visible": "Sitede göster",
@@ -701,12 +702,12 @@
       "openSource": "İçeriği düzenle",
       "section": {
         "Welcome": {
-          "name": "Karşılama alanı",
-          "hint": "Sitenin ilk ekranı. Başlık boşsa şubenizin bölgesiyle kurulur; alt başlık boşsa çıkmaz."
+          "name": "İlk ekran",
+          "hint": "Siteyi açanın ilk gördüğü yer. Başlığı boş bırakırsanız \"İzmir bölgesinde araç kiralama\" gibi bir başlık yazılır; metin boşsa çıkmaz."
         },
         "Announcement": {
           "name": "Duyuru",
-          "hint": "Metin yazarsanız görünür. Kampanya ya da çalışma saati değişikliği gibi kısa bir haber için."
+          "hint": "Metin yazarsanız görünür. Kampanya ya da çalışma saati değişikliği gibi kısa bir haber için. Tarihi geçince metni silin ya da bölümü gizleyin."
         },
         "Fleet": {
           "name": "Araçlar",
@@ -746,7 +747,7 @@
         }
       },
       "image": {
-        "file": "{{ad}} görseli (PNG, JPEG veya WebP; en çok 8 MB)",
+        "file": "{{ad}} görseli (JPEG, PNG veya WebP; en çok 8 MB)",
         "current": "{{ad}} için yüklü görsel",
         "none": "Görsel yüklü değil.",
         "remove": "Görseli kaldır",
@@ -755,7 +756,7 @@
         "removed": "Görsel kaldırıldı.",
         "removeTitle": "Görsel kaldırılsın mı?",
         "removeMessage": "Görsel sitenizden hemen kalkar.",
-        "immediate": "Dosyayı seçtiğiniz anda yüklenir ve sitede kullanılır; ayrıca kaydetmeniz gerekmez."
+        "immediate": "Dosyayı seçtiğiniz anda yüklenir ve sitede kullanılır; ayrıca kaydetmeniz gerekmez. En az 1600 piksel genişliğinde, yatay bir fotoğraf seçin: dik fotoğrafın üstü ve altı kesilir."
       }
     }
   }

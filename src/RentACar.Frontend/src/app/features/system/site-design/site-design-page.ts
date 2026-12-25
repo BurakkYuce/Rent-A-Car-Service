@@ -25,8 +25,6 @@ import { Alan } from '@shared/form/field/field';
 import { formSubmission } from '@shared/form/form-submission';
 import { FormErrors } from '@shared/form/form-errors';
 import { Checkbox } from '@shared/form/controls/checkbox';
-import type { SecenekOgesi } from '@shared/form/controls/option';
-import { RadioGroup } from '@shared/form/controls/radio-group';
 import { TextArea } from '@shared/form/controls/text-area';
 import { TextInput } from '@shared/form/controls/text-input';
 import { Icon } from '@shared/icon/icon';
@@ -54,6 +52,7 @@ import {
 } from './site-design-model';
 import { SitePalettePicker } from './site-palette-picker';
 import { SiteSectionImage } from './site-section-image';
+import { type SiteThemeOption, SiteThemePicker } from './site-theme-picker';
 
 const sectionForm = () =>
   new FormGroup({
@@ -78,13 +77,13 @@ const sectionForm = () =>
     Alan,
     FormErrors,
     Checkbox,
-    RadioGroup,
     TextArea,
     TextInput,
     Icon,
     SiteColorInput,
     SitePalettePicker,
     SiteSectionImage,
+    SiteThemePicker,
   ],
   styleUrls: ['../system.scss', './site-design-page.scss'],
   templateUrl: './site-design-page.html',
@@ -126,9 +125,10 @@ export class SiteDesignPage {
   protected readonly maxTitle = MAX_TITLE;
   protected readonly sources = SECTION_SOURCES;
   protected readonly themeKeys = SITE_THEMES;
-  protected readonly themeOptions: readonly SecenekOgesi<string>[] = SITE_THEMES.map((k) => ({
-    deger: k,
-    etiket: `${this.themeName(k)}: ${this.t(`sistem.siteDesign.theme.${k}.description`)}`,
+  protected readonly themeOptions: readonly SiteThemeOption[] = SITE_THEMES.map((key) => ({
+    key,
+    name: this.themeName(key),
+    description: this.t(`sistem.siteDesign.theme.${key}.description`),
   }));
 
   protected readonly order = computed(() => this.formValue().order ?? SECTION_KINDS);

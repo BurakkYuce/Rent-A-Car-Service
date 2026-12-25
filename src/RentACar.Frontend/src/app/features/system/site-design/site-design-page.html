@@ -24,7 +24,12 @@
     <div class="blocks" [formGroup]="form">
       <section class="rc-bolum" aria-labelledby="site-design-look">
         <h2 id="site-design-look">{{ 'sistem.siteDesign.look' | transloco }}</h2>
-        <p class="not">{{ 'sistem.siteDesign.lookDescription' | transloco }}</p>
+        <p class="not">
+          {{ 'sistem.siteDesign.lookDescription' | transloco }}
+          <a routerLink="/ayarlar" fragment="ayar-logo">{{
+            'sistem.siteDesign.openLogo' | transloco
+          }}</a>
+        </p>
         <div class="rc-form-izgara">
           <rc-alan
             class="rc-form-izgara__genis"
@@ -32,7 +37,7 @@
             [ipucu]="'sistem.siteDesign.theme.hint' | transloco"
             grup
           >
-            <rc-radyo-grubu formControlName="siteTemasi" [secenekler]="themeOptions" />
+            <rc-site-theme-picker formControlName="siteTemasi" [options]="themeOptions" />
           </rc-alan>
           <rc-alan
             class="rc-form-izgara__genis"
@@ -161,7 +166,8 @@
               @if (sources[kind]; as source) {
                 <p class="not">
                   <a
-                    [routerLink]="source"
+                    [routerLink]="source.route"
+                    [fragment]="source.fragment"
                     [attr.aria-label]="
                       sectionName(kind) + ': ' + ('sistem.siteDesign.openSource' | transloco)
                     "

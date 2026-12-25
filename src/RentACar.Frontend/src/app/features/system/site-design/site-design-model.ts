@@ -28,15 +28,17 @@ export const SECTION_KINDS = [
 ] as const;
 export type SectionKind = (typeof SECTION_KINDS)[number];
 
-/** Screen where the data of a section is entered; sections made of text only have none. */
-export const SECTION_SOURCES: Readonly<Partial<Record<SectionKind, string>>> = {
-  Fleet: '/web-sitesi',
-  Terms: '/ayarlar',
-  Reviews: '/ayarlar',
-  Branches: '/subeler',
-  Blog: '/blog-yonetim',
-  Faq: '/site-icerik',
-  Contact: '/ayarlar',
+/** Screen (and section of it) where the data is entered; sections made of text only have none. */
+export const SECTION_SOURCES: Readonly<
+  Partial<Record<SectionKind, { readonly route: string; readonly fragment?: string }>>
+> = {
+  Fleet: { route: '/web-sitesi' },
+  Terms: { route: '/ayarlar', fragment: 'ayar-site-bilgi' },
+  Reviews: { route: '/ayarlar', fragment: 'ayar-site-bilgi' },
+  Branches: { route: '/subeler' },
+  Blog: { route: '/blog-yonetim' },
+  Faq: { route: '/site-icerik' },
+  Contact: { route: '/ayarlar', fragment: 'ayar-firma' },
 };
 
 /**
