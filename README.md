@@ -1,10 +1,10 @@
 # referans sistem ERP (yeniden inşa)
 
 ASP.NET Core + EF Core + PostgreSQL ile sıfırdan inşa edilen, **çok-kiracılı (multi-tenant)**
-araç kiralama / filo yönetim ERP'si. Para mantığı (fiyat/fatura/tahsilat) henüz YOK — şema
-iskeleti + tenant izolasyonu kanıtı + operasyonel çekirdek dikey dilimleri.
+araç kiralama / filo yönetim ERP'si; arayüz Angular 21 SPA. Fiyat motoru, rezervasyon → kira → dönüş, fatura,
+tahsilat ve çift taraflı defter çalışır. Güncel durum `CLAUDE.md` §6, tanıtım `docs/MIMARI.md`, "X nerede?" `docs/harita.md`.
 
-İçerik (Faz 1 — operasyonel MVP):
+İlk sürüm (Faz 1 — operasyonel MVP, tarihsel):
 - **PR #1** — multi-tenant iskelet (RLS+FORCE, audit, Money/ledger şeması, 2-aşamalı auth, CI) + Araç CRUD.
 - **PR #2** — Cari (Müşteri) CRUD: Bireysel/Kurumsal/Servis, TC Kimlik checksum, tenant-içi TC/Vergi No benzersizliği.
 - **PR #3** — Müsaitlik + Rezervasyon→Kira durum makinesi; DB-seviyesi double-booking koruması
@@ -15,9 +15,6 @@ iskeleti + tenant izolasyonu kanıtı + operasyonel çekirdek dikey dilimleri.
 - **PR #6** — Faz 1 uçtan-uca kabul testi + entegrasyon adapter port'ları (e-Fatura/POS/KABIS/HGS/
   SMS/WhatsApp/Calendar — v1 stub).
 
-**Fiyat motoru ERTELENDİ:** parite/golden doğrulaması canlı referans sistem'e bağlı; o host bu ortamda
-egress politikasıyla erişilemez (403). PR #3+ fiyatı manuel günlük ücretle hesaplar (placeholder).
-
 ## Mimari
 
 Clean Architecture, .NET 10 (LTS):
@@ -27,7 +24,10 @@ Clean Architecture, .NET 10 (LTS):
 | `RentACar.Domain` | Entity'ler, value object'ler (`Money`), arayüzler (`ITenantOwned`, `ITenantContext`, `ICurrentUser`, `IAuditable`). Referanssız. |
 | `RentACar.Application` | İş mantığı (`VehicleService`), DTO, doğrulama, repo arayüzleri. |
 | `RentACar.Infrastructure` | EF Core `AppDbContext`, interceptor'lar, repository, migration + RLS. |
-| `RentACar.Web` | Blazor (static SSR) + 2 aşamalı cookie login + DI kompozisyon. |
+| `RentACar.Web` | Yönetim sunucusu: `/api/ui/v1` JSON API, dosya uçları, `/app` altında SPA barındırma, çerez oturumu. |
+| `RentACar.Frontend` | Yönetim arayüzü (Angular 21 SPA). |
+| `RentACar.Api` | JWT korumalı harici REST API (`/api/v1`). |
+| `RentACar.PublicSite` | Firmaya özel halka açık site. |
 | `RentACar.IntegrationTests` | Gerçek PostgreSQL'e karşı izolasyon / CRUD / audit testleri. |
 
 ### Tenant izolasyonu (iki katman)
@@ -39,7 +39,7 @@ Clean Architecture, .NET 10 (LTS):
    rolüyle yapılır.
 
 ### Para & denetim
-`Money` (tutar + döviz + kur), `AccountLedgerEntry` (çift-taraflı defter — PR #1'de iskelet),
+`Money` (tutar + döviz + kur), `AccountLedgerEntry` (çift-taraflı defter),
 `AuditLog` (kim/ne zaman/eski-yeni; `SaveChanges` interceptor'ı ile otomatik). Hepsi tenant-owned + RLS.
 
 ## Çalıştırma
@@ -89,8 +89,3 @@ dotnet ef database update --project src/RentACar.Infrastructure --startup-projec
 Birlikte güncellenen yerler: `Directory.Build.props` (`<TargetFramework>`),
 `Directory.Packages.props` (EF Core/Npgsql major), `scripts/setup.sh` (apt paketi),
 `.github/workflows/ci.yml` (setup-dotnet).
-
-## PR #1 kapsam dışı (sonraki PR'lar)
-Fiyat motoru, rezervasyon/kira, fatura, entegrasyonlar (e-Fatura/POS/KABIS/HGS/SMS/WhatsApp),
-tam ABAC, Araç'ın 80-alanlık tam formu, antiforgery (mutation uçlarında şu an devre dışı), interaktif
-Blazor formları, public API.

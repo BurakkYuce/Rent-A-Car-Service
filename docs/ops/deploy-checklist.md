@@ -386,6 +386,14 @@ Bu tabloya, veri değiştiren her yeni migration eklenmelidir.
 | Migration | Ne yapar | Geri alınabilir mi |
 |---|---|---|
 | `YakitNullable` (PR-21) | `Vehicles.Yakit` nullable yapar **ve tüm satırları NULL'a çeker** | **HAYIR.** Hangi satırın gerçekten "Benzin" olduğu bilinmiyordu (kolon NOT NULL + varsayılanlıydı, hiçbir değer bilinçli giriş sayılamaz). `Down()` kolonu NOT NULL'a döndürüp hepsini Benzin yapar — yani eski hâli DEĞİL, eski hâlin tahminini üretir. **Yükseltmeden önce yedek şart.** Yükseltme sonrası personel araç ekranından doğru yakıtları girer. |
+| `AddMtvMuayeneKismiOdeme` | `Vehicles.Durum` 0 (kaldırılmış "Stokta") → 1 (Müsait) | **HAYIR.** Hangi aracın 0 olduğu tutulmaz. |
+| `YakitOlcegiOnIki` | Kira ve BAF yakıt seviyelerini yüzdeden 0–12 ölçeğine, açık kiraların yakıt birim ücretini aynı ölçeğe çevirir | **HAYIR.** Çeviri kayıplı, `Down()` boş. SQL'i elle ikinci kez KOŞMA (BAF değerleri yeniden küçülür). Otomatik çözülemeyen kiralar için elle kontrol sorguları: `docs/roadmap/DEVIR.md` ("#329 dağıtımı ÖNCESİ elle kontrol"). |
+| `NormalizeGelenEFaturaEttn` | Gelen e-Fatura ETTN'lerini büyük harfe çevirir | **HAYIR** (anlam değişmez). Yalnız yazımı farklı iki ETTN varsa göç hatayla DURUR; kayıtlar elle birleştirilir. |
+| `RenameSiteThemeKeys`, `RetireOldSiteThemes` | Kayıtlı site temasını yeni temalara eşler; yeni temada olmayan paleti NULL yapar | **HAYIR.** İkincinin `Down()`'ı boş; firma temasını/paletini ayarlardan yeniden seçer. |
+| `FixBlazorSaatKaymasi` | Blazor dönemi saatlerini 3 saat düzeltir — **yalnız `racar.saat_kaymasi_kesis` verilirse**; verilmezse veriye dokunmaz | **EVET**, düzeltme defterinden; sonradan değişmiş alan varsa geri almayı reddeder. Adımlar: `docs/ops/blazor-saat-kaymasi.md` §5. |
+| `DropYeniArayuzPilot` | Kullanılmayan `Ayarlar.YeniArayuzPilot` kolonunu düşürür | Kolon geri gelir, değerler gelmez (hepsi `false`). |
+
+Yalnız kendi eklediği kolonu/tabloyu dolduran göçler (ör. `AddKmSinirsizVeGunlukKm`) tabloda yok: `Down()` o kolonu düşürür.
 
 ### 10.2 Veriye dokunan migration yazarken — RLS TUZAĞI
 
