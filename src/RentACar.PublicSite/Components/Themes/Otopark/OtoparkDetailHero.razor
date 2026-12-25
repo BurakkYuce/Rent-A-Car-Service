@@ -1,27 +1,34 @@
 @* Theme "otopark": DetailHero slot. FIXED signature (Components/Themes/README.md): Model (DetailHeroModel).
 
-   Phone, first screen: name, daily price, two buttons, then the photo. Wide screens: photo on the left, a sticky panel
-   with the rates (from the page; a theme calculates nothing), the company's terms and the date form on the right.
-   The cover is the LCP candidate: not lazy, high priority, 4:3 space reserved. *@
+   The listing stands on the painted floor: name with the same car from above as in the hero's lot, the cover photo in a bay,
+   the other photos in a row of smaller bays. Phone, first screen: name, daily price, two buttons, then the photo. Wide
+   screens: a sticky panel with the rates (from the page; a theme calculates nothing) and the date form on the right, the
+   company's terms under the photos. The cover is the LCP candidate: not lazy, high priority, 4:3 space reserved. *@
 
+<div class="op-detail">
 <div class="wrap">
-    <div class="detay op-detail">
+    <div class="detay">
         <header class="detay-bas">
-            <h1>@Model.Listing.Baslik</h1>
-            @if (Model.MetaLine is { Length: > 0 } meta) { <p>@meta</p> }
+            <div class="op-detail-head">
+                <div>
+                    <h1><span class="op-tall">@Model.Listing.Baslik</span></h1>
+                    @if (Model.MetaLine is { Length: > 0 } meta) { <p>@meta</p> }
+                </div>
+                <div class="op-detail-car" aria-hidden="true"><span class="op-stall"><OtoparkCar Name="@Model.Listing.Baslik" Features="Model.Listing.Features" Slug="@Model.Listing.Slug" /></span></div>
+            </div>
             <div class="detay-hizli op-quick">
-                <p class="op-price"><span class="op-amount">@PriceText.Tl(Model.Listing.GunlukFiyat)</span> <span class="op-unit">/ gün</span> <span class="kdv">@Model.VatText</span></p>
+                <p class="op-price"><span class="op-amount">@PriceText.Tl(Model.Listing.GunlukFiyat)</span> <span>/ gün</span> <span class="kdv">@Model.VatText</span></p>
                 <div class="op-action-pair">
                     <a class="btn btn-brand" href="@Model.QuoteUrl">Rezervasyon talebi</a>
                     @if (Model.WhatsAppLink is not null)
                     {
-                        <a class="btn btn-wa" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
+                        <a class="btn btn-cizgi" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
                     }
                 </div>
             </div>
         </header>
 
-        <figure class="detay-kapak op-cover">
+        <figure class="detay-kapak op-frame op-cover">
             @if (Model.Listing.PhotoIds.Count > 0)
             {
                 var cover = Model.Listing.PhotoIds[0];
@@ -32,7 +39,7 @@
             }
             else
             {
-                <div class="op-cover-empty"><VehicleSilhouette /></div>
+                <div class="op-cover-empty"><OtoparkCar Name="@Model.Listing.Baslik" Features="Model.Listing.Features" Slug="@Model.Listing.Slug" /></div>
             }
         </figure>
 
@@ -54,22 +61,16 @@
                 <a class="btn btn-brand btn-genis" href="@Model.QuoteUrl">Rezervasyon talebi</a>
                 @if (Model.WhatsAppLink is not null)
                 {
-                    <a class="btn btn-wa btn-genis" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
+                    <a class="btn btn-cizgi btn-genis" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
                 }
             </div>
-            @if (_terms.Count > 0)
-            {
-                <dl class="op-panel-terms" aria-label="Kiralama koşulları">
-                    @foreach (var f in _terms) { <div><dt>@f.Label</dt><dd>@f.Text</dd></div> }
-                </dl>
-            }
             <SearchForm Action="/musaitlik" Listing="@Model.Listing.Slug" Branches="Model.BranchNames"
                         ButtonText="Tarihlerime göre fiyatı gör" AriaLabel="Bu araç için tarih seç" />
         </aside>
 
         @if (Model.Listing.PhotoIds.Count > 1)
         {
-            <ul class="galeri" aria-label="Diğer fotoğraflar">
+            <ul class="galeri op-gallery" aria-label="Diğer fotoğraflar">
                 @for (var i = 1; i < Model.Listing.PhotoIds.Count; i++)
                 {
                     var id = Model.Listing.PhotoIds[i];
@@ -82,7 +83,15 @@
                 }
             </ul>
         }
+
+        @if (_terms.Count > 0)
+        {
+            <dl class="op-terms" aria-label="Kiralama koşulları">
+                @foreach (var f in _terms) { <div><dt>@f.Label</dt><dd>@f.Text</dd></div> }
+            </dl>
+        }
     </div>
+</div>
 </div>
 
 @code {

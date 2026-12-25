@@ -1,7 +1,8 @@
 @* Theme "otopark": Home slot. FIXED signature (Components/Themes/README.md): Model (HomeModel).
 
-   Welcome area (OtoparkHero), then the sections in the COMPANY'S order; the theme draws four kinds itself and leaves the
-   rest to DefaultSection. No wrapper element: sections are direct children of <main>. *@
+   Welcome area (OtoparkHero), then the sections in the COMPANY'S order; questions and closing call are the shared parts,
+   dressed in css. No wrapper element: sections are direct children of <main>, and css gives them their ground by position
+   (one painted, two concrete), whatever the order. *@
 
 <OtoparkHero Model="Model" TodayHours="@_today" />
 
@@ -9,21 +10,43 @@
 {
     switch (s.Kind)
     {
+        case SiteSectionKind.Announcement:
+            <section class="bolum" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap"><div class="op-frame op-notice"><SectionHead Section="s" /></div></div>
+            </section>
+            break;
         case SiteSectionKind.Fleet:
-            <section class="bolum op-fleet" id="@s.Id" aria-labelledby="@s.TitleId">
+            <section class="bolum" id="@s.Id" aria-labelledby="@s.TitleId">
                 <div class="wrap">
                     <SectionHead Section="s" />
-                    <ThemedFleet Model="Model.Fleet" />
+                    <ThemedFleet Model="_fleet" />
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.HowItWorks:
+            <section class="bolum" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <h2 id="@s.TitleId" class="bolum-baslik">@s.Title</h2>
+                    @* Floor arrows lead from step to step; the last step stands in front of a bay (css). *@
+                    <ol class="op-route" role="list">
+                        @foreach (var step in s.Steps)
+                        {
+                            <li>
+                                <h3>@step.Title</h3>
+                                @if (step.Text is not null) { <p>@step.Text</p> }
+                            </li>
+                        }
+                    </ol>
                 </div>
             </section>
             break;
         case SiteSectionKind.Terms:
-            <section class="bolum op-terms" id="@s.Id" aria-labelledby="@s.TitleId">
+            <section class="bolum" id="@s.Id" aria-labelledby="@s.TitleId">
                 <div class="wrap">
                     <SectionHead Section="s" />
                     @if (_facts.Count > 0)
                     {
-                        <dl class="op-terms-list">
+                        <dl class="op-terms">
                             @foreach (var f in _facts)
                             {
                                 <div><dt>@f.Label</dt><dd>@f.Text</dd></div>
@@ -32,43 +55,48 @@
                     }
                     @if (Model.TermsPage is { Length: > 0 } terms)
                     {
-                        <p class="linkler"><a href="@terms">Kiralama koşullarının tamamı</a></p>
+                        <p class="op-more"><a href="@terms">Kiralama koşullarının tamamı</a></p>
+                    }
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.About:
+            <section class="bolum" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap op-about @(s.Image is null ? null : "op-about-photo")">
+                    <div><SectionHead Section="s" /></div>
+                    @if (s.Image is { } image)
+                    {
+                        <div class="op-frame"><SectionImage Image="image" Class="section-image" Sizes="(min-width: 900px) 600px, 100vw" /></div>
                     }
                 </div>
             </section>
             break;
         case SiteSectionKind.Reviews when Model.Branding?.Facts is { } facts:
-            <section class="op-reviews" id="@s.Id" aria-labelledby="@s.TitleId">
-                <div class="wrap op-reviews-inner">
-                    <div><SectionHead Section="s" /></div>
-                    <p class="op-rating">
-                        <span aria-hidden="true">★</span> @_rating
-                        <span class="op-rating-count">@SiteFactsText.RatingNote(facts)</span>
-                    </p>
-                    <p>
-                        <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">Yorumları Google'da okuyun</a>
-                        @if (SiteFactsText.RatingMonth(facts) is { } month) { <span class="muted"> (@month itibarıyla)</span> }
-                    </p>
+            <section class="bolum" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap op-reviews">
+                    <p class="op-rating"><span class="op-tall">@_rating</span></p>
+                    <div>
+                        <SectionHead Section="s" />
+                        <p class="op-rating-count"><span aria-hidden="true">★</span> @SiteFactsText.RatingNote(facts)@(SiteFactsText.RatingMonth(facts) is { } month ? $", {month} itibarıyla" : "")</p>
+                        <p><a class="btn btn-cizgi" href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">Yorumları Google'da okuyun</a></p>
+                    </div>
                 </div>
             </section>
             break;
         case SiteSectionKind.Branches:
-            <section class="bolum op-branches" id="@s.Id" aria-labelledby="@s.TitleId">
+            <section class="bolum" id="@s.Id" aria-labelledby="@s.TitleId">
                 <div class="wrap">
                     <SectionHead Section="s" />
-                    <ul class="op-offices">
+                    <ul class="op-offices" role="list">
                         @foreach (var (office, today) in _offices)
                         {
                             <li>
                                 <h3>@office.Name</h3>
-                                @if (office.Address is not null) { <p class="op-office-address">@office.Address</p> }
                                 @if (today is not null) { <p class="op-open">Bugün @today açık</p> }
+                                @if (office.Address is not null) { <p>@office.Address</p> }
                                 @if (office.Hours.Count > 0)
                                 {
-                                    <p class="op-office-hours">
-                                        <strong>Çalışma saatleri</strong>
-                                        @foreach (var line in office.Hours) { <span>@line</span> }
-                                    </p>
+                                    <p class="op-office-hours">@foreach (var line in office.Hours) { <span>@line</span> }</p>
                                 }
                                 @if (office.TelLink is not null || office.MapLink is not null)
                                 {
@@ -77,13 +105,22 @@
                                         @if (office.MapLink is not null)
                                         {
                                             @* Opens in the visitor's own map app; the CSP allows no embedded map. *@
-                                            <a class="btn btn-cizgi" href="@office.MapLink" target="_blank" rel="noopener noreferrer">Haritada aç</a>
+                                            <a href="@office.MapLink" target="_blank" rel="noopener noreferrer">Haritada aç</a>
                                         }
                                     </p>
                                 }
                             </li>
                         }
                     </ul>
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.Blog:
+            <section class="bolum" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    <PostList Posts="Model.Posts.Take(3)" InSection="true" />
+                    <p class="op-more"><a class="btn btn-cizgi" href="/blog">Tüm yazılar</a></p>
                 </div>
             </section>
             break;
@@ -100,6 +137,7 @@
     [Parameter, EditorRequired] public HomeModel Model { get; set; } = default!;
 
     private string? _today;
+    private FleetModel _fleet = default!;
     private string? _rating;
     private IReadOnlyList<FactLine> _facts = [];
     private IReadOnlyList<(BranchOffice Office, string? Today)> _offices = [];
@@ -109,6 +147,10 @@
         var day = SiteDate.TodayDayOfWeek;
         _facts = SiteFactsText.Lines(Model.Branding?.Facts);
         _rating = SiteFactsText.Rating(Model.Branding?.Facts);
+        // The lot above shows the first cars already: a larger fleet goes on with the others, then starts over.
+        var cards = Model.Fleet.Cards;
+        _fleet = cards.Count <= OtoparkHero.LotSize ? Model.Fleet
+            : Model.Fleet with { Cards = [.. cards.Skip(OtoparkHero.LotSize), .. cards.Take(OtoparkHero.LotSize)] };
 
         var branches = BranchOffices.Ordered(Model.Branches).ToList();
         _offices = [.. BranchOffices.Build(branches, Model.Branding, MaxOffices)
