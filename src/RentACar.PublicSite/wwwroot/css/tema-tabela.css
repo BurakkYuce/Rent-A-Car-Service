@@ -473,7 +473,7 @@ main { overflow-x: clip; isolation: isolate; }
    name does on a city sign. The patches make one column down the whole list. */
 .tb-rows { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .tb-rows .tb-car, .tb-rows .tb-car-sign { --face: var(--scene-plate); --letters: var(--scene-plate-ink); }
-.tb-rows .tb-car-price { align-self: start; max-width: none; padding: .85rem .95rem .55rem; border-radius: 10px; background: var(--scene-sign); color: var(--scene-sign-ink); box-shadow: inset 0 0 0 3px var(--scene-sign), inset 0 0 0 5px var(--scene-sign-ink); }
+.tb-rows .tb-car-price { align-self: start; max-width: none; padding: calc(.85rem - 3px) calc(.95rem - 3px) calc(.55rem - 3px); border: 3px solid var(--scene-sign); border-radius: 10px; background: var(--scene-sign); color: var(--scene-sign-ink); box-shadow: inset 0 0 0 2px var(--scene-sign-ink); }
 .page:has(.tb-own-color) .tb-rows .tb-car-sign { --btn-bg: var(--brand); --btn-ink: var(--on-brand); }
 .tb-car-actions { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: .5rem; }
 @media (max-width: 759px) {
