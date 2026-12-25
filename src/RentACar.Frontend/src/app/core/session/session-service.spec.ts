@@ -185,15 +185,15 @@ describe('OturumServisi', () => {
     expect(session.loggedIn()).toBe(false);
   });
 
-  describe('ortak çerez başka kimliğe geçti (öteki pencerede giriş)', () => {
+  describe('the shared cookie moved to another identity (sign-in from another window)', () => {
     const HOME = '/app/panel?hata=oturum_degisti';
     const OTHER_USER: Ben = {
       ...BEN,
       kullanici: { id: 'u-2', kullaniciAdi: 'mehmet', adSoyad: 'Mehmet Kaya' },
     };
-    const OTHER_TENANT: Ben = { ...BEN, kiraci: { id: 't-2', kod: 'baska', ad: 'Başka Firma' } };
+    const OTHER_TENANT: Ben = { ...BEN, kiraci: { id: 't-2', kod: 'other', ad: 'Other Tenant' } };
 
-    /** `ben` yeniden okunur; dönen söz bilinçli beklenmez (kimlik değişince hiç çözülmez). */
+    /** Re-reads `ben`; the promise is not awaited on purpose (it never settles after an identity change). */
     function refresh(ben: Ben | null): void {
       void session.yukle();
       const request = http.expectOne('/api/ui/v1/oturum/ben');
@@ -207,10 +207,10 @@ describe('OturumServisi', () => {
     const settle = () => new Promise((r) => setTimeout(r));
 
     for (const [name, ben] of [
-      ['başka kullanıcı', OTHER_USER],
-      ['aynı kullanıcı kimliği, başka firma', OTHER_TENANT],
+      ['another user', OTHER_USER],
+      ['same user id, another tenant', OTHER_TENANT],
     ] as const) {
-      it(`${name}: yeni kimlik bu sayfaya UYGULANMAZ; depo temizlenir, sayfa Panel'e tam yenilenir`, async () => {
+      it(`${name}: the new identity is not applied here; storage is cleared and the page fully reloads to Panel`, async () => {
         await login();
         localStorage.setItem('rc.sekmeler', '[{"rota":"/kiralar/:id","id":"5"}]');
         localStorage.setItem(THEME_KEY, 'koyu');
@@ -219,17 +219,17 @@ describe('OturumServisi', () => {
         await settle();
 
         expect(navigate.mock.calls).toEqual([[HOME]]);
-        expect(session.ben()).toBeNull(); // eski sekmeler yeni kullanıcının izniyle yeniden yüklenmez
+        expect(session.ben()).toBeNull(); // old tabs must not refetch with the new user's permissions
         expect(localStorage.getItem('rc.sekmeler')).toBeNull();
         expect(localStorage.getItem(THEME_KEY)).toBe('koyu');
 
-        // "Geri" bu belgeyi tarayıcı önbelleğinden eski ekranla diriltirse yine yenilenir.
+        // Reloads again if "Back" revives this document from the bfcache with the old screen.
         window.dispatchEvent(new Event('pageshow'));
         expect(navigate.mock.calls).toEqual([[HOME], [HOME]]);
       });
     }
 
-    it('öteki pencerede önce çıkış (401), sonra başka kullanıcı: arada ben boşalsa da yenilenir', async () => {
+    it('sign-out in the other window (401), then another user: reloads even though ben was empty in between', async () => {
       await login();
       refresh(null);
       await settle();
@@ -241,7 +241,7 @@ describe('OturumServisi', () => {
       expect(navigate.mock.calls).toEqual([[HOME]]);
     });
 
-    it('öteki pencerede çıkış, sonra AYNI kullanıcı: hiçbir şey sıfırlanmaz', async () => {
+    it('sign-out in the other window, then the same user: nothing is reset', async () => {
       await login();
       localStorage.setItem('rc.sekmeler', '[]');
       const cleaner = vi.fn();
@@ -257,7 +257,7 @@ describe('OturumServisi', () => {
       expect(localStorage.getItem('rc.sekmeler')).toBe('[]');
     });
 
-    it('aynı kullanıcının olağan yenilemesi (izin/şube değişse de): sayfa yenilenmez, temizleyici koşmaz', async () => {
+    it('ordinary refresh of the same user (even with new permissions/branch): no reload, no cleanup', async () => {
       await login();
       localStorage.setItem('rc.sekmeler', '[]');
       const cleaner = vi.fn();
@@ -270,13 +270,13 @@ describe('OturumServisi', () => {
       });
       await settle();
 
-      expect(session.izinVar('ViewReports')).toBe(false); // taze ben uygulandı
+      expect(session.izinVar('ViewReports')).toBe(false); // the fresh ben was applied
       expect(navigate).not.toHaveBeenCalled();
       expect(cleaner).not.toHaveBeenCalled();
       expect(localStorage.getItem('rc.sekmeler')).toBe('[]');
     });
 
-    it('bu pencerede çıkış yapıp başka kullanıcıyla giriş: temizlik çıkışta yapıldı, tam yenileme gerekmez', async () => {
+    it('sign-out and sign-in as another user in this window: logout already cleaned up, no full reload', async () => {
       await login();
       vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
       const pickup = session.logout();

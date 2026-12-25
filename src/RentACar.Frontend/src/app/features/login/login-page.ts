@@ -60,7 +60,7 @@ export class LoginPage {
   });
 
   constructor() {
-    // Kanal girişten ÖNCE kurulur: kimlik değişimi öteki pencerelere duyurulsun (onlar sayfayı yeniler).
+    // Opens the channel BEFORE sign-in so other windows hear about the identity change (and reload).
     inject(PendingMoneyAttempts);
   }
 

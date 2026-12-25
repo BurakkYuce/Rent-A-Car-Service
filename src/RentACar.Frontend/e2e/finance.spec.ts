@@ -816,8 +816,8 @@ for (const noChannel of [false, true]) {
     await p1.getByRole('button', { name: 'Giriş yap' }).click();
     await expect(p1.getByLabel('Parola')).toHaveCount(0);
 
-    // Sekme 2: kanal varsa bağlam sekmeler arası düşer; yoksa tekrar düğmesi durur ama basınca sunucu doğrulaması başka
-    // kullanıcıyı görür. İki yolda da eski kullanıcının denemesi gönderilmez; sayfa Panel'e yenilenir, neden açıklanır.
+    // Tab 2: with the channel the context drops across tabs; without it the retry button stays, but pressing it makes the
+    // server check see another user. Either way the old user's attempt is not sent; the page reloads to Panel with a reason.
     await p2.bringToFront();
     const retry = form.getByRole('button', { name: 'Aynı işlemi tekrar gönder' });
     if (noChannel) await retry.click();
