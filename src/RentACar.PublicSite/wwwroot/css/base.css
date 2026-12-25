@@ -357,7 +357,7 @@ main:focus { outline: none; }
 .cerez-metin { margin: 0; font-size: .9375rem; line-height: 1.4; color: var(--ink-muted); max-width: 80ch; }
 .cerez-metin strong { color: var(--ink); }
 .cerez-metin a { white-space: nowrap; margin-left: .35rem; }
-.cerez-serit .btn { min-height: 40px; padding-inline: 1.1rem; flex: none; }
+.cerez-serit .btn { min-height: 44px; padding-inline: 1.1rem; flex: none; }
 /* On phones the notice is the last line of the page: it asks for nothing, so it must not cover the contact bar. */
 @media screen and (max-width: 899px) {
   .cerez-serit { position: static; box-shadow: none; }

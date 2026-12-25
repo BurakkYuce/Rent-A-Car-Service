@@ -17,7 +17,7 @@ public static class TabelaTheme
     ];
 
     public static readonly SiteTheme Theme = new(SiteThemeKeys.Tabela, "Tabela",
-        "Dev otoyol levhalarının altından geçersiniz: her sınıfın kendi şeridi ve levhası var. Havalimanı ve şehirler arası çalışan firma için.",
+        "Dev otoyol levhaları: her araç sınıfının kendi şeridi ve levhası var, fiyat uzaktan okunur. Havalimanı ve şehirler arası çalışan firma için.",
         "css/tema-tabela.css",
         [.. Fonts.Skip(1).Select(f => f.File)],
         typeof(TabelaCard), typeof(TabelaHeader), typeof(TabelaFooter),

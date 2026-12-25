@@ -9,10 +9,10 @@ olan alan adları (`Baslik`, `GunlukFiyat`, `SiteFacts` alanları, `bas`/`bit`/`
 
 | Anahtar | Dünya | Kime |
 |---|---|---|
-| `ufuk` | Yol posteri: gökyüzünden yola inen çizim | Sahil/tatil bölgesi |
-| `tabela` | Otoyol levhaları: sınıf ve fiyat mesafe okur gibi | Havalimanı, şehirler arası |
-| `kadran` | Gösterge paneli: kadranlar, ibreler, kilometre sayacı rakamları | Hız ve netlik isteyen, üst segment |
-| `otopark` | Kuşbakışı otopark: boyalı zemin, park çizgileri | Şehir içi, karışık filo |
+| `ufuk` | Tek bir yolculuk: gün doğumundan geceye uzanan kesintisiz yol | Sahil/tatil bölgesi |
+| `tabela` | Dev otoyol levhaları: her sınıfın kendi şeridi ve levhası | Havalimanı, şehirler arası |
+| `kadran` | Gösterge paneli: fiyatlar kadranda, araçlar vites kolunda | Hız ve netlik isteyen, üst segment |
+| `otopark` | Sitenin tamamı kuşbakışı otopark: fiyatlar yere boyalı | Şehir içi, karışık filo |
 
 ## Bir temanın dosyaları (yalnız bunlara dokunulur)
 

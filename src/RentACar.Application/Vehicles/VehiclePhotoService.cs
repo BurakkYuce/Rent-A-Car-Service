@@ -115,7 +115,7 @@ public sealed class VehiclePhotoService(
         if (await repository.CountAsync(vehicleId, ct) >= MaxPhotos)
             throw new ValidationException($"Araç başına en fazla {MaxPhotos} fotoğraf yüklenebilir.");
 
-        var thumb = ImageProcessing.TryCreateThumbnail(bytes); // başarısızsa null — upload yine de tamamlanır
+        var thumb = ImageProcessing.TryCreateThumbnail(bytes, quality: 72); // başarısızsa null — upload yine de tamamlanır
 
         // Yukarıdaki sayım hızlı ret içindir; bağlayıcı sınır repo'da araç satırı kilidi altında (yarış penceresi yok).
         var added = await repository.AddAsync(new VehiclePhoto

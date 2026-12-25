@@ -659,19 +659,19 @@
         "hint": "Sitenin tasarımı. Yazılarınız, araçlarınız ve logonuz her temada aynı kalır.",
         "ufuk": {
           "name": "Ufuk",
-          "description": "Yol posteri gibi: gökyüzünden yola inen çizim, fotoğraf olmadan da dolu görünür. Sahil ve tatil bölgesindeki firma için."
+          "description": "Tek bir yolculuk: ana sayfa gün doğumundan geceye uzanan kesintisiz bir yol, fotoğraf az olsa da dolu görünür. Sahil ve tatil bölgesindeki firma için."
         },
         "tabela": {
           "name": "Tabela",
-          "description": "Otoyol levhaları gibi: sınıflar ve fiyatlar mesafe okur gibi okunur. Havalimanı ve şehirler arası çalışan firma için."
+          "description": "Dev otoyol levhaları: her araç sınıfının kendi şeridi ve levhası var, fiyat uzaktan okunur. Havalimanı ve şehirler arası çalışan firma için."
         },
         "kadran": {
           "name": "Kadran",
-          "description": "Gösterge paneli gibi: sınıflar ve fiyatlar kadranlarda, büyük ibreler ve rakamlar. Hız ve netlik isteyen firma için."
+          "description": "Gösterge paneli: en düşük fiyatlar büyük kadranda, araçlar vites kolunda, koşullar göstergelerde. Hız ve netlik isteyen firma için."
         },
         "otopark": {
           "name": "Otopark",
-          "description": "Kuşbakışı otopark: boyalı zemin, beyaz park çizgileri, eğlenceli ve çok grafik. Şehir içinde, karışık filolu firma için."
+          "description": "Sitenin tamamı kuşbakışı bir otopark: zemin firmanın rengi, fiyatlar yere boyalı, araçlar yerinde. Şehir içinde, karışık filolu firma için."
         }
       },
       "palette": {

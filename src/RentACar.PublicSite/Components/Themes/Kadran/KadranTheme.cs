@@ -17,7 +17,7 @@ public static class KadranTheme
     ];
 
     public static readonly SiteTheme Theme = new(SiteThemeKeys.Kadran, "Kadran",
-        "Gösterge paneli gibi: sınıflar ve fiyatlar kadranlarda, büyük ibreler ve rakamlar. Hız ve netlik isteyen firma için.",
+        "Gösterge paneli: en düşük fiyatlar büyük kadranda, araçlar vites kolunda, koşullar göstergelerde. Hız ve netlik isteyen firma için.",
         "css/tema-kadran.css",
         [.. Fonts.Select(f => f.File)],
         typeof(KadranCard), typeof(KadranHeader), typeof(KadranFooter),
