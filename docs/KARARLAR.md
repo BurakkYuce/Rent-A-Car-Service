@@ -24,6 +24,7 @@ bloklamaz; her biri ayrı iş olarak ele alınır.
 | **FAZ-50** — eski defter satırlarını hesaba atama | (a) null-toleranslı okuma uygulandı: legacy satırlar "hesap belirtilmemiş" kovasında. (b) "Varsayılan Kasa/Banka"ya backfill yapılmadı | (b) istenirse ayrı backfill migration'ı; o hesabın raporlanan bakiyesi aniden yükselir, kullanıcı onayı şart |
 | **FAZ-51** — ÖTV / tevkifat / damga vergisinin tam defter paritesi | Karar: yalnız faturada kalır (aşağıda) | Tam defter paritesi istenirse ayrı para fazı, zorunlu adversarial |
 | **FAZ-47/48** — çok taraflı bakiye (müşteri / firma / rez. kaynağı) | Karar: eklenmez (aşağıda) | İhtiyaç doğarsa yeni para fazı |
+| **Tarihli tarife genel tarifeyi yensin mi?** | Aynı gruba uyan iki onaylı tarife varsa (ör. genel 1.000, yaz 1.500) fiyat motoru **Kod sırasına** göre seçer; geçerlilik tarihi önceliğe girmez. Sorgu ekranı da artık aynı satırı gösterir | "Tarihli olan kazansın" denirse tek yer: `RateMatrixResolution.ByPreference`. Yazılan fiyatlar değişir, bu yüzden para PR'ı + adversarial |
 | **Kimlik bekleyen entegrasyonlar** | e-Fatura/GİB ve KABİS: iç akış ve kuyruk hazır, gerçek adaptör yok (#393, #394). HGS: dosyadan içe aktarım var (#391), canlı sorgu yok. Banka/POS: iyzico adaptörü var ama para yoluna bağlı değil. XML broker/acente: port da yok. SMS ve e-posta 2026-08-17'de gerçek | Açmadan önce kullanıcıya sorulur; credential sohbete yazılmaz |
 
 **Kapandı — e-Fatura hayalet gönderim (F1.4 LOW-2, #394):** `InvoiceService` artık göndermez; e-belge kaydı faturayla aynı
