@@ -1,8 +1,8 @@
 @* Theme "salon": Fleet slot. FIXED signature (Components/Themes/README.md): Model (FleetModel).
 
-   One slot, four places (Model.Placement): grid on the home page, under a listing and on the 404 page; rows on the
-   availability page, where the filter stands above them. The caller prints the heading. The filter is printed even when
-   nothing matches, so it can be cleared. No cards and no empty state: nothing (T2). *@
+   One slot, four places (Model.Placement): stages on the home page, wide rows on the availability page (the filter stands
+   above them), three quiet pictures under a listing and on the 404 page. The caller prints the heading. The filter is
+   printed even when nothing matches, so it can be cleared. No cards and no empty state: nothing (T2). *@
 
 @if (Model.Placement == FleetPlacement.Availability && Model.Filter is { } filter)
 {
@@ -27,15 +27,30 @@
     {
         <p class="not-kutu">@note</p>
     }
-    <ul class="sl-cards @(Model.Placement == FleetPlacement.Availability ? "sl-rows" : "sl-grid")">
-        @foreach (var card in Model.Cards.Take(Limit))
-        {
-            <li><ThemedCard Card="card" Dates="Model.Dates" /></li>
-        }
-    </ul>
-    @if (Model.Cards.Count > Limit)
+    @if (Model.Placement == FleetPlacement.Home)
     {
-        <p class="linkler"><a href="/musaitlik">Tüm araçlar (@PriceText.Count(Model.Cards.Count))</a></p>
+        <ol class="sl-stages">
+            @foreach (var card in Model.Cards.Take(StageLimit))
+            {
+                <li class="sl-stage"><SalonStage Card="card" /></li>
+            }
+        </ol>
+        @if (Model.Cards.Count > StageLimit)
+        {
+            <div class="sl-more">
+                <p>Filoda @PriceText.Count(Model.Cards.Count - StageLimit) araç daha var.</p>
+                <a class="btn btn-cizgi" href="/musaitlik">Tüm araçlar</a>
+            </div>
+        }
+    }
+    else
+    {
+        <ul class="@(Model.Placement == FleetPlacement.Availability ? "sl-rows" : "sl-trio")">
+            @foreach (var card in Model.Cards)
+            {
+                <li><ThemedCard Card="card" Dates="Model.Dates" /></li>
+            }
+        </ul>
     }
 }
 else if (Model.Empty is { } empty)
@@ -53,10 +68,8 @@ else if (Model.Empty is { } empty)
 }
 
 @code {
-    /// <summary>Most cars on the home page; the rest are behind "Tüm araçlar".</summary>
-    private const int HomeLimit = 9;
+    /// <summary>Most cars with a stage of their own on the home page; the rest are behind "Tüm araçlar".</summary>
+    public const int StageLimit = 5;
 
     [Parameter, EditorRequired] public FleetModel Model { get; set; } = default!;
-
-    private int Limit => Model.Placement == FleetPlacement.Home ? HomeLimit : int.MaxValue;
 }

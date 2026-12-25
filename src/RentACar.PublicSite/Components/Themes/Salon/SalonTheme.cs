@@ -6,14 +6,14 @@ namespace RentACar.PublicSite.Components.Themes.Salon;
 /// only lists it, so work on one theme touches no shared file.</summary>
 public static class SalonTheme
 {
-    /// <summary>Starting fonts, shared by all four themes until the design brings its own. The lira sign (U+20BA) is in
-    /// latin-ext, Turkish letters are in both files.</summary>
+    /// <summary>Bodoni Moda has one weight and an optical size axis (hairlines get thinner as the type grows). It has no
+    /// lira sign: that glyph comes from Albert Sans, the next family in <c>--font-display</c>.</summary>
     private static readonly IReadOnlyList<ThemeFont> Fonts =
     [
-        new("Plus Jakarta Sans", "700 800", "fonts/plus-jakarta-sans-latin-ext.woff2", SiteThemes.LatinExt),
-        new("Plus Jakarta Sans", "700 800", "fonts/plus-jakarta-sans-latin.woff2", SiteThemes.Latin),
-        new("Public Sans", "400 600", "fonts/public-sans-latin-ext.woff2", SiteThemes.LatinExt),
-        new("Public Sans", "400 600", "fonts/public-sans-latin.woff2", SiteThemes.Latin),
+        new("Bodoni Moda", "500", "fonts/bodoni-moda-latin-ext.woff2", SiteThemes.LatinExt),
+        new("Bodoni Moda", "500", "fonts/bodoni-moda-latin.woff2", SiteThemes.Latin),
+        new("Albert Sans", "400 600", "fonts/albert-sans-latin-ext.woff2", SiteThemes.LatinExt),
+        new("Albert Sans", "400 600", "fonts/albert-sans-latin.woff2", SiteThemes.Latin),
     ];
 
     public static readonly SiteTheme Theme = new(SiteThemeKeys.Salon, "Salon",

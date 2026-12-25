@@ -1,7 +1,8 @@
 @* Theme "salon": Home slot. FIXED signature (Components/Themes/README.md): Model (HomeModel).
 
-   Welcome area (SalonHero), then the sections in the COMPANY'S order; the theme draws four kinds itself and leaves the
-   rest to DefaultSection. No wrapper element: sections are direct children of <main>. *@
+   Welcome area (SalonHero), then the sections in the COMPANY'S order; the theme draws most kinds itself and leaves the rest
+   to DefaultSection. Every section is a leather panel with a seam along its upper edge (css), so any order works. No
+   wrapper element: sections are direct children of <main>. *@
 
 <SalonHero Model="Model" TodayHours="@_today" />
 
@@ -10,45 +11,63 @@
     switch (s.Kind)
     {
         case SiteSectionKind.Fleet:
-            <section class="bolum sl-fleet" id="@s.Id" aria-labelledby="@s.TitleId">
-                <div class="wrap">
-                    <SectionHead Section="s" />
-                    <ThemedFleet Model="Model.Fleet" />
+            <section class="sl-fleet" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap sl-fleet-head"><SectionHead Section="s" /></div>
+                <ThemedFleet Model="Model.Fleet" />
+            </section>
+            break;
+        case SiteSectionKind.Announcement:
+            <section class="bolum sl-announcement" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap sl-split">
+                    <h2 id="@s.TitleId" class="bolum-baslik">@s.Title</h2>
+                    <div>@foreach (var p in s.Paragraphs) { <p class="giris">@p</p> }</div>
                 </div>
             </section>
             break;
         case SiteSectionKind.Terms:
             <section class="bolum sl-terms" id="@s.Id" aria-labelledby="@s.TitleId">
-                <div class="wrap">
-                    <SectionHead Section="s" />
+                <div class="wrap sl-split">
+                    <div>
+                        <SectionHead Section="s" />
+                        @if (Model.TermsPage is { Length: > 0 } terms)
+                        {
+                            <p class="linkler"><a href="@terms">Kiralama koşullarının tamamı</a></p>
+                        }
+                    </div>
                     @if (_facts.Count > 0)
                     {
-                        <dl class="sl-terms-list">
-                            @foreach (var f in _facts)
-                            {
-                                <div><dt>@f.Label</dt><dd>@f.Text</dd></div>
-                            }
+                        <dl class="sl-table">
+                            @foreach (var f in _facts) { <div><dt>@f.Label</dt><dd>@f.Text</dd></div> }
                         </dl>
-                    }
-                    @if (Model.TermsPage is { Length: > 0 } terms)
-                    {
-                        <p class="linkler"><a href="@terms">Kiralama koşullarının tamamı</a></p>
                     }
                 </div>
             </section>
             break;
+        case SiteSectionKind.About:
+            <section class="@(s.Image is null ? "bolum sl-about" : "sl-about sl-about-photo")" id="@s.Id" aria-labelledby="@s.TitleId">
+                @if (s.Image is { } image)
+                {
+                    <SectionImage Image="image" Class="sl-about-image" Sizes="(min-width: 960px) 54vw, 95vw" />
+                    <div class="sl-about-text"><SectionHead Section="s" /></div>
+                }
+                else
+                {
+                    <div class="wrap sl-split">
+                        <h2 id="@s.TitleId" class="bolum-baslik">@s.Title</h2>
+                        <div>@foreach (var p in s.Paragraphs) { <p class="giris">@p</p> }</div>
+                    </div>
+                }
+            </section>
+            break;
         case SiteSectionKind.Reviews when Model.Branding?.Facts is { } facts:
-            <section class="sl-reviews" id="@s.Id" aria-labelledby="@s.TitleId">
-                <div class="wrap sl-reviews-inner">
-                    <div><SectionHead Section="s" /></div>
-                    <p class="sl-rating">
-                        <span aria-hidden="true">★</span> @_rating
-                        <span class="sl-rating-count">@SiteFactsText.RatingNote(facts)</span>
-                    </p>
-                    <p>
-                        <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">Yorumları Google'da okuyun</a>
-                        @if (SiteFactsText.RatingMonth(facts) is { } month) { <span class="muted"> (@month itibarıyla)</span> }
-                    </p>
+            <section class="bolum sl-reviews" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap sl-split">
+                    <p class="sl-rating"><span class="gorunmez">Puan: </span>@_rating</p>
+                    <div>
+                        <SectionHead Section="s" />
+                        <p>@SiteFactsText.RatingNote(facts)@if (SiteFactsText.RatingMonth(facts) is { } month) { <span class="muted"> (@month itibarıyla)</span> }</p>
+                        <p><a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">Yorumları Google'da okuyun</a></p>
+                    </div>
                 </div>
             </section>
             break;
@@ -61,25 +80,17 @@
                         {
                             <li>
                                 <h3>@office.Name</h3>
-                                @if (office.Address is not null) { <p class="sl-office-address">@office.Address</p> }
-                                @if (today is not null) { <p class="sl-open">Bugün @today açık</p> }
+                                @if (today is not null) { <p>Bugün @today açık</p> }
+                                @if (office.Address is not null) { <p class="muted">@office.Address</p> }
                                 @if (office.Hours.Count > 0)
                                 {
-                                    <p class="sl-office-hours">
-                                        <strong>Çalışma saatleri</strong>
-                                        @foreach (var line in office.Hours) { <span>@line</span> }
-                                    </p>
+                                    <p class="muted sl-office-hours">@foreach (var line in office.Hours) { <span>@line</span> }</p>
                                 }
-                                @if (office.TelLink is not null || office.MapLink is not null)
+                                @if (office.TelLink is not null) { <p><a class="sl-office-link" href="@office.TelLink">@office.Phone</a></p> }
+                                @if (office.MapLink is not null)
                                 {
-                                    <p class="sl-office-actions">
-                                        @if (office.TelLink is not null) { <a class="btn btn-cizgi" href="@office.TelLink">@office.Phone</a> }
-                                        @if (office.MapLink is not null)
-                                        {
-                                            @* Opens in the visitor's own map app; the CSP allows no embedded map. *@
-                                            <a class="btn btn-cizgi" href="@office.MapLink" target="_blank" rel="noopener noreferrer">Haritada aç</a>
-                                        }
-                                    </p>
+                                    @* Opens in the visitor's own map app; the CSP allows no embedded map. *@
+                                    <p><a class="sl-office-link" href="@office.MapLink" target="_blank" rel="noopener noreferrer">Haritada aç<span class="gorunmez">: @office.Name</span></a></p>
                                 }
                             </li>
                         }

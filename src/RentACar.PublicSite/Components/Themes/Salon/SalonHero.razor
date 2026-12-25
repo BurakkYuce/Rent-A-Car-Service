@@ -1,48 +1,50 @@
 @* Theme "salon": welcome area, printed by SalonHome (it is not a slot of its own).
 
-   Holds the page's only <h1>: the company's title. The search form is usable in the first frame; nothing waits for an
-   animation. Everything else is printed only when its data exists (T2), and the hero is complete without the image.
+   Holds the page's only <h1>: the company's title, on the wall and never on the photo. The search form is usable in the
+   first frame. The picture is the company's welcome image; without one, a car that has no stage of its own further down
+   (so no photo is seen twice in a row); without that, the car sewn on the wall.
    "Open today" is written with its hours, so it stays true whenever the page is opened. *@
 
-<section class="sl-hero" aria-labelledby="welcome-title">
-    <div class="wrap sl-hero-inner">
-        <div class="sl-hero-text">
-            <h1 id="welcome-title">
-                @if (!string.IsNullOrWhiteSpace(Model.BrandName))
-                {
-                    <span class="sl-hero-name">@Model.BrandName</span><span class="gorunmez">, </span>
-                }
-                <span class="sl-hero-title">@Model.Welcome.Title</span>
-            </h1>
-            @if (Model.Welcome.Subtitle is { } subtitle) { <p class="giris">@subtitle</p> }
-
-            @if (_founded is not null || _rating is not null || TodayHours is not null)
-            {
-                <ul class="sl-trust">
-                    @if (_founded is not null) { <li>@_founded</li> }
-                    @if (_rating is not null && Model.Branding?.Facts is { } facts)
-                    {
-                        <li class="sl-trust-rating">
-                            <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">
-                                <span aria-hidden="true">★</span>
-                                <strong>@_rating</strong><span class="gorunmez"> puan,</span>
-                                <span>@SiteFactsText.RatingNote(facts)</span>
-                            </a>
-                        </li>
-                    }
-                    @if (TodayHours is not null) { <li class="sl-open">@TodayHours</li> }
-                </ul>
-            }
-        </div>
-
-        <div class="sl-search">
-            <h2 class="sl-search-title">Tarih seçin, fiyatı görün</h2>
-            <SearchForm Action="/musaitlik" Branches="Model.BranchNames" ButtonText="Fiyatları göster" AriaLabel="Tarihe göre araç ve fiyat ara" />
-        </div>
+<section class="sl-hero @(HasPhoto ? "sl-hero-photo" : "sl-hero-drawn")" aria-labelledby="welcome-title">
+    <div class="sl-hero-text">
+        <h1 id="welcome-title" style="@SalonTitle.FitOf(Model.Welcome.Title)">@Model.Welcome.Title</h1>
+        @if (Model.Welcome.Subtitle is { } subtitle) { <p class="giris">@subtitle</p> }
+        @if (_car is not null)
+        {
+            <p class="sl-hero-car">Fotoğraftaki araç: <a href="@_car.DetailUrl">@SalonTitle.From(_car.Baslik, _car.AllFeatures).Name</a>, @PriceText.Tl(_car.GunlukFiyat) / gün</p>
+        }
     </div>
-    @if (Model.Welcome.Image is { } image)
+
+    <div class="sl-hero-media">
+        @if (Model.Welcome.Image is { } image)
+        {
+            <SectionImage Image="image" Class="sl-hero-image" Sizes="(min-width: 960px) 66vw, 95vw" Priority="true" />
+        }
+        else if (_car is not null)
+        {
+            <img class="sl-hero-image" src="@($"/foto/{_car.CoverPhotoId}")" srcset="@($"/foto/{_car.CoverPhotoId}/thumb 400w, /foto/{_car.CoverPhotoId} 1600w")"
+                 sizes="(min-width: 960px) 66vw, 95vw" alt="@_car.Baslik" fetchpriority="high" decoding="async" />
+        }
+        else
+        {
+            <SalonCarDrawing />
+        }
+    </div>
+
+    <div class="sl-hero-search">
+        <SearchForm Action="/musaitlik" Branches="Model.BranchNames" ButtonText="Fiyatları göster" AriaLabel="Tarihe göre araç ve fiyat ara" />
+    </div>
+
+    @if (_founded is not null || _rating is not null || TodayHours is not null)
     {
-        <div class="wrap"><SectionImage Image="image" Class="welcome-image" Priority="true" /></div>
+        <ul class="sl-trust">
+            @if (_rating is not null && Model.Branding?.Facts is { } facts)
+            {
+                <li><a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">@_rating<span class="gorunmez"> puan</span>, @SiteFactsText.RatingNote(facts)</a></li>
+            }
+            @if (TodayHours is not null) { <li>@TodayHours</li> }
+            @if (_founded is not null) { <li>@_founded</li> }
+        </ul>
     }
 </section>
 
@@ -53,10 +55,15 @@
 
     private string? _founded;
     private string? _rating;
+    private ListingCard? _car;
+
+    private bool HasPhoto => Model.Welcome.Image is not null || _car is not null;
 
     protected override void OnParametersSet()
     {
         _founded = SiteFactsText.Founded(Model.Branding?.Facts);
         _rating = SiteFactsText.Rating(Model.Branding?.Facts);
+        _car = Model.Welcome.Image is not null ? null
+            : Model.Fleet.Cards.Skip(SalonFleet.StageLimit).FirstOrDefault(c => c.CoverPhotoId is not null);
     }
 }
