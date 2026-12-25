@@ -389,24 +389,22 @@ public sealed class CashRepository(IDbContextFactory<AppDbContext> factory) : IC
             {
                 var rows = await db.AccountLedgerEntries.AsNoTracking()
                     .Where(e => e.AccountType == LedgerAccountType.Depozito && e.AccountRef == customerId)
-                    .Select(e => new { Sign = e.Direction == LedgerDirection.Credit ? 1m : -1m, A = e.Amount.Amount, R = e.Amount.Rate, C = e.Amount.Currency })
                     .ToListAsync(ct);
-                var kept = rows.Sum(r => r.Sign * r.A * r.R);
-                var held = rows.Where(r => r.C == requested.Currency).ToList();
-                var heldAmount = held.Sum(r => r.Sign * r.A);
+                var kept = -rows.Sum(e => e.SignedBase);
+                var (heldAmount, bookedRate) = requested.Currency == "TRY" ? (0m, 0m) : DepositHoldings.Held(rows, requested.Currency);
                 // Nothing held in this currency (e.g. refunding a EUR deposit in TRY): only the TRY-value check below applies.
-                if (requested.Currency != "TRY" && heldAmount > 0m)
+                if (heldAmount > 0m)
                 {
                     if (requested.Amount > heldAmount)
                         throw new ValidationException(
                             $"İşlem tutarı ({requested.Amount:0.##} {requested.Currency}) tutulan depozitoyu ({heldAmount:0.##} {requested.Currency}) aşamaz.", "tutar");
-                    // Rounded down: the column keeps 6 decimals and rounding up would make a full refund fail the TRY-value check.
-                    var bookedRate = decimal.Round(held.Sum(r => r.Sign * r.A * r.R) / heldAmount, 6, MidpointRounding.ToZero);
                     if (rateGiven && decimal.Round(requested.Rate, 6) != bookedRate)
                         throw new ValidationException(
                             $"Bu depozito {bookedRate:0.######} kurundan tutuluyor; iade, mahsup ve irat aynı kurdan yazılır. Kur alanını boş bırakın.", "kur");
                     SetRate(bookedRate);
                 }
+                if (entries[0].Amount.Rate <= 0m) // no daily rate and nothing held in this currency
+                    throw new ValidationException($"{requested.Currency} için kur bulunamadı; kur alanını doldurun.", "kur");
                 var outflow = entries
                     .Where(e => e.AccountType == LedgerAccountType.Depozito && e.Direction == LedgerDirection.Debit)
                     .Sum(e => e.Amount.AmountInBase);

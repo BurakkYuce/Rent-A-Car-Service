@@ -251,8 +251,8 @@ public sealed class RentalQuoteEngine(
 
     /// <summary>Kanal/şube/grup/tarih eşleşen ONAYLI tarife matrisi. Onaylanmamış (Bekliyor) kullanılmaz.
     /// İstek kanalı/şubesi NULL ise (ör. booking akışı, kanal bilinmiyor) o boyut "hepsini eşle" olur →
-    /// kanal/şube-özel matrisler de aday olur (HIGH-2: aksi halde booking sessizce 0 yazardı). Sıralama:
-    /// grup-özel &gt; tam-kanal-eşleşme &gt; kanal-agnostik(base) &gt; tam-şube &gt; şube-agnostik &gt; Kod.</summary>
+    /// kanal/şube-özel matrisler de aday olur (HIGH-2: aksi halde booking sessizce 0 yazardı).
+    /// The order between them is shared with the price query: <see cref="RateMatrixResolution.ByPreference"/>.</summary>
     private static RateMatrix? SelectMatrix(
         IReadOnlyList<RateMatrix> all, string groupCode, string? channel, string? branch, DateTimeOffset date,
         int day, List<string> notes)
@@ -272,14 +272,7 @@ public sealed class RentalQuoteEngine(
         foreach (var m in excluded)
             notes.Add($"Tarife '{m.Kod}' max kira kapsamı ({m.KiraSuresi} gün) aşıldı; satır elendi.");
 
-        return candidates.Except(excluded)
-            .OrderByDescending(m => m.AracGrupKod == groupCode ? 1 : 0)
-            .ThenByDescending(m => channel != null && string.Equals(m.Kanal, channel, StringComparison.OrdinalIgnoreCase) ? 1 : 0)
-            .ThenByDescending(m => m.Kanal == null ? 1 : 0)
-            .ThenByDescending(m => branch != null && string.Equals(m.Sube, branch, StringComparison.OrdinalIgnoreCase) ? 1 : 0)
-            .ThenByDescending(m => m.Sube == null ? 1 : 0)
-            .ThenBy(m => m.Kod, StringComparer.Ordinal)
-            .FirstOrDefault();
+        return candidates.Except(excluded).ByPreference(groupCode, channel, branch).FirstOrDefault();
     }
 
     /// <summary>

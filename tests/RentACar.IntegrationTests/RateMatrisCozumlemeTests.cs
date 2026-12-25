@@ -147,18 +147,27 @@ public sealed class RateMatrisCozumlemeTests(PostgresFixture fx)
         Assert.Null(await svc.ResolveAsync(new RateMatrisSorgu("ACENTA", null, null, new(2026, 10, 1, 0, 0, 0, TimeSpan.Zero), 3))); // dışında
     }
 
-    [Fact]
-    public async Task En_dar_pencere_kirici()
+    /// <summary>Two rows for the same scope: the quote engine takes the lower Kod, whatever the validity window or creation
+    /// order, and the price query must show the same row (it used to show 1,500 while the engine wrote 1,000).</summary>
+    [Theory]
+    [InlineData("A-GENERAL", "B-SUMMER", 1000)]
+    [InlineData("B-GENERAL", "A-SUMMER", 1500)]
+    public async Task Query_and_quote_engine_pick_the_same_row_when_two_match(string generalCode, string summerCode, int expected)
     {
         using var host = new TestHost(fx.AppConnectionString);
         using var scope = host.ScopeFor(Guid.NewGuid());
-        var svc = scope.ServiceProvider.GetRequiredService<RateMatrixService>();
-        await svc.CreateAsync(T("ACIK", "WEB", g3: 95));                                        // açık pencere
-        await svc.CreateAsync(T("DAR", "WEB", g3: 88, start: D.AddDays(-5), bit: D.AddDays(5)));  // dar, tarihi kapsar
+        var sp = scope.ServiceProvider;
+        await sp.GetRequiredService<VehicleGroupService>().CreateAsync(new VehicleGroupInput { Kod = "EKO", Ad = "Ekonomik" });
+        var svc = sp.GetRequiredService<RateMatrixService>();
+        await svc.CreateAsync(T(generalCode, group: "EKO", g1: 1000));
+        await svc.CreateAsync(T(summerCode, group: "EKO", g1: 1500, start: D.AddDays(-30), bit: D.AddDays(30)));
 
-        var s = await svc.ResolveAsync(new RateMatrisSorgu("WEB", null, null, D, 3));
-        Assert.Equal("DAR", s!.Kod);          // aynı spesifiklik → en dar pencere kazandı
-        Assert.Equal(88m, s.GunlukFiyat);
+        var query = await svc.ResolveAsync(new RateMatrisSorgu(null, null, "EKO", D, 3));
+        var quote = await sp.GetRequiredService<RentalQuoteEngine>().QuoteAsync(
+            new QuoteRequest { AracGrupKod = "EKO", BasTar = D, BitTar = D.AddDays(3) });
+
+        Assert.Equal(expected, query!.GunlukFiyat);
+        Assert.Equal(expected, quote.GunlukUcret);
     }
 
     [Fact]

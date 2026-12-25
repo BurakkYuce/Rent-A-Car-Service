@@ -116,7 +116,7 @@ public sealed class RentalService(
         // Kalıcı çözüm (bileşik FK) ayrı iş. Kural tek yerde: BookingPartyCheck (rezervasyon/teklif de kullanır).
         var customer = await BookingPartyCheck.RequireAsync(
             customerRepository, vehicleRepository, input.MusteriId, input.VehicleId, ct);
-        await RiskLimitRule.EnsureAsync(customer, cashRepository, _currentUser, input.RiskOnay, ct);
+        var riskApproved = await RiskLimitRule.EnsureAsync(customer, cashRepository, _currentUser, input.RiskOnay, ct);
 
         // FAZ-49 KURAL MATRİSİ — GİRİŞ NOKTASINDA (fiyatlamadan önce): kaynağın gün sınırı + drop
         // yasağı reddeder, km sınırsızlığı KmLimit'i 0'a sabitler.
@@ -209,7 +209,7 @@ public sealed class RentalService(
             BelgeSablonId = input.BelgeSablonId,
             OpsiyonNet = input.OpsiyonNet,
             OpsiyonGun = input.OpsiyonGun,
-            RiskOnay = input.RiskOnay,
+            RiskOnay = riskApproved,
             ManuelFindexPuan = ValidFindex(input.ManuelFindexPuan),
             KabisCikis = input.KabisCikis,
             KabisDonus = input.KabisDonus,

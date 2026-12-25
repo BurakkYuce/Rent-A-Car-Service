@@ -13,12 +13,12 @@ public sealed record RateMatrisSonuc(
 
 /// <summary>
 /// Rate matrix resolution (price lookup): pure and deterministic. Used by the rate screen's price query panel; the
-/// price written to a rental comes from <c>RentalQuoteEngine</c>. The day tier (<see cref="TierRate"/>) and the
-/// maximum-duration check are shared by both, so the query never shows a daily rate the engine would not apply.
+/// price written to a rental comes from <c>RentalQuoteEngine</c>. The order of the rows (<see cref="ByPreference"/>), the
+/// day tier (<see cref="TierRate"/>) and the maximum-duration check are shared by both, so the query never shows a daily
+/// rate the engine would not apply.
 ///
-/// Among approved, active rows that match scope and date, cover the duration and have a price, picks: (1) most
-/// specific (fewest wildcards), (2) narrowest validity window, (3) newest, (4) Kod. A null scope field on the row
-/// matches any query; a filled one must equal the query value (case-insensitive). Never touches the ledger.
+/// Candidates are approved, active rows that match scope and date, cover the duration and have a price. A null scope field
+/// on the row matches any query; a filled one must equal the query value (case-insensitive). Never touches the ledger.
 /// </summary>
 public static class RateMatrixResolution
 {
@@ -42,11 +42,21 @@ public static class RateMatrixResolution
                                                             // satır-döviz doluysa sorgu eşleşmeli; sorgu para vermezse
                                                             // YALNIZ varsayılan (null-döviz) satır → yabancı-döviz sızmaz
             .Where(r => IsDateEligible(r, q.Tarih))
-            .OrderByDescending(Specificity)                 // en spesifik (en az joker) önce
-            .ThenBy(WindowWidth)                     // en dar geçerlilik penceresi
-            .ThenByDescending(r => r.CreatedAtUtc)        // en yeni
-            .ThenBy(r => r.Kod, StringComparer.Ordinal)  // son deterministik kırıcı
+            .ByPreference(q.AracGrupKod, q.Kanal, q.Sube)
+            .OrderByDescending(r => r.ParaBirimi is not null) // the asked currency before the default one (stable sort)
             .FirstOrDefault();
+
+    /// <summary>The one order between matching rows: own group, exact channel, base row (no channel), exact branch, all
+    /// branches, then Kod. The validity window does NOT count: of two rows for the same scope the lower Kod wins.</summary>
+    internal static IOrderedEnumerable<RateMatrix> ByPreference(
+        this IEnumerable<RateMatrix> rows, string? group, string? channel, string? branch)
+        => rows
+            .OrderByDescending(m => group is not null && string.Equals(m.AracGrupKod, group, StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(m => channel is not null && string.Equals(m.Kanal, channel, StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(m => m.Kanal is null)
+            .ThenByDescending(m => branch is not null && string.Equals(m.Sube, branch, StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(m => m.Sube is null)
+            .ThenBy(m => m.Kod, StringComparer.Ordinal);
 
     /// <summary>
     /// Daily rate for a rental duration; the single rule for both the price query and the quote engine. 30+ days →
@@ -72,11 +82,4 @@ public static class RateMatrixResolution
     // Geçerlilik: BasTar dahil, BitTar dahil; null → açık uç.
     private static bool IsDateEligible(RateMatrix r, DateTimeOffset t)
         => (r.BasTar is null || t >= r.BasTar) && (r.BitTar is null || t <= r.BitTar);
-
-    private static int Specificity(RateMatrix r)
-        => (r.Kanal is not null ? 1 : 0) + (r.Sube is not null ? 1 : 0)
-         + (r.AracGrupKod is not null ? 1 : 0) + (r.ParaBirimi is not null ? 1 : 0);
-
-    private static double WindowWidth(RateMatrix r)
-        => r is { BasTar: { } b, BitTar: { } t } ? (t - b).TotalDays : double.PositiveInfinity;
 }

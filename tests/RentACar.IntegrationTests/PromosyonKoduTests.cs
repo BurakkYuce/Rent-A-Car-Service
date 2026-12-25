@@ -96,15 +96,16 @@ public sealed class PromosyonKoduTests(PostgresFixture fx)
         using var scope = host.ScopeFor(Guid.NewGuid());
         var sp = scope.ServiceProvider;
         await SeedAsync(sp);
+        var day = DateTime.SpecifyKind(DateTime.UtcNow.Date.AddDays(400), DateTimeKind.Unspecified);
         await sp.GetRequiredService<RentalRuleService>().CreateAsync(new RentalRuleInput
         {
             Kod = "FUTURE", Ad = "Future", Iskonto = 10m, KampanyaMi = true, KampanyaKodu = "FUTURE",
-            GecerlilikBas = new DateTimeOffset(2090, 2, 28, 21, 0, 0, TimeSpan.Zero) // 01.03.2090 Istanbul midnight
+            GecerlilikBas = new DateTimeOffset(day, TimeSpan.FromHours(3)).ToUniversalTime() // Istanbul midnight = 21:00 UTC the day before
         });
 
         var ex = await Assert.ThrowsAsync<ValidationException>(() => sp.GetRequiredService<RentalQuoteEngine>().QuoteAsync(
             new QuoteRequest { AracGrupKod = "EKO", BasTar = Start, BitTar = Start.AddDays(3), KampanyaKodu = "FUTURE" }));
-        Assert.Contains("başlangıç 01.03.2090", ex.Message);
+        Assert.Contains($"başlangıç {day:dd.MM.yyyy}", ex.Message);
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using RentACar.Application.Authorization;
 using RentACar.Application.Common;
 using RentACar.Domain.Common;
 using RentACar.Domain.Entities;
+using RentACar.Domain.Enums;
 
 namespace RentACar.Application.FinancialAccounts;
 
@@ -71,9 +72,10 @@ public sealed class FinancialAccountService(
             throw new ValidationException($"'{n.Kod}' kodlu hesap zaten var.");
 
         var usedCurrencies = await _repository.LedgerCurrenciesAsync(id, ct);
+        var usedTypes = await _repository.LedgerTypesAsync(id, ct);
         void Update(FinancialAccount account)
         {
-            EnsureLedgerIdentity(account, n, usedCurrencies);
+            EnsureLedgerIdentity(account, n, usedCurrencies, usedTypes);
             Apply(account, n);
             account.UpdatedAtUtc = DateTimeOffset.UtcNow;
         }
@@ -107,12 +109,14 @@ public sealed class FinancialAccountService(
 
     /// <summary>
     /// An account with ledger history keeps its type and currency: old rows would stay under the old ones and split the
-    /// balance. Only exception: the currency may be set to the one ALL movements use (completing an old account without one).
+    /// balance. Only exception: a missing type or currency may be set to the one ALL movements use (completing an old account).
     /// </summary>
-    private static void EnsureLedgerIdentity(FinancialAccount current, FinancialAccountInput n, IReadOnlyList<string> usedCurrencies)
+    private static void EnsureLedgerIdentity(FinancialAccount current, FinancialAccountInput n,
+        IReadOnlyList<string> usedCurrencies, IReadOnlyList<LedgerAccountType> usedTypes)
     {
         if (usedCurrencies.Count == 0) return;
-        if (AccountResolver.ResolveType(current.Tur) != AccountResolver.ResolveType(n.Tur))
+        var type = AccountResolver.ResolveType(n.Tur);
+        if (AccountResolver.ResolveType(current.Tur) is { } old ? old != type : usedTypes.Any(t => t != type))
             throw new ValidationException("Bu hesapta defter hareketi var; Kasa/Banka türü değiştirilemez. Yeni hesap açın.", "tur");
 
         static string? Code(string? c) => string.IsNullOrWhiteSpace(c) ? null : ExchangeRates.ExchangeRateService.NormalizeCode(c);

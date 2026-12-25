@@ -157,7 +157,9 @@ public sealed class ReservationService(
         if (dateChanged)
         {
             ReservationSourceRule.DateChangeGuard(existingSource, newSource);
-            await tenantRules.EnsureDaysAsync(input.BasTar, input.BitTar, ct: ct);
+            // Same length: a booking older than the rule can still be moved to other days.
+            if (BookingMath.ComputeDays(input.BasTar, input.BitTar) != BookingMath.ComputeDays(existing.BasTar, existing.BitTar))
+                await tenantRules.EnsureDaysAsync(input.BasTar, input.BitTar, ct: ct);
         }
         if (input.BitTar > existing.BitTar) // bitişi ileri almak = uzatma
         {
@@ -180,7 +182,7 @@ public sealed class ReservationService(
         // Varlık kontrolü KOŞULSUZ (yalnız değişende değil): tam değiştirme yazımı kimlikleri yeniden yazar ve
         // kiraya çevrilince taşınır — önceden (kontrol yokken) yazılmış yabancı kimlik düzenlemeyle "aklanmasın".
         // Maliyet iki birincil anahtar okuması. Önceki /api/ui davranışıyla aynı (orada da her PUT'ta denetleniyordu).
-        await BookingPartyCheck.RequireAsync(customers, vehicles, input.MusteriId, input.VehicleId, ct);
+        await BookingPartyCheck.RequireAsync(customers, vehicles, input.MusteriId, input.VehicleId, ct, existing.VehicleId);
         NormalizeEditedFee(existing, input);
 
         // FAZ 3.A7 adversarial B4: FİYAT-ETKİLEYEN girdiler değişmedikçe REPRICE ATLANIR — no-op/not
@@ -318,7 +320,7 @@ public sealed class ReservationService(
         if (reservation.Durum is not (ReservationStatus.Rezerv or ReservationStatus.Onayli))
             throw new ValidationException("Yalnız Rezerv/Onaylı rezervasyon kiraya çevrilebilir.");
         await tenantRules.EnsureConvertibleAsync(reservation.Durum, ct);
-        await RiskLimitRule.EnsureAsync(await customers.FindAsync(reservation.MusteriId, ct), cash, _currentUser, riskApproved, ct);
+        riskApproved = await RiskLimitRule.EnsureAsync(await customers.FindAsync(reservation.MusteriId, ct), cash, _currentUser, riskApproved, ct);
 
         // Kabul bulgusu d-rapor-km-detay-03: doğrudan kirayla AYNI kural (GroupKmPolicy) — rezervasyonda km
         // limiti boşsa grubun limiti × gün ve aşım ücreti kiraya snapshot'lanır; KmSinirsiz kaynak 0'da tutar.

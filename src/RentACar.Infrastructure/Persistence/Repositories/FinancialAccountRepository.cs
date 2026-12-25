@@ -3,6 +3,7 @@ using Npgsql;
 using RentACar.Application.Common;
 using RentACar.Application.FinancialAccounts;
 using RentACar.Domain.Entities;
+using RentACar.Domain.Enums;
 
 namespace RentACar.Infrastructure.Persistence.Repositories;
 
@@ -112,6 +113,12 @@ public sealed class FinancialAccountRepository(IDbContextFactory<AppDbContext> f
         return await db.AccountLedgerEntries.AsNoTracking().Where(e => e.AccountRef == id).Select(e => e.Amount.Currency)
             .Union(db.CashTransactions.AsNoTracking().Where(t => t.HesapId == id).Select(t => t.Amount.Currency))
             .ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<LedgerAccountType>> LedgerTypesAsync(Guid id, CancellationToken ct = default)
+    {
+        await using var db = await _factory.CreateDbContextAsync(ct);
+        return await db.AccountLedgerEntries.AsNoTracking().Where(e => e.AccountRef == id).Select(e => e.AccountType).Distinct().ToListAsync(ct);
     }
 
     // F11.1a — IVersionedRepository<FinancialAccount> (generic RowVersion helper).
