@@ -167,6 +167,24 @@ public sealed partial class ApiErrorAndGateTests(PostgresFixture fx)
             .GetProperty("bakiye").GetDecimal());
     }
 
+    /// <summary>Same as the web: reading customers takes one of the operations, finance or report permissions.</summary>
+    [Fact]
+    public async Task Customer_reads_need_operations_finance_or_report_permission()
+    {
+        using var api = new ApiFactory(fx.AppConnectionString);
+        var t = await TenantAsync();
+        var admin = await api.LoginClientAsync(t.Code, "umit", t.Password);
+        var customer = await CreateAsync(admin, "/api/v1/customers", new { tip = "Bireysel", ad = "Read" });
+
+        var none = await UserAsync(api, t, UserRole.Operator, ["OperationsWrite"], give: false);
+        var accountant = await UserAsync(api, t, UserRole.Muhasebe);
+        foreach (var url in new[] { "/api/v1/customers", $"/api/v1/customers/{customer}" })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, (await none.GetAsync(url)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await accountant.GetAsync(url)).StatusCode);
+        }
+    }
+
     /// <summary>Every report of the external API is firm-wide on the web too: closed to a user tied to a branch.</summary>
     [Fact]
     public async Task Firm_wide_reports_are_closed_to_a_branch_user()
