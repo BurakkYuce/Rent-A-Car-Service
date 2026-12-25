@@ -17,7 +17,7 @@ public sealed record SalonTitle(string Name, string? Rest)
     public string Fit => FitOf(Name);
 
     public static string FitOf(string text)
-        => $"--n:{text.Length};--w:{text.Split(' ').Max(w => w.Length)}";
+        => $"--n:{text.Length};--w:{text.Replace("-", "- ").Split(' ').Max(w => w.Length)}"; // browsers break after a hyphen
 
     public static SalonTitle From(string title, IEnumerable<FeatureItem> features)
     {

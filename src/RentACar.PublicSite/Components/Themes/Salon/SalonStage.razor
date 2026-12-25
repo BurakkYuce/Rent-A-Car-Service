@@ -1,5 +1,5 @@
-@* One car, one screen (home page only): the name very large on the wall, the photo running off one edge, price and one
-   button small. SalonFleet stacks the stages; css makes them sticky, so the next one slides over this one. The whole stage
+@* One car, one screen (home page only): the name very large on the wall, the photo running off one edge, the
+   price second in size, one quiet button. SalonFleet stacks the stages; css makes them sticky, so the next one slides over this one. The whole stage
    leads to the listing (the heading link covers it with ::after); the button stands above it. *@
 
 <article class="sl-stage-in" style="@_title.Fit">
@@ -19,7 +19,7 @@
     </div>
     <div class="sl-stage-info">
         @if (_spec.Length > 0) { <p class="sl-spec">@_spec</p> }
-        <p class="sl-price"><span class="sl-amount">@PriceText.Tl(Card.GunlukFiyat)</span> / gün <span class="sl-vat">@(Card.KdvDahil ? "KDV dahil" : "KDV hariç")</span></p>
+        <p class="sl-price"><span class="sl-amount">@PriceText.Tl(Card.GunlukFiyat)</span> <span class="sl-vat">Günlük, @(Card.KdvDahil ? "KDV dahil" : "KDV hariç")</span></p>
         <a class="btn btn-brand" href="@Card.QuoteUrl">Rezervasyon talebi<span class="gorunmez">: @Card.Baslik</span></a>
     </div>
 </article>

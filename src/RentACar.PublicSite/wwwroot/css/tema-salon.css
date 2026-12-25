@@ -59,6 +59,8 @@
   --day-ink: var(--p-ink);
   --night-bg: var(--p-night-bg);
   --night-ink: var(--p-night-ink);
+  --scene-leather: var(--p-primary);
+  --scene-leather-ink: var(--p-on-primary);
   --scene-wall-1: var(--p-wall-1);
   --scene-wall-1-ink: var(--p-ink);
   --scene-wall-2: var(--p-wall-2);
@@ -112,7 +114,7 @@
   --price-ink: var(--ink);
   --price-mark: transparent;
 
-  --thread: var(--accent);
+  --thread: var(--scene-leather);
   --logo-plate: var(--ink);
   --gutter: clamp(1.25rem, 4vw, 5rem);
   --bar: 64px;
@@ -131,6 +133,8 @@
     --accent: var(--p-night-accent);
     --on-brand: var(--p-on-night-primary);
     --accent-ink: var(--p-on-night-accent);
+    --scene-leather: var(--p-night-primary);
+    --scene-leather-ink: var(--p-on-night-primary);
     --scene-wall-1: var(--p-night-wall-1);
     --scene-wall-1-ink: var(--p-night-ink);
     --scene-wall-2: var(--p-night-wall-2);
@@ -146,7 +150,11 @@
 
 /* ---- Walls and seams ---- */
 body { background: var(--grain), var(--bg); background-blend-mode: soft-light, normal; }
-.page { --view: calc(100svh - var(--bar) - var(--altbar)); }
+.page {
+  --view: calc(100svh - var(--bar) - var(--altbar));
+  /* What is fixed at the bottom: the action bar (with its border) or the cookie bar (rc-cerez.js writes its height + 24px). */
+  --foot: max(var(--altbar) * 1.02, var(--cerez-bosluk, 0px) - 24px);
+}
 /* A wall of its own: re-points the shared text tokens, so base.css components on it stay readable. */
 .sl-stage, .sl-announcement, .sl-about, .sl-branches {
   --bg: var(--wall); --ink: var(--wall-ink);
@@ -182,14 +190,14 @@ h1, h2, h3 { font-weight: 500; letter-spacing: -.012em; }
 h1 { font-size: var(--step-4); line-height: 1; }
 h2 { font-size: var(--step-3); line-height: 1.04; }
 h3 { font-size: var(--step-2); line-height: 1.1; }
-/* Bodoni draws hairlines for its size. On a screen the one in a 4 vanishes and 6.400 reads as 6.100, so everything that
-   is read rather than looked at gets the sturdy small cut (optical size 6 to 11), whatever its size. */
-h2, h3 { font-variation-settings: "opsz" 28; }
+/* Bodoni thins its hairlines as the type grows; on a screen they vanish and "BMW" falls apart into stems. So the size axis
+   is NOT automatic: everything uses the text cut (the axis default, 11), only the widest names a slightly finer one, and
+   what is read rather than looked at (money, dates, numbers, small headings) the sturdiest.
+   !important because every `font:` shorthand, here and in base.css, resets both properties without a word. */
+*, ::before, ::after { font-optical-sizing: none !important; }
 .sl-amount, .tutar, .buyuk-baglanti, .sl-footer-tel, .sonuc-ozet strong, .tarife-tablo :is(th, strong), .ozellik-tablo td,
-.alan :is(input, select, textarea), .fleet-filter legend, .sl-table dt, .sss > summary, .ilkeler strong, .talep-form legend, .marka-ad, .adimlar h3 { font-variation-settings: "opsz" 6; }
-/* Money, dates and phone numbers must be certain: a hair of stroke closes the diagonal of the 4. */
-.sl-amount, .tutar, .buyuk-baglanti, .sl-footer-tel, .tarife-tablo td strong, .alan :is(input, select) { -webkit-text-stroke: .45px currentColor; }
-.sl-stage-name { font-variation-settings: normal; }
+.alan :is(input, select, textarea), .fleet-filter legend, .sl-table dt, .sss > summary, .ilkeler strong, .talep-form legend, .marka-ad, .adimlar h3 { font-variation-settings: "opsz" 6 !important; }
+@media (min-width: 960px) { .sl-stage-name, .sl-detail h1, .sl-rating, .hata-kod { font-variation-settings: "opsz" 16 !important; } }
 a { color: var(--ink); text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: .28em; }
 a:hover { text-decoration-color: currentColor; }
 .wrap { max-width: 1480px; }
@@ -263,10 +271,15 @@ a:hover { text-decoration-color: currentColor; }
 .sl-menu li a { display: flex; align-items: center; min-height: 56px; font: 500 1.75rem/1.1 var(--font-display); text-decoration: none; }
 @media (max-width: 359px) { .sl-brand-long .marka-ad { font-size: .9375rem; } }
 @media (min-width: 960px) {
-  .sl-brand img { height: 50px; max-width: 230px; }
+  .sl-brand img { height: 50px; max-width: min(230px, 100%); }
   .sl-nav { display: flex; flex-wrap: wrap; gap: 0 2rem; }
   .sl-bar-contact { display: flex; gap: 1.5rem; margin: 0 0 0 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .sl-menu { display: none; }
+}
+@media (min-width: 960px) and (max-width: 1199px) {
+  .sl-nav { flex: none; gap: 0 1.25rem; }
+  .sl-bar-contact { gap: 1rem; margin: 0; white-space: nowrap; }
+  .sl-brand-long .marka-ad { font-size: .9375rem; }
 }
 
 /* ---- Welcome area ---- */
@@ -326,7 +339,7 @@ a:hover { text-decoration-color: currentColor; }
 .sl-fleet-head .giris { margin: 1rem 0 0; }
 .sl-stages { margin: 0; padding: 0; list-style: none; }
 .sl-stage { position: relative; box-shadow: 0 -20px 40px -16px color-mix(in srgb, var(--night-bg) 75%, transparent); }
-.sl-stage-in { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(13rem, 1fr) auto; gap: 1.25rem; min-height: var(--view); padding-block: 2.25rem 1.5rem; }
+.sl-stage-in { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(13rem, 1fr) auto; gap: 1.25rem; min-height: calc(100svh - var(--bar) - var(--foot)); padding-block: 2.25rem 1.5rem; }
 .sl-stage-name { margin: 0; padding-inline: var(--gutter); font-size: clamp(2.25rem, min(150vw / var(--w), 400vw / var(--n), 11.5svh), 6.5rem); line-height: 1; overflow-wrap: anywhere; }
 .sl-stage-name a { text-decoration: none; }
 .sl-stage-name a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
@@ -344,8 +357,9 @@ a:hover { text-decoration-color: currentColor; }
 .sl-stage .btn { position: relative; z-index: 2; }
 @media (max-width: 419px) { .sl-stage .btn { padding-inline: 1rem; } .sl-stage-info { column-gap: .5rem; } }
 .sl-price { margin: 0; color: var(--ink-muted); }
-.sl-amount { font: 500 1.75rem/1.1 var(--font-display); color: var(--price-ink); font-variant-numeric: lining-nums; }
-.sl-vat { display: block; font-size: .875rem; }
+.sl-amount { font: 500 1.875rem/1.1 var(--font-display); color: var(--price-ink); font-variant-numeric: lining-nums; }
+.sl-vat { display: block; margin-top: .2rem; font-size: .9375rem; }
+.sl-stage .sl-amount { font-size: clamp(2.25rem, 10.5vw, 3.25rem); line-height: 1; }
 .sl-more { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding: var(--space-5) var(--gutter); }
 .sl-more::before { top: 9px; }
 .sl-more p { margin: 0; font: 500 var(--step-3)/1.1 var(--font-display); }
@@ -358,18 +372,25 @@ a:hover { text-decoration-color: currentColor; }
   .sl-stage-photo { grid-area: photo; max-height: none; margin: 0; padding: 14px 0 0 14px; background-size: 100% 2px, 0 0, 2px 100%; }
   .sl-stage-info { grid-area: info; align-self: end; display: grid; justify-items: start; gap: 1.1rem; padding: 0 2rem 2.75rem var(--gutter); }
   .sl-spec { max-width: 20ch; font-size: 1.1875rem; }
-  .sl-stage .sl-amount { font-size: 2.25rem; }
+  .sl-stage .sl-amount { font-size: clamp(3rem, min(4.8vw, 9svh), 5.5rem); }
   .sl-stage:nth-child(even) .sl-stage-in { grid-template-columns: minmax(0, 1fr) clamp(17rem, 30vw, 36rem); grid-template-areas: "name name" "photo info"; }
   .sl-stage:nth-child(even) .sl-stage-name { text-align: right; }
   .sl-stage:nth-child(even) .sl-stage-photo { padding: 14px 14px 0 0; background-position: 0 0, 0 0, 100% 0; }
   .sl-stage:nth-child(even) .sl-stage-info { padding: 0 var(--gutter) 2.75rem 2rem; }
 }
 /* The next panel slides over this one. Only where a whole stage is certain to fit: `em` in a media query follows the
-   reader's own text size, so large text on a phone turns it off; under 360 px the lines wrap too often. Keyboard focus also turns it off, because a link of a
-   covered stage counts as "in view" for the browser and would not be scrolled to. */
+   reader's own text size, so large text on a phone turns it off; under 360 px the lines wrap too often. Keyboard focus also
+   turns it off, because a link of a covered stage counts as "in view" for the browser and would not be scrolled to. */
 @media (min-height: 40em) and (min-width: 22.5em) and (max-width: 959px) { .sl-stage-in { grid-template-rows: auto minmax(8rem, 1fr) auto; } }
 @media (min-height: 40em) and (min-width: 22.5em) and (prefers-reduced-motion: no-preference) {
+  /* The hold: how far one scrolls while a stage stands still and is free from top to bottom. Without it the next one starts
+     to cover the price in the very moment this one arrives. `--foot` is in it, so closing the cookie bar moves nothing. */
+  .sl-stages { --hold: calc(clamp(8rem, 22svh, 14rem) + var(--foot)); }
+  .sl-stages::after { content: ""; display: block; height: var(--hold); }
   .sl-stage { position: sticky; top: var(--bar); }
+  .sl-stage:not(:last-child) { margin-bottom: var(--hold); }
+  /* The wall goes on through the hold (seen below the fixed bar on tall phones and while the keyboard is in use). */
+  .sl-stage:not(:last-child)::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--hold); background: var(--grain), var(--wall); background-blend-mode: soft-light, normal; }
   .sl-stages:has(:focus-visible) > .sl-stage { position: relative; top: auto; }
 }
 
@@ -405,11 +426,14 @@ a:hover { text-decoration-color: currentColor; }
 }
 @media screen and (max-width: 719px) { .sl-trio { gap: var(--space-4); } }
 @media (min-width: 1100px) {
-  .sl-rows .sl-card { grid-template-columns: minmax(0, 6.2fr) minmax(0, 5fr) auto; grid-template-areas: "photo body price"; grid-template-rows: auto; gap: 3rem; }
-  .sl-rows .sl-card-body, .sl-rows .sl-card-price { align-self: end; }
-  .sl-rows .sl-card-price { min-width: 13rem; }
-  .sl-rows .sl-card-actions { flex-direction: column; align-items: stretch; }
-  .sl-rows .sl-card h3 { font-size: clamp(2.5rem, 4.4vw, 4.75rem); }
+  /* Name, price and buttons start on the upper edge of the photo: one line of sight per car. */
+  .sl-rows > li { padding-block: var(--space-3); }
+  .sl-rows .sl-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 26rem; grid-template-areas: "photo body price"; grid-template-rows: auto; gap: 3rem; align-items: start; }
+  .sl-rows .sl-photo { aspect-ratio: 16 / 9; }
+  .sl-rows .sl-card h3 { margin-top: -.1em; font-size: clamp(2.25rem, 3.9vw, 4rem); }
+  .sl-rows .sl-card-price { align-self: start; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; column-gap: 1.5rem; }
+  .sl-rows .sl-amount { font-size: 2.25rem; }
+  .sl-rows .sl-card-actions { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; align-items: stretch; margin: 0; }
 }
 .sl-trio .sl-card { height: 100%; grid-template-rows: auto auto 1fr; }
 .sl-trio .sl-card h3 { font-size: var(--step-2); }
@@ -495,15 +519,15 @@ a:hover { text-decoration-color: currentColor; }
 }
 
 /* Closing call: a panel of the second leather. */
-.cta-bant { margin: 0; padding-block: var(--space-6); background: var(--grain), var(--brand); background-blend-mode: soft-light, normal; color: var(--on-brand); --thread: color-mix(in srgb, var(--on-brand) 55%, var(--brand)); }
+.cta-bant { margin: 0; padding-block: var(--space-6); background: var(--grain), var(--scene-leather); background-blend-mode: soft-light, normal; color: var(--scene-leather-ink); --thread: color-mix(in srgb, var(--scene-leather-ink) 55%, var(--scene-leather)); }
 .cta-bant h2 { margin: 0 0 1rem; font-size: var(--step-5); line-height: 1; color: inherit; max-width: 14ch; overflow-wrap: anywhere; }
 .cta-bant p { max-width: 46ch; color: inherit; }
 .cta-ic { align-items: end; }
-.cta-bant .btn-ters { background: var(--on-brand); color: var(--brand); }
-.cta-bant .btn-ters:hover { background: var(--on-brand); color: var(--brand); text-decoration: underline; }
-.cta-bant .btn-ters-cizgi, .cta-bant .btn-ters-cizgi:hover { border: 1px solid currentColor; color: var(--on-brand); }
+.cta-bant .btn-ters { background: var(--scene-leather-ink); color: var(--scene-leather); }
+.cta-bant .btn-ters:hover { background: var(--scene-leather-ink); color: var(--scene-leather); text-decoration: underline; }
+.cta-bant .btn-ters-cizgi, .cta-bant .btn-ters-cizgi:hover { border: 1px solid currentColor; color: var(--scene-leather-ink); }
 .cta-bant .btn-ters-cizgi:hover { text-decoration: underline; }
-.cta-bant :focus-visible { outline-color: var(--on-brand); }
+.cta-bant :focus-visible { outline-color: var(--scene-leather-ink); }
 main { padding-bottom: var(--space-6); }
 main:has(> .bolum:last-child, > .sl-fleet:last-child, > .sl-about:last-child) { padding-bottom: 0; }
 
@@ -564,6 +588,22 @@ main:has(> .bolum:last-child, > .sl-fleet:last-child, > .sl-about:last-child) { 
 .talep-form { gap: var(--space-5); }
 .talep-form fieldset { position: relative; gap: 1.5rem; padding: 4.25rem 0 0; background: none; border: 0; }
 .talep-form legend { position: absolute; top: 1.1rem; left: 0; margin: 0; padding: 0; font: 500 var(--step-2)/1.1 var(--font-display); }
+/* No car chosen: the sewn car keeps the other half company (same drawing as SalonCarDrawing.razor; the page is shared, so it
+   is painted here: a wall-coloured cut, the dark parts, the thread). */
+@media (min-width: 960px) {
+  .talep:not(:has(> .ozet-kart)) { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); }
+  .talep:not(:has(> .ozet-kart))::before, .talep:not(:has(> .ozet-kart))::after {
+    content: ""; grid-area: 1 / 2; position: sticky; top: calc(var(--bar) + 4rem); margin-top: 4rem; aspect-ratio: 1000 / 312;
+    background: var(--cut-dark) 0 0 / 100% 100% no-repeat, var(--scene-wall-1); mask: var(--cut-shape) 0 0 / 100% 100% no-repeat;
+  }
+  .talep:not(:has(> .ozet-kart))::after { background: var(--thread); mask-image: var(--cut-thread); }
+  .talep {
+    --cut-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 312'%3E%3Cpath d='M112 262 L62 262 C38 262 27 250 25 232 L20 208 C18 188 24 170 42 158 C112 127 222 109 320 102 L452 37 C490 20 544 14 594 15 C652 16 702 25 746 43 L868 88 C902 87 932 88 956 94 C962 110 965 128 966 148 L974 206 C976 234 972 252 958 260 L836 262 C836 206 806 164 756 164 C706 164 676 206 676 262 L256 262 C256 206 226 164 184 164 C142 164 112 206 112 262 Z' stroke='black' stroke-width='16' stroke-linejoin='round'/%3E%3Ccircle cx='184' cy='238' r='66'/%3E%3Ccircle cx='756' cy='238' r='66'/%3E%3C/svg%3E");
+    --cut-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 312'%3E%3Cg fill='black' fill-opacity='.55'%3E%3Cpath d='M356 108 L478 46 C508 33 550 29 594 29 C646 30 688 37 724 51 L818 87 C823 91 821 95 812 96 C700 103 520 110 356 108 Z'/%3E%3Ccircle cx='184' cy='238' r='66'/%3E%3Ccircle cx='756' cy='238' r='66'/%3E%3C/g%3E%3Cpath d='M590 30 L596 106M596 106 C604 150 602 206 588 252M378 109 C366 150 370 206 388 252M742 101 C748 128 738 146 712 158M96 170 C240 138 420 128 620 128 C770 128 880 126 960 121M286 236 C400 240 540 238 650 230M536 146 h36 M690 142 h32' fill='none' stroke='black' stroke-opacity='.35' stroke-width='2.4'/%3E%3C/svg%3E");
+    --cut-thread: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 312'%3E%3Cg fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M112 262 L62 262 C38 262 27 250 25 232 L20 208 C18 188 24 170 42 158 C112 127 222 109 320 102 L452 37 C490 20 544 14 594 15 C652 16 702 25 746 43 L868 88 C902 87 932 88 956 94 C962 110 965 128 966 148 L974 206 C976 234 972 252 958 260 L836 262 C836 206 806 164 756 164 C706 164 676 206 676 262 L256 262 C256 206 226 164 184 164 C142 164 112 206 112 262 Z' stroke-dasharray='9 7'/%3E%3Ccircle cx='184' cy='238' r='47'/%3E%3Ccircle cx='756' cy='238' r='47'/%3E%3Ccircle cx='184' cy='238' r='10'/%3E%3Ccircle cx='756' cy='238' r='10'/%3E%3Cpath d='M184.0 225.0L184.0 193.0M191.6 227.5L210.5 201.6M196.4 234.0L226.8 224.1M196.4 242.0L226.8 251.9M191.6 248.5L210.5 274.4M184.0 251.0L184.0 283.0M176.4 248.5L157.5 274.4M171.6 242.0L141.2 251.9M171.6 234.0L141.2 224.1M176.4 227.5L157.5 201.6M756.0 225.0L756.0 193.0M763.6 227.5L782.5 201.6M768.4 234.0L798.8 224.1M768.4 242.0L798.8 251.9M763.6 248.5L782.5 274.4M756.0 251.0L756.0 283.0M748.4 248.5L729.5 274.4M743.6 242.0L713.2 251.9M743.6 234.0L713.2 224.1M748.4 227.5L729.5 201.6'/%3E%3C/g%3E%3Cpath d='M0 309H1000' stroke='black' stroke-width='3' stroke-dasharray='14 11'/%3E%3C/svg%3E");
+  }
+  .talep-form { grid-area: 1 / 1; }
+}
 .iki-sutun { gap: 1.5rem 2rem; }
 .ozet-kart { background: none; border: 0; }
 .ozet-kart-ic { padding: 1.25rem 0 0; }
@@ -583,7 +623,7 @@ main:has(> .bolum:last-child, > .sl-fleet:last-child, > .sl-about:last-child) { 
 .sl-footer { padding-block: var(--space-6) 0; background: var(--grain), var(--night-bg); background-blend-mode: soft-light, normal; color: var(--night-ink); --ink: var(--night-ink); --ink-muted: color-mix(in srgb, var(--night-ink) 76%, var(--night-bg)); }
 .sl-footer-inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: var(--space-4) var(--space-4); }
 .sl-footer ul { display: grid; align-content: start; gap: .1rem; margin: 0; padding: 0; list-style: none; }
-.sl-footer li { min-width: 0; overflow-wrap: anywhere; }
+.sl-footer li { min-width: 0; overflow-wrap: anywhere; font-size: 1rem; }
 .sl-footer li a { display: inline-flex; align-items: center; min-height: 40px; text-decoration-color: transparent; }
 .sl-footer li a:hover { text-decoration-color: currentColor; }
 .sl-footer-brand p { margin: 1rem 0 0; color: var(--ink-muted); }
