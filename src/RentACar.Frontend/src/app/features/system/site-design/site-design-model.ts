@@ -43,7 +43,7 @@ export const SECTION_SOURCES: Readonly<Partial<Record<SectionKind, string>>> = {
  * Website themes (`SiteThemeKeys.All`; the server stores only these). Empty = the default, which is the first one; the form
  * has no empty option, so a stored null is shown as the default theme.
  */
-export const SITE_THEMES = ['anahtar', 'kiyas', 'paket'] as const;
+export const SITE_THEMES = ['ufuk', 'tabela', 'salon', 'otopark'] as const;
 export type SiteTheme = (typeof SITE_THEMES)[number];
 
 /** Exactly `#rrggbb`, as on the server and the site; the site preview ignores anything else. */
@@ -55,11 +55,14 @@ export function isHexColor(value: unknown): value is string {
 
 /** Old key to new key (`SiteThemeKeys.LegacyAliases`; the server normalises the same way). */
 const LEGACY_SITE_THEMES: Readonly<Partial<Record<string, SiteTheme>>> = {
-  pazar: 'anahtar',
-  tarife: 'anahtar',
-  rota: 'kiyas',
-  kontuar: 'kiyas',
-  vitrin: 'paket',
+  anahtar: 'ufuk',
+  pazar: 'ufuk',
+  tarife: 'ufuk',
+  kiyas: 'tabela',
+  rota: 'tabela',
+  kontuar: 'tabela',
+  paket: 'salon',
+  vitrin: 'salon',
 };
 
 /** Stored theme to radio value: empty = default, old key = its new one. An unknown value is kept as it is. */

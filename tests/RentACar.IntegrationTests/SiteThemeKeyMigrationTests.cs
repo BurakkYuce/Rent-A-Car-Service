@@ -113,6 +113,57 @@ public sealed class SiteThemeKeyMigrationTests(PostgresFixture fx)
         Assert.Empty(migration.DownOperations);
     }
 
+    /// <summary>
+    /// <c>MoveSitesToTheFourNewThemes</c>: Anahtar, Kıyas and Paket (and older keys written by hand) move to Ufuk, Tabela and
+    /// Salon; a palette that the new theme does not have becomes NULL, one it has stays; the brand colour is not touched;
+    /// FORCE is back; a second run changes nothing. Down leads to a key the previous code accepts. Expected by hand.
+    /// </summary>
+    [Fact]
+    public async Task Old_themes_move_to_the_four_new_ones_and_foreign_palettes_are_emptied()
+    {
+        var seeds = new (string? Theme, string? Palette, string? Theme2, string? Palette2, string? Down)[]
+        {
+            ("anahtar", "zumrut", "ufuk", null, "anahtar"),
+            (" Kiyas ", "mavi", "tabela", null, "kiyas"),     // "mavi" exists today, but in otopark
+            ("paket", "kiremit", "salon", null, "paket"),
+            ("pazar", null, "ufuk", null, "anahtar"),
+            ("KONTUAR", "deniz", "tabela", null, "kiyas"),
+            ("vitrin", null, "salon", null, "paket"),
+            (null, "zumrut", null, null, null),               // empty theme = the default theme
+            (null, "ege", null, "ege", null),
+            ("salon", "yesil", "salon", "yesil", "paket"),    // already moved
+            ("otopark", "yesil", "otopark", "yesil", null),
+        };
+        var tenants = new List<Guid>();
+        foreach (var seed in seeds)
+        {
+            var t = await CreateTenantWithSettingsAsync();
+            await WriteRawAsync(t, seed.Theme, seed.Palette);
+            tenants.Add(t);
+        }
+
+        var migration = new MoveSitesToTheFourNewThemes();
+        try
+        {
+            for (var run = 0; run < 2; run++)
+            {
+                await RunAsync(migration.UpOperations);
+                for (var i = 0; i < seeds.Length; i++)
+                    Assert.Equal((seeds[i].Theme2, seeds[i].Palette2), await ReadBothAsync(tenants[i]));
+                await AssertForcedAsync();
+            }
+
+            await RunAsync(migration.DownOperations);
+            for (var i = 0; i < seeds.Length; i++)
+                Assert.Equal((seeds[i].Down, null), await ReadBothAsync(tenants[i]));
+            await AssertForcedAsync();
+        }
+        finally
+        {
+            await RunAsync(migration.UpOperations); // the test database is shared
+        }
+    }
+
     private async Task WriteRawAsync(Guid tenant, string? theme, string? palette)
     {
         await WriteRawAsync(tenant, theme);

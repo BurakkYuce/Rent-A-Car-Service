@@ -65,10 +65,10 @@ public sealed class SiteDesignTests(PostgresFixture fx)
                 .Select(k => Row(k, visible: k != SiteSectionKind.Blog))
                 .Append(Row(SiteSectionKind.Announcement, title: "  Bayram  ", text: "Bayramda açığız.\r\n\r\nİkinci paragraf."))
                 .Append(Row(SiteSectionKind.Welcome, visible: false, title: "Bodrum'da araba"));
-            await svc.SaveAsync(Design(rows, theme: " KIYAS ", palette: "Turkuaz", color: "#C0392B"), await svc.VersionAsync());
+            await svc.SaveAsync(Design(rows, theme: " TABELA ", palette: "Turistik", color: "#C0392B"), await svc.VersionAsync());
 
             var saved = await svc.GetAsync();
-            Assert.Equal(("kiyas", "turkuaz", "#c0392b"), (saved.Theme, saved.Palette, saved.Color));
+            Assert.Equal(("tabela", "turistik", "#c0392b"), (saved.Theme, saved.Palette, saved.Color));
             Assert.Equal((SiteSectionKind.Welcome, true, "Bodrum'da araba"),
                 (saved.Sections[0].Kind, saved.Sections[0].Visible, saved.Sections[0].Title));
             Assert.Equal((SiteSectionKind.Announcement, "Bayram", "Bayramda açığız.\n\nİkinci paragraf."),
@@ -92,7 +92,7 @@ public sealed class SiteDesignTests(PostgresFixture fx)
             Assert.Equal(10, visible.Count);
             Assert.DoesNotContain(visible, x => x.Kind == SiteSectionKind.Blog);
             Assert.Equal((SiteSectionKind.Announcement, "Yılbaşı"), (visible[^1].Kind, visible[^1].Title));
-            Assert.Equal("kiyas", (await visitor.ServiceProvider.GetRequiredService<FleetShowcaseService>().GetBrandingAsync()).Theme);
+            Assert.Equal("tabela", (await visitor.ServiceProvider.GetRequiredService<FleetShowcaseService>().GetBrandingAsync()).Theme);
         }
         using (var other = host.ScopeFor(Guid.NewGuid(), role: null))
         {
@@ -117,8 +117,8 @@ public sealed class SiteDesignTests(PostgresFixture fx)
         await Rejected(Design([.. all.Skip(1), Row(SiteSectionKind.Blog)]), "sections");            // duplicated
         await Rejected(Design([.. all.Skip(1), Row((SiteSectionKind)99)]), "sections");             // undefined
         await Rejected(Design(all, theme: "mavi"), "siteTemasi");
-        await Rejected(Design(all, theme: "paket", palette: "turkuaz"), "sitePaleti");              // another theme's palette
-        await Rejected(Design(all, palette: "zumrut</style>"), "sitePaleti");
+        await Rejected(Design(all, theme: "salon", palette: "turistik"), "sitePaleti");             // another theme's palette
+        await Rejected(Design(all, palette: "ege</style>"), "sitePaleti");
         foreach (var bad in new[] { "petrol", "#0b5d6", "#0b5d6bb", "0b5d6b", "#0b5d6b;}" })
             await Rejected(Design(all, color: bad), "siteVurguRengi");
         await Rejected(Design(all.Select(r => r.Kind == SiteSectionKind.Blog ? r with { Title = new string('a', 121) } : r)), "sections.Blog.title");

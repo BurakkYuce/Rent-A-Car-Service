@@ -1,0 +1,62 @@
+@* Theme "ufuk": welcome area, printed by UfukHome (it is not a slot of its own).
+
+   Holds the page's only <h1>: the company's title. The search form is usable in the first frame; nothing waits for an
+   animation. Everything else is printed only when its data exists (T2), and the hero is complete without the image.
+   "Open today" is written with its hours, so it stays true whenever the page is opened. *@
+
+<section class="uf-hero" aria-labelledby="welcome-title">
+    <div class="wrap uf-hero-inner">
+        <div class="uf-hero-text">
+            <h1 id="welcome-title">
+                @if (!string.IsNullOrWhiteSpace(Model.BrandName))
+                {
+                    <span class="uf-hero-name">@Model.BrandName</span><span class="gorunmez">, </span>
+                }
+                <span class="uf-hero-title">@Model.Welcome.Title</span>
+            </h1>
+            @if (Model.Welcome.Subtitle is { } subtitle) { <p class="giris">@subtitle</p> }
+
+            @if (_founded is not null || _rating is not null || TodayHours is not null)
+            {
+                <ul class="uf-trust">
+                    @if (_founded is not null) { <li>@_founded</li> }
+                    @if (_rating is not null && Model.Branding?.Facts is { } facts)
+                    {
+                        <li class="uf-trust-rating">
+                            <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">
+                                <span aria-hidden="true">★</span>
+                                <strong>@_rating</strong><span class="gorunmez"> puan,</span>
+                                <span>@SiteFactsText.RatingNote(facts)</span>
+                            </a>
+                        </li>
+                    }
+                    @if (TodayHours is not null) { <li class="uf-open">@TodayHours</li> }
+                </ul>
+            }
+        </div>
+
+        <div class="uf-search">
+            <h2 class="uf-search-title">Tarih seçin, fiyatı görün</h2>
+            <SearchForm Action="/musaitlik" Branches="Model.BranchNames" ButtonText="Fiyatları göster" AriaLabel="Tarihe göre araç ve fiyat ara" />
+        </div>
+    </div>
+    @if (Model.Welcome.Image is { } image)
+    {
+        <div class="wrap"><SectionImage Image="image" Class="welcome-image" Priority="true" /></div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public HomeModel Model { get; set; } = default!;
+    /// <summary>"Bugün 09:00–18:00 açık" (worked out by UfukHome); null = no line.</summary>
+    [Parameter] public string? TodayHours { get; set; }
+
+    private string? _founded;
+    private string? _rating;
+
+    protected override void OnParametersSet()
+    {
+        _founded = SiteFactsText.Founded(Model.Branding?.Facts);
+        _rating = SiteFactsText.Rating(Model.Branding?.Facts);
+    }
+}

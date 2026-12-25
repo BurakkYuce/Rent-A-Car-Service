@@ -656,17 +656,21 @@
       "theme": {
         "label": "Tema",
         "hint": "Sitenin tasarımı. Yazılarınız, araçlarınız ve logonuz her temada aynı kalır.",
-        "anahtar": {
-          "name": "Anahtar",
-          "description": "İletişim önce: firma adı, kuruluş yılı, Google puanı, bugünkü çalışma saati ve WhatsApp ile Ara düğmeleri ilk ekranda. Fotoğrafsız da düzgün görünür; telefonla çalışan yerel firma için."
+        "ufuk": {
+          "name": "Ufuk",
+          "description": "Yol posteri gibi: gökyüzünden yola inen çizim, fotoğraf olmadan da dolu görünür. Sahil ve tatil bölgesindeki firma için."
         },
-        "kiyas": {
-          "name": "Kıyas",
-          "description": "Liste ve şeffaf fiyat önce: vites, yakıt ve koltuk süzgeci, depozito-km-yaş rozetleri ve gün × fiyat dökümü. Havalimanı çevresinde, çok sınıflı filosu olan firma için."
+        "tabela": {
+          "name": "Tabela",
+          "description": "Otoyol levhaları gibi: sınıflar ve fiyatlar mesafe okur gibi okunur. Havalimanı ve şehirler arası çalışan firma için."
         },
-        "paket": {
-          "name": "Paket",
-          "description": "Aylık ve kurumsal kiralama önce: aylık fiyat önde, aylık fiyat tablosu ve kurumsal teklif bölümü; sade, tipografik. Uzun dönem ve kurumsal müşteriyle çalışan firma için."
+        "salon": {
+          "name": "Salon",
+          "description": "Özel galeri gibi: koyu, renkli duvarlar ve her ekranda tek araç. Üst segment filo ve uzun dönem kiralama için."
+        },
+        "otopark": {
+          "name": "Otopark",
+          "description": "Kuşbakışı otopark: boyalı zemin, beyaz park çizgileri, eğlenceli ve çok grafik. Şehir içinde, karışık filolu firma için."
         }
       },
       "palette": {

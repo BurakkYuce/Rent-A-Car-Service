@@ -25,6 +25,14 @@ public sealed record SchemeColors(string Bg, string Surface, string Ink, string 
     public string? LineStrong { get; init; }
     /// <summary>Vurgu dolgusu üstündeki yazı (yalnız <see cref="Accent"/> doluyken anlamlı).</summary>
     public string? AccentInk { get; init; }
+
+    /// <summary>
+    /// Extra colours of the theme's own scene (sky, sea, sign plate): name to "#rrggbb", printed as <c>--scene-name</c> in
+    /// this scheme's block. Names are lower case letters, digits and hyphens; an invalid name or value is not printed.
+    /// The company's own brand colour does not change them, and there is NO contrast guarantee: if text stands on
+    /// <c>x</c>, declare its colour as <c>x-ink</c>, and a structural test measures that pair (4.5:1) in every palette.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Extras { get; init; } = new Dictionary<string, string>();
 }
 
 /// <summary>
@@ -39,7 +47,7 @@ public sealed record SchemeColors(string Bg, string Surface, string Ink, string 
 public sealed record SitePalette(string Key, string Name, SchemeColors Light, SchemeColors Dark)
 {
     /// <summary>
-    /// KOYU KİMLİK: açık şema da koyu zeminlidir (ör. Vitrin'in sinematik setleri — açık tercihli ziyaretçi de koyu
+    /// KOYU KİMLİK: açık şema da koyu zeminlidir (ör. Salon'un duvar renkleri — açık tercihli ziyaretçi de koyu
     /// showroom görür; açık şema yalnız bir ton yumuşaktır). Varsayılan false: açık şemanın zemini mürekkepten açık.
     /// Bayrak bir BİLDİRİMDİR, davranışı değiştirmez: palet bloğu her şemanın <c>color-scheme</c>'ini zaten zeminin
     /// kendisinden yazar (<see cref="SitePaletteCss"/>); yapısal test şemanın bayrakla tutarlı olduğunu (yanlışlıkla

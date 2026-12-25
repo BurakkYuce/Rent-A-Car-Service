@@ -41,9 +41,9 @@ const DTO = {
   sitePaleti: null,
   siteVurguRengi: null,
   sitePaletSecenekleri: [
-    { tema: 'anahtar', paletler: [palette('zumrut')] },
-    { tema: 'kiyas', paletler: [palette('mavi')] },
-    { tema: 'paket', paletler: [palette('kiremit'), palette('zeytin')] },
+    { tema: 'ufuk', paletler: [palette('ege')] },
+    { tema: 'tabela', paletler: [palette('otoyol')] },
+    { tema: 'salon', paletler: [palette('bordo'), palette('petrol')] },
   ],
   sections: [
     section('Welcome', { title: 'Kıyı Rent' }),
@@ -56,40 +56,40 @@ const DTO = {
 
 describe('site design model', () => {
   it('shows the default theme when nothing is stored and the stored one otherwise', () => {
-    expect(SITE_THEMES).toEqual(['anahtar', 'kiyas', 'paket']);
-    expect(designFormValue(DTO).siteTemasi).toBe('anahtar');
-    expect(designFormValue({ ...DTO, siteTemasi: 'kiyas' }).siteTemasi).toBe('kiyas');
+    expect(SITE_THEMES).toEqual(['ufuk', 'tabela', 'salon', 'otopark']);
+    expect(designFormValue(DTO).siteTemasi).toBe('ufuk');
+    expect(designFormValue({ ...DTO, siteTemasi: 'tabela' }).siteTemasi).toBe('tabela');
   });
 
   it('maps an old theme key to its new one and never invents a theme', () => {
-    expect(siteThemeFormValue('')).toBe('anahtar');
-    expect(siteThemeFormValue('pazar')).toBe('anahtar');
-    expect(siteThemeFormValue('tarife')).toBe('anahtar');
-    expect(siteThemeFormValue('rota')).toBe('kiyas');
-    expect(siteThemeFormValue(' Kontuar ')).toBe('kiyas');
-    expect(siteThemeFormValue('VITRIN')).toBe('paket'); // Turkish lower-casing gives a dotless i
+    expect(siteThemeFormValue('')).toBe('ufuk');
+    for (const old of ['anahtar', 'pazar', 'tarife']) expect(siteThemeFormValue(old)).toBe('ufuk');
+    for (const old of ['kiyas', 'rota', ' Kontuar '])
+      expect(siteThemeFormValue(old)).toBe('tabela');
+    // Turkish lower-casing gives VITRIN a dotless i.
+    for (const old of ['paket', 'VITRIN']) expect(siteThemeFormValue(old)).toBe('salon');
     expect(siteThemeFormValue('mavi')).toBe('mavi');
   });
 
   it('lists the palettes of the theme and drops a palette the new theme does not have', () => {
-    expect(palettesFor(DTO, 'paket').map((p) => p.anahtar)).toEqual(['kiremit', 'zeytin']);
-    expect(palettesFor(DTO, null).map((p) => p.anahtar)).toEqual(['zumrut']);
-    expect(palettesFor(null, 'paket')).toEqual([]);
+    expect(palettesFor(DTO, 'salon').map((p) => p.anahtar)).toEqual(['bordo', 'petrol']);
+    expect(palettesFor(DTO, null).map((p) => p.anahtar)).toEqual(['ege']);
+    expect(palettesFor(null, 'salon')).toEqual([]);
 
-    const paket = palettesFor(DTO, 'paket');
-    expect(paletteAfterThemeChange('zeytin', paket)).toBe('zeytin');
-    expect(paletteAfterThemeChange('mavi', paket)).toBeNull();
-    expect(paletteAfterThemeChange(null, paket)).toBeNull();
+    const salon = palettesFor(DTO, 'salon');
+    expect(paletteAfterThemeChange('petrol', salon)).toBe('petrol');
+    expect(paletteAfterThemeChange('mavi', salon)).toBeNull();
+    expect(paletteAfterThemeChange(null, salon)).toBeNull();
     expect(paletteAfterThemeChange('mavi', [])).toBe('mavi');
   });
 
   it('puts theme, palette and only a valid colour into the preview address', () => {
-    expect(themePreviewUrl('kiyi.site.test', 'paket')).toBe('//kiyi.site.test/?tema=paket');
-    expect(themePreviewUrl('kiyi.site.test', 'paket', 'zeytin', '#C0392B')).toBe(
-      '//kiyi.site.test/?tema=paket&palet=zeytin&renk=%23C0392B',
+    expect(themePreviewUrl('kiyi.site.test', 'salon')).toBe('//kiyi.site.test/?tema=salon');
+    expect(themePreviewUrl('kiyi.site.test', 'salon', 'petrol', '#C0392B')).toBe(
+      '//kiyi.site.test/?tema=salon&palet=petrol&renk=%23C0392B',
     );
-    expect(themePreviewUrl('kiyi.site.test', 'paket', null, 'kirmizi')).toBe(
-      '//kiyi.site.test/?tema=paket',
+    expect(themePreviewUrl('kiyi.site.test', 'salon', null, 'kirmizi')).toBe(
+      '//kiyi.site.test/?tema=salon',
     );
     expect(isHexColor('#0b5d6b')).toBe(true);
     for (const bad of ['0b5d6b', '#0b5d6', '#0b5d6bb', '#0b5d6g', null, 7]) {
@@ -102,7 +102,7 @@ describe('site design model', () => {
     expect(value.order).toEqual(['Welcome', 'Faq', 'Fleet']);
     const body = designBody({ ...value, order: ['Welcome', 'Fleet', 'Faq'] }, 'v7');
     expect(body).toEqual({
-      siteTemasi: 'anahtar',
+      siteTemasi: 'ufuk',
       sitePaleti: null,
       siteVurguRengi: null,
       sections: [

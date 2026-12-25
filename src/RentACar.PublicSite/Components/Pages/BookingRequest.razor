@@ -129,7 +129,7 @@
     [SupplyParameterFromQuery(Name = "fiyat")] public string? Price { get; set; }
     /// <summary>Talep ucunun ret KODU (<see cref="BookingRequestException"/>); metin koddan basılır, adresteki serbest metin basılmaz.</summary>
     [SupplyParameterFromQuery(Name = "hata")] public string? Error { get; set; }
-    /// <summary>Kurumsal teklif (Paket temasının kurumsal formundan, <c>?kurumsal=1</c>): başlık ve not ipucu değişir.
+    /// <summary>Kurumsal teklif (<c>?kurumsal=1</c> bağlantısı ya da GET formu): başlık ve not ipucu değişir.
     /// KVKK: serbest metin ADRESTE taşınmaz — kurumsal bilgi (araç adedi, süre, şehir) yalnız bu sayfanın POST
     /// formundaki not alanına yazılır. POST sözleşmesi aynı, yeni uç yok.</summary>
     [SupplyParameterFromQuery(Name = "kurumsal")] public string? Corporate { get; set; }

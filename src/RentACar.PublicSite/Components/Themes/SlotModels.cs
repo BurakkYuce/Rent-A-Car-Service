@@ -92,8 +92,9 @@ public sealed record FleetModel(IReadOnlyList<ListingCard> Cards, FleetPlacement
     /// <summary>Firmanın "kiralamadan önce" beyanları (<see cref="FleetBranding.Facts"/>: depozito, km, yaş …) — tema
     /// isterse kartlarda/özette basar; null ya da alan boşsa basılmaz (T2). Ana sayfa ve müsaitlik doldurur.</summary>
     public SiteFacts? Facts { get; init; }
-    /// <summary>Müsaitlik süzgeci (sınıf/vites/yakıt/koltuk; JS'siz GET formu). Yalnız /musaitlik doldurur; tema
-    /// isterse formu basar (Kıyas). Süzme SAYFADA yapılır — <see cref="Cards"/> zaten süzülmüştür.</summary>
+    /// <summary>Filter of the availability page (class, transmission, fuel, seats). Every theme prints it with
+    /// <c>FleetFilterForm</c>, also when <see cref="Cards"/> is empty, so a filter from the address can be cleared. The
+    /// PAGE filters: <see cref="Cards"/> is already the result.</summary>
     public FleetFilterModel? Filter { get; init; }
 }
 

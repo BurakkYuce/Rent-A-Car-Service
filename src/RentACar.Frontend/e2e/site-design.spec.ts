@@ -39,35 +39,35 @@ test('site design: palette follows the theme; previews carry theme, palette and 
   await open(page);
   const themes = page.getByRole('radiogroup', { name: 'Tema' });
   const sets = page.getByRole('radiogroup', { name: 'Renk seti' });
-  await expect(themes.getByRole('radio', { name: /^Anahtar:/ })).toBeChecked();
-  await expect(sets.getByRole('radio', { name: /^Zümrüt ve kehribar/ })).toBeChecked();
+  await expect(themes.getByRole('radio', { name: /^Ufuk:/ })).toBeChecked();
+  await expect(sets.getByRole('radio', { name: /^Ege/ })).toBeChecked();
   await expect(page.getByRole('textbox', { name: 'Kendi ana rengim' })).toHaveValue('#0b5d6b');
 
-  const perTheme = page.getByRole('link', { name: 'Paket temasını önizle' });
-  await expect(perTheme).toHaveAttribute('href', '//ornek.site.test/?tema=paket&renk=%230b5d6b');
+  const perTheme = page.getByRole('link', { name: 'Salon temasını önizle' });
+  await expect(perTheme).toHaveAttribute('href', '//ornek.site.test/?tema=salon&renk=%230b5d6b');
   await expect(perTheme).toHaveAttribute('target', '_blank');
   await expect(perTheme).toHaveAttribute('rel', 'noopener noreferrer');
 
-  await themes.getByRole('radio', { name: /^Kıyas:/ }).check();
+  await themes.getByRole('radio', { name: /^Tabela:/ }).check();
   await expect(sets.getByRole('radio')).toHaveCount(2);
-  await sets.getByRole('radio', { name: /^Turkuaz ve turuncu/ }).check();
+  await sets.getByRole('radio', { name: /^Turistik/ }).check();
   const current = page.getByRole('link', { name: 'Seçili görünümü önizle' });
   await expect(current).toHaveAttribute(
     'href',
-    '//ornek.site.test/?tema=kiyas&palet=turkuaz&renk=%230b5d6b',
+    '//ornek.site.test/?tema=tabela&palet=turistik&renk=%230b5d6b',
   );
 
-  await themes.getByRole('radio', { name: /^Paket:/ }).check();
-  await expect(sets.getByRole('radio', { name: /^Koyu kiremit/ })).toBeChecked();
-  await sets.getByRole('radio', { name: /^Zeytin/ }).check();
+  await themes.getByRole('radio', { name: /^Salon:/ }).check();
+  await expect(sets.getByRole('radio', { name: /^Bordo/ })).toBeChecked();
+  await sets.getByRole('radio', { name: /^Petrol/ }).check();
   await page.getByRole('button', { name: 'Temizle' }).click();
-  await expect(current).toHaveAttribute('href', '//ornek.site.test/?tema=paket&palet=zeytin');
+  await expect(current).toHaveAttribute('href', '//ornek.site.test/?tema=salon&palet=petrol');
 
   await save(page);
   await expect.poll(() => writes.length).toBe(1);
   expect(body(writes[0])).toMatchObject({
-    siteTemasi: 'paket',
-    sitePaleti: 'zeytin',
+    siteTemasi: 'salon',
+    sitePaleti: 'petrol',
     siteVurguRengi: null,
     surum: 'd1',
   });
@@ -160,7 +160,7 @@ test('site design: a conflict keeps the typed text, takes over the rest and save
       if (++n === 1) {
         current = siteDesign({
           surum: 'd2',
-          siteTemasi: 'kiyas',
+          siteTemasi: 'tabela',
           sections: base.sections.map((s) =>
             s.kind === 'Welcome'
               ? { ...s, title: 'Başka oturumun başlığı', text: 'Yeni alt başlık' }
@@ -180,12 +180,12 @@ test('site design: a conflict keeps the typed text, takes over the rest and save
   await expect(welcome.getByRole('textbox', { name: 'Başlık' })).toHaveValue('Benim başlığım');
   await expect(welcome.getByRole('textbox', { name: 'Metin' })).toHaveValue('Yeni alt başlık');
   await expect(
-    page.getByRole('radiogroup', { name: 'Tema' }).getByRole('radio', { name: /^Kıyas:/ }),
+    page.getByRole('radiogroup', { name: 'Tema' }).getByRole('radio', { name: /^Tabela:/ }),
   ).toBeChecked();
 
   await save(page);
   await expect.poll(() => writes.length).toBe(2);
-  expect(body(writes[1])).toMatchObject({ siteTemasi: 'kiyas', surum: 'd2' });
+  expect(body(writes[1])).toMatchObject({ siteTemasi: 'tabela', surum: 'd2' });
   expect(sentSections(writes[1])[0]).toEqual({
     kind: 'Welcome',
     visible: true,
@@ -206,13 +206,11 @@ test('site design: an image is stored at once, removed only after confirmation, 
   await expect(welcome.getByText('Görsel dosyası seçilmedi.')).toBeVisible();
   expect(writes).toHaveLength(0);
 
-  await welcome
-    .getByLabel(/^Karşılama alanı görseli/)
-    .setInputFiles({
-      name: 'kapak.png',
-      mimeType: 'image/png',
-      buffer: Buffer.from(btoa('png'), 'base64'),
-    });
+  await welcome.getByLabel(/^Karşılama alanı görseli/).setInputFiles({
+    name: 'kapak.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(btoa('png'), 'base64'),
+  });
   await welcome.getByRole('button', { name: 'Görseli yükle' }).click();
   await expect(welcome.getByRole('img')).toHaveAttribute(
     'src',

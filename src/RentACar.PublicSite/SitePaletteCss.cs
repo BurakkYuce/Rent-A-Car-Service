@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using RentACar.PublicSite.Components.Themes;
 
 namespace RentACar.PublicSite;
@@ -12,6 +13,9 @@ public sealed record SchemeTokens(
     /// <summary>Zemin koyu mu (beyaz siyahtan çok kontrast veriyorsa). Blok bunu <c>color-scheme</c> olarak yazar —
     /// koyu kimlikli setin açık şeması da koyudur (<see cref="SitePalette.DarkInLightMode"/>).</summary>
     public bool IsDark => Rgb.Contrast(Bg, Rgb.White) > Rgb.Contrast(Bg, Rgb.Black);
+
+    /// <summary>The theme's own scene colours (<see cref="SchemeColors.Extras"/>), printed as <c>--scene-name</c>.</summary>
+    public IReadOnlyList<(string Name, Rgb Color)> Extras { get; init; } = [];
 }
 
 /// <summary>Çözülmüş palet: iki şema + şemadan bağımsız dört sabit (<c>--day-*</c>, <c>--night-*</c>).</summary>
@@ -44,7 +48,7 @@ public sealed record PaletteTokens(SitePalette Palette, SchemeTokens Light, Sche
 /// (<see cref="Rgb.Hex"/>). Biçimi bozuk özel renk sessizce yok sayılır (setin ana rengi kalır), bilinmeyen
 /// palet anahtarı varsayılan sete düşer — CSS'e serbest metin hiçbir yoldan giremez.</para>
 /// </summary>
-public static class SitePaletteCss
+public static partial class SitePaletteCss
 {
     public const double TextContrast = 4.5;
     public const double UiContrast = 3.0;
@@ -121,7 +125,20 @@ public static class SitePaletteCss
             if (i > 0) sb.Append(';');
             sb.Append(SchemeTokenNames[i]).Append(':').Append(values[i].Hex);
         }
+        foreach (var (name, color) in s.Extras) sb.Append(";--scene-").Append(name).Append(':').Append(color.Hex);
         return sb.ToString();
+    }
+
+    [GeneratedRegex("^[a-z][a-z0-9-]*$")]
+    private static partial Regex ExtraName();
+
+    /// <summary>Only a valid name with an exact "#rrggbb" value; anything else is left out.</summary>
+    private static List<(string Name, Rgb Color)> SceneColors(SchemeColors s)
+    {
+        var list = new List<(string, Rgb)>(s.Extras.Count);
+        foreach (var (name, value) in s.Extras)
+            if (ExtraName().IsMatch(name) && Rgb.TryParse(value, out var color)) list.Add((name, color));
+        return list;
     }
 
     private static SchemeTokens Scheme(SchemeColors s, Rgb? custom, Rgb? onInk)
@@ -169,7 +186,7 @@ public static class SitePaletteCss
         }
 
         return new SchemeTokens(bg, bgAlt, surface, surfaceRaised, ink, inkMuted, inkSubtle, line, lineStrong,
-            brand, onBrand, brandText, brandSoft, accent, accentInk);
+            brand, onBrand, brandText, brandSoft, accent, accentInk) { Extras = SceneColors(s) };
     }
 
     private static Rgb? Optional(string? hex) => hex is null ? null : Rgb.Parse(hex);

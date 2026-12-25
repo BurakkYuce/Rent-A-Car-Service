@@ -1,0 +1,45 @@
+@using RentACar.Application.Fleet
+
+@* Theme "tabela": Header slot. FIXED signature (Components/Themes/README.md): Branding, Nav.
+
+   Phones: brand and menu only; phone and WhatsApp sit in the action bar at the bottom of the screen (MainLayout). Wide
+   screens also show the phone number as text, because a desktop cannot open `tel:`. No channel, no element (T2). The
+   menu is a <details> element: the site has no script. *@
+
+<header class="tb-bar">
+    <div class="wrap tb-bar-inner">
+        <a class="tb-brand" href="/" aria-label="@($"{Name} ana sayfa")">
+            <BrandMark Name="@Name" LogoVersion="@Branding?.LogoVersion" />
+        </a>
+        <nav class="tb-nav" aria-label="Ana menü">
+            @foreach (var n in Nav) { <a href="@n.Href">@n.Label</a> }
+        </nav>
+        @if (_contact.TelLink is not null)
+        {
+            <a class="tb-bar-tel" href="@_contact.TelLink">@_contact.Phone</a>
+        }
+        @if (_contact.WaLink is not null)
+        {
+            <a class="btn btn-wa tb-bar-wa" href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        }
+        <details class="tb-menu">
+            <summary>Menü</summary>
+            <ul>
+                <li><a href="/">Ana sayfa</a></li>
+                @foreach (var n in Nav) { <li><a href="@n.Href">@n.Label</a></li> }
+            </ul>
+        </details>
+    </div>
+</header>
+
+@code {
+    /// <summary>Company details (name, logo version, contact). Null = neutral shell.</summary>
+    [Parameter] public FleetBranding? Branding { get; set; }
+    /// <summary>Main menu links (without the home page).</summary>
+    [Parameter] public IReadOnlyList<SiteLink> Nav { get; set; } = [];
+
+    private ContactLinks _contact = ContactLinks.From(null);
+    private string Name => string.IsNullOrWhiteSpace(Branding?.BrandName) ? "RentPro" : Branding!.BrandName!;
+
+    protected override void OnParametersSet() => _contact = ContactLinks.From(Branding, Name);
+}

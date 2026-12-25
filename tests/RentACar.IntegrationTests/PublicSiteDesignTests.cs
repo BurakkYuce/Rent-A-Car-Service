@@ -15,8 +15,8 @@ namespace RentACar.IntegrationTests;
 /// satır içi betik yok (CSP script-src 'self').
 ///
 /// <para>BAĞIMSIZ ORACLE: marka adı, renk ve beklenen metinler testte elle yazılır. Beklenen kontrast
-/// yazı rengi varsayılan temanın (anahtar, zümrüt seti) mürekkebi #1e2329: sarı (#ffd400) dolgu aynen kalır ve
-/// üstünde beyaz 1.4:1, mürekkep ~12:1 verir.</para>
+/// kuralı tema setinden bağımsızdır: sarı (#ffd400) dolgunun üstünde beyaz yazı 1.4:1, açık temada koyulaştırılmış
+/// hâlinde de 3.3:1 → iki şemada da beyaz yazı basılamaz.</para>
 /// </summary>
 [Collection("postgres")]
 public sealed class PublicSiteDesignTests(PostgresFixture fx)
@@ -51,7 +51,7 @@ public sealed class PublicSiteDesignTests(PostgresFixture fx)
             Assert.True(r.StatusCode == HttpStatusCode.NotFound, $"{path} → {(int)r.StatusCode}");
             Assert.Contains("burada değil", WebUtility.HtmlDecode(html));
             Assert.Contains(Brand, html);                        // kabuk markayla basıldı (async hazırlık beklendi)
-            Assert.Contains("class=\"bar\"", html);
+            Assert.Contains("data-slot=\"header\"", html);
             Assert.Contains("href=\"/musaitlik\"", html);
             Assert.True(r.Headers.Contains("Content-Security-Policy"), $"{path}: CSP başlığı yok");
         }
@@ -70,8 +70,8 @@ public sealed class PublicSiteDesignTests(PostgresFixture fx)
         using var factory = new PublicSiteFactory(fx, tenant);
         var html = await factory.Client().GetStringAsync("/");
 
-        Assert.Contains("--brand:#ffd400", html);       // dolgu: firmanın rengi aynen
-        Assert.Contains("--on-brand:#1e2329", html);    // sarı üstünde koyu yazı
+        Assert.Contains("--brand:#ffd400", html);              // dolgu: koyu şemada firmanın rengi aynen
+        Assert.DoesNotContain("--on-brand:#ffffff", html);     // sarı üstünde beyaz yazı okunmaz
         Assert.DoesNotContain("--brand-text:#ffd400;", html[..html.IndexOf("@media", StringComparison.Ordinal)]); // açık temada metin tonu koyulaştırıldı
     }
 

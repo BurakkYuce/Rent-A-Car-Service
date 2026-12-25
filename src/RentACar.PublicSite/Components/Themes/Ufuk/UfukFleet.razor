@@ -1,0 +1,62 @@
+@* Theme "ufuk": Fleet slot. FIXED signature (Components/Themes/README.md): Model (FleetModel).
+
+   One slot, four places (Model.Placement): grid on the home page, under a listing and on the 404 page; rows on the
+   availability page, where the filter stands above them. The caller prints the heading. The filter is printed even when
+   nothing matches, so it can be cleared. No cards and no empty state: nothing (T2). *@
+
+@if (Model.Placement == FleetPlacement.Availability && Model.Filter is { } filter)
+{
+    <FleetFilterForm Filter="filter" />
+}
+@if (Model.Cards.Count > 0)
+{
+    @if (Model.Summary is { } summary)
+    {
+        <div class="sonuc-ozet" role="@(summary.Live ? "status" : null)">
+            <strong>@summary.Headline</strong>
+            <span class="muted">@summary.Description</span>
+        </div>
+    }
+    @if (Model.Placement == FleetPlacement.Availability && SiteFactsText.Chips(Model.Facts) is { Count: > 0 } chips)
+    {
+        <ul class="uf-chips" aria-label="Tüm araçlarda geçerli koşullar">
+            @foreach (var c in chips) { <li>@c</li> }
+        </ul>
+    }
+    @if (Model.Notice is { Length: > 0 } note)
+    {
+        <p class="not-kutu">@note</p>
+    }
+    <ul class="uf-cards @(Model.Placement == FleetPlacement.Availability ? "uf-rows" : "uf-grid")">
+        @foreach (var card in Model.Cards.Take(Limit))
+        {
+            <li><ThemedCard Card="card" Dates="Model.Dates" /></li>
+        }
+    </ul>
+    @if (Model.Cards.Count > Limit)
+    {
+        <p class="linkler"><a href="/musaitlik">Tüm araçlar (@PriceText.Count(Model.Cards.Count))</a></p>
+    }
+}
+else if (Model.Empty is { } empty)
+{
+    <div class="bos-durum" role="@(empty.Live ? "status" : null)">
+        <h2>@empty.Title</h2>
+        <p>@empty.Text</p>
+        @if (empty.Links.Count > 0)
+        {
+            <ul class="linkler">
+                @foreach (var l in empty.Links) { <li><a href="@l.Href">@l.Label</a></li> }
+            </ul>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>Most cars on the home page; the rest are behind "Tüm araçlar".</summary>
+    private const int HomeLimit = 9;
+
+    [Parameter, EditorRequired] public FleetModel Model { get; set; } = default!;
+
+    private int Limit => Model.Placement == FleetPlacement.Home ? HomeLimit : int.MaxValue;
+}

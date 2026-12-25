@@ -1,0 +1,122 @@
+@* Theme "otopark": Home slot. FIXED signature (Components/Themes/README.md): Model (HomeModel).
+
+   Welcome area (OtoparkHero), then the sections in the COMPANY'S order; the theme draws four kinds itself and leaves the
+   rest to DefaultSection. No wrapper element: sections are direct children of <main>. *@
+
+<OtoparkHero Model="Model" TodayHours="@_today" />
+
+@foreach (var s in Model.Sections)
+{
+    switch (s.Kind)
+    {
+        case SiteSectionKind.Fleet:
+            <section class="bolum op-fleet" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    <ThemedFleet Model="Model.Fleet" />
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.Terms:
+            <section class="bolum op-terms" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    @if (_facts.Count > 0)
+                    {
+                        <dl class="op-terms-list">
+                            @foreach (var f in _facts)
+                            {
+                                <div><dt>@f.Label</dt><dd>@f.Text</dd></div>
+                            }
+                        </dl>
+                    }
+                    @if (Model.TermsPage is { Length: > 0 } terms)
+                    {
+                        <p class="linkler"><a href="@terms">Kiralama koşullarının tamamı</a></p>
+                    }
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.Reviews when Model.Branding?.Facts is { } facts:
+            <section class="op-reviews" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap op-reviews-inner">
+                    <div><SectionHead Section="s" /></div>
+                    <p class="op-rating">
+                        <span aria-hidden="true">★</span> @_rating
+                        <span class="op-rating-count">@SiteFactsText.RatingNote(facts)</span>
+                    </p>
+                    <p>
+                        <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">Yorumları Google'da okuyun</a>
+                        @if (SiteFactsText.RatingMonth(facts) is { } month) { <span class="muted"> (@month itibarıyla)</span> }
+                    </p>
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.Branches:
+            <section class="bolum op-branches" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    <ul class="op-offices">
+                        @foreach (var (office, today) in _offices)
+                        {
+                            <li>
+                                <h3>@office.Name</h3>
+                                @if (office.Address is not null) { <p class="op-office-address">@office.Address</p> }
+                                @if (today is not null) { <p class="op-open">Bugün @today açık</p> }
+                                @if (office.Hours.Count > 0)
+                                {
+                                    <p class="op-office-hours">
+                                        <strong>Çalışma saatleri</strong>
+                                        @foreach (var line in office.Hours) { <span>@line</span> }
+                                    </p>
+                                }
+                                @if (office.TelLink is not null || office.MapLink is not null)
+                                {
+                                    <p class="op-office-actions">
+                                        @if (office.TelLink is not null) { <a class="btn btn-cizgi" href="@office.TelLink">@office.Phone</a> }
+                                        @if (office.MapLink is not null)
+                                        {
+                                            @* Opens in the visitor's own map app; the CSP allows no embedded map. *@
+                                            <a class="btn btn-cizgi" href="@office.MapLink" target="_blank" rel="noopener noreferrer">Haritada aç</a>
+                                        }
+                                    </p>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </section>
+            break;
+        default:
+            <DefaultSection Section="s" Model="Model" />
+            break;
+    }
+}
+
+@code {
+    /// <summary>Most branches shown on the home page; the contact page lists them all.</summary>
+    private const int MaxOffices = 6;
+
+    [Parameter, EditorRequired] public HomeModel Model { get; set; } = default!;
+
+    private string? _today;
+    private string? _rating;
+    private IReadOnlyList<FactLine> _facts = [];
+    private IReadOnlyList<(BranchOffice Office, string? Today)> _offices = [];
+
+    protected override void OnParametersSet()
+    {
+        var day = SiteDate.TodayDayOfWeek;
+        _facts = SiteFactsText.Lines(Model.Branding?.Facts);
+        _rating = SiteFactsText.Rating(Model.Branding?.Facts);
+
+        var branches = BranchOffices.Ordered(Model.Branches).ToList();
+        _offices = [.. BranchOffices.Build(branches, Model.Branding, MaxOffices)
+            .Select(o => (o, o.Source is { } b ? BranchOffices.TodayHours(b, day) : null))];
+
+        // Hero line: the first branch whose hours are readable, named when there is more than one branch.
+        var first = branches.Select(b => (Branch: b, Hours: BranchOffices.TodayHours(b, day))).FirstOrDefault(x => x.Hours is not null);
+        _today = first.Hours is null ? null
+            : branches.Count > 1 ? $"{BranchOffices.NameOf(first.Branch)} bugün {first.Hours} açık" : $"Bugün {first.Hours} açık";
+    }
+}

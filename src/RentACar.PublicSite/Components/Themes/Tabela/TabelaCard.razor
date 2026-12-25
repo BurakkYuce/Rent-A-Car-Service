@@ -1,0 +1,72 @@
+@using RentACar.Application.Fleet
+
+@* Theme "tabela": Card slot. FIXED signature (Components/Themes/README.md): Card, Dates.
+
+   TWO price modes: dates CHOSEN (Card.Days/Total filled) shows the total and "₺1.650 × 3 gün"; NO dates shows the daily
+   price and never says "müsait" (T1). The whole card leads to the listing (the heading link covers it with ::after);
+   the two buttons are separate targets above it. No <a> inside an <a>. *@
+
+<article class="tb-card">
+    @if (!string.IsNullOrWhiteSpace(Card.Badge))
+    {
+        <p class="tb-badge">@Card.Badge</p>
+    }
+    <div class="tb-card-photo">
+        @if (Card.CoverPhotoId is { } photoId)
+        {
+            @* Small image (400 px), lazy; only the first card of the first screen (Priority) loads at once. *@
+            <img src="@($"/foto/{photoId}/thumb")" alt="@Card.Baslik" width="400" height="300"
+                 loading="@(Card.Priority ? "eager" : "lazy")" fetchpriority="@(Card.Priority ? "high" : null)" decoding="async" />
+        }
+        else
+        {
+            <VehicleSilhouette />
+        }
+    </div>
+    <div class="tb-card-body">
+        <h3><a href="@Card.DetailUrl">@Card.Baslik</a></h3>
+        @if (MetaLine is { Length: > 0 } meta) { <p class="tb-card-meta">@meta</p> }
+        @if (FleetFilter.SpecLine(Card) is { } spec) { <p class="tb-card-spec">@spec</p> }
+    </div>
+    <div class="tb-card-price">
+        @if (Card.Days is { } days && Card.Total is { } total)
+        {
+            <p class="tb-price"><span class="tb-unit">@PriceText.Count(days) gün</span> <span class="tb-amount">@PriceText.Tl(total)</span></p>
+            <p class="tb-price-note">@PriceText.Tl(Card.GunlukFiyat) × @PriceText.Count(days) gün, @VatText</p>
+        }
+        else
+        {
+            <p class="tb-price"><span class="tb-amount">@PriceText.Tl(Card.GunlukFiyat)</span> <span class="tb-unit">/ gün</span></p>
+            <p class="tb-price-note">@VatText</p>
+        }
+        <div class="tb-card-actions">
+            <a class="btn btn-brand" href="@Card.QuoteUrl">Rezervasyon talebi</a>
+            @if (Card.WhatsAppLink is not null)
+            {
+                @* The accessible name starts with the visible label (WCAG 2.5.3) and names the car. *@
+                <a class="btn btn-cizgi" href="@Card.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp<span class="gorunmez">'tan sor: @Card.Baslik</span></a>
+            }
+        </div>
+    </div>
+</article>
+
+@code {
+    /// <summary>The listing's theme-independent data (built by the page).</summary>
+    [Parameter, EditorRequired] public ListingCard Card { get; set; } = default!;
+    /// <summary>Chosen dates; null = browsing without dates.</summary>
+    [Parameter] public StayDates? Dates { get; set; }
+
+    private string VatText => Card.KdvDahil ? "KDV dahil" : "KDV hariç";
+
+    /// <summary>"2023 model, 3 araç"; with dates "3 araç müsait" (rented cars are already taken off).</summary>
+    private string? MetaLine
+    {
+        get
+        {
+            var parts = new List<string>(2);
+            if (!string.IsNullOrWhiteSpace(Card.YearRange)) parts.Add($"{Card.YearRange} model");
+            if (Card.VehicleCount > 1) parts.Add(Card.Days is null ? $"{Card.VehicleCount} araç" : $"{Card.VehicleCount} araç müsait");
+            return parts.Count == 0 ? null : string.Join(", ", parts);
+        }
+    }
+}

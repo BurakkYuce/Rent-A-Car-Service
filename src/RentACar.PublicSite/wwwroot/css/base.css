@@ -157,6 +157,15 @@ img { max-width: 100%; height: auto; }
 /* ---- Liste kapları (kartın kendisi temanın Card slotunda) ---- */
 .ilanlar { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); margin: 0; padding: 0; list-style: none; }
 .foto-yok { background: repeating-linear-gradient(135deg, var(--brand-soft) 0 12px, var(--bg) 12px 24px); }
+/* Filter of the availability page (FleetFilterForm.razor). */
+.fleet-filter { margin: var(--space-2) 0; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-m); }
+.fleet-filter > summary { display: flex; align-items: center; min-height: 48px; padding: 0 var(--space-2); cursor: pointer; font-weight: 600; }
+.fleet-filter form { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding: 0 var(--space-2) var(--space-2); }
+.fleet-filter fieldset { display: flex; flex-wrap: wrap; gap: 0 1rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.fleet-filter legend { padding: 0; color: var(--ink-muted); font-size: var(--step--1); }
+.fleet-filter label { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; cursor: pointer; }
+.fleet-filter input[type="checkbox"] { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--brand); }
+.fleet-filter-actions { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
 .sonuc-ozet { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; margin: var(--space-3) 0 var(--space-2); }
 .sonuc-ozet strong { font: 600 1.5rem/1.1 var(--font-display); }
 .not-kutu { margin: var(--space-2) 0; padding: .85rem 1rem; border-left: 4px solid var(--brand); background: var(--brand-soft); border-radius: 0 var(--radius-s) var(--radius-s) 0; color: var(--ink); }
