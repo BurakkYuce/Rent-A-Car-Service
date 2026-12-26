@@ -306,6 +306,9 @@ public sealed class GuvenliDonusTests
             // dosya adı yok (satır içi görsel, indirme değil), /api/ui 401'i yönlendirmesiz JSON. Tür yüklemede İÇERİKTEN
             // tespit edilir, nosniff boru hattında. UiWebsiteApiTests.Blog_cover_* kilitler.
             "Api/SystemAdmin/WebsiteApi.Blog.cs",
+            // Site section image (/api/ui/v1/site-design/images/{kind}): same reasons as the blog cover. Inline image, no
+            // file name, and /api/ui answers 401 with JSON instead of a redirect. Locked by UiSiteDesignTests.
+            "Api/SystemAdmin/WebsiteApi.Design.cs",
             // F6.1a — araç fotoğraf içeriği (/api/ui/v1/araclar/{id}/fotograflar/{fotoId}[/kucuk]): indirme DEĞİL
             // (dosya adı verilmez → Content-Disposition yok, görsel satır içi gösterilir) ve /api/ui 401'i
             // yönlendirmesiz JSON'dur (cookie challenge ReturnUrl üretmez). İkisi de UiAracTests

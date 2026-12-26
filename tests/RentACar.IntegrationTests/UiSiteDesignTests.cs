@@ -143,7 +143,15 @@ public sealed class UiSiteDesignTests(WebFixture fx)
         var first = (await Json(await Send(admin, HttpMethod.Post, image, Upload(SiteDesignTests.Png(1200, 600))))).GetProperty("imageVersion").GetString();
         Assert.False(string.IsNullOrEmpty(first));
         using (var r = await admin.C.GetAsync(image))
+        {
             Assert.Equal((HttpStatusCode.OK, "image/jpeg"), (r.StatusCode, r.Content.Headers.ContentType?.MediaType));
+            Assert.Null(r.Content.Headers.ContentDisposition); // shown inline, not a download
+        }
+        using (var anonymous = await fx.Web.Client().GetAsync(image))
+        {
+            Assert.Null(anonymous.Headers.Location); // no redirect that could carry this address as a return target
+            await Problem(anonymous, HttpStatusCode.Unauthorized, "oturum_yok");
+        }
         // The image leaves the design version alone: an open form can still be saved and the image stays.
         var saved = await Json(await PutAsync(admin, before));
         Assert.Equal(first, saved.GetProperty("sections")[0].GetProperty("imageVersion").GetString());
