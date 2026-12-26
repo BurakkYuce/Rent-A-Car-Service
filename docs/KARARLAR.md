@@ -10,7 +10,8 @@ Karar değişirse eski satırı düzelt, altına yenisini ekleme.
    temiz başlangıç migration'ına indirilir. Resmî Türkçe adlar (KABİS, HGS, e-Fatura alanları) kendi modülünde kalır.
    Aynı işte silinebilecekler: eski Blazor adres haritası (`Spa/Cutover.cs`), saat kayması düzeltmesi
    (`FixBlazorSaatKaymasi`, `scripts/saat-kaymasi/`), eski tema eşlemeleri.
-2. **Firma siteleri yeniden ele alınacak.** Kullanıcıyla birlikte yazılacak prompt'a göre; o yazılmadan tasarıma başlanmaz.
+2. **Firma siteleri yeniden yapılacak:** çok sayfalı, üç tasarım (Kurumsal, Premium, Modern). Tarif `docs/firma-siteleri-prompt.md`;
+   kullanıcı üç tıklanabilir örneği onaylamadan uygulamaya geçilmez.
 3. **Firma siteleri Türkçe ve İngilizce** (karar 2026-12-26). Sabit yazılar iki dilde hazır gelir, firma kendi metninin
    İngilizcesini isterse girer.
 4. **İlk yayın:** `docs/ops/ilk-yayin.md`, kullanıcıyla birlikte.
