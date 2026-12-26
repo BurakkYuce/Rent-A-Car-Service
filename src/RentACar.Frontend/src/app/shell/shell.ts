@@ -20,6 +20,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { branchLabel, type MenuResponse } from '@core/api/ui-types';
 import type { CeviriAnahtari } from '@core/i18n/translation-keys';
 import { trUpperCase } from '@core/text/tr-normalize';
+import { PendingMoneyAttempts } from '@core/form/money-attempts';
 import { PageLeave } from '@core/form/unsaved-changes';
 import { SessionService } from '@core/session/session-service';
 import { MenuRefresh } from '@core/counters/menu-refresh';
@@ -40,7 +41,7 @@ const MENU_REFRESH_MS = 5 * 60_000;
 const MOBILE_QUERY = '(max-width: 900px)';
 /** Daraltılmış kenar çubuğu (56 px ikon şeridi) kalıcı anahtarı. */
 export const SHELL_NARROW_KEY = 'rc.kabuk.dar';
-/** Okunmamış bildirim rozeti (sunucu `MenuKaydi.RozetOkunmamisBildirim`): üst çubuk zili bu öğeyi açar. */
+/** Unread notification badge (server `MenuRegistry.BadgeUnreadNotification`): the top bar bell opens this item. */
 const NOTIFICATION_BADGE = 'okunmamis-bildirim';
 const ROLE_LABELS: Readonly<Record<string, CeviriAnahtari>> = {
   Admin: 'kabuk.rol.Admin',
@@ -145,6 +146,9 @@ export class Kabuk {
   private isPaletteOpen = false;
 
   constructor() {
+    // This service owns the cross-window session channel: hear sign-ins elsewhere even if no money screen was opened.
+    inject(PendingMoneyAttempts);
+
     this.policy.connect({
       parametre: signal<number>(0),
       yukle: (p) => this.store.menu.yukle(p),

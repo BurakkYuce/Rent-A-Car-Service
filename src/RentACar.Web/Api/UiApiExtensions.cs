@@ -191,7 +191,7 @@ public static class UiApiExtensions
     /// Diğer istemci hataları Information, eşlenmeyen istisna Error.
     /// </summary>
     public static LogLevel LevelFor(Exception ex)
-        => UiError.DataOverflow(ex) ? LogLevel.Warning
+        => RentACar.Infrastructure.Persistence.ColumnOverflow.Is(ex) ? LogLevel.Warning
             : ex is BadHttpRequestException || UiError.Map(ex) is not null ? LogLevel.Information
             : LogLevel.Error;
 

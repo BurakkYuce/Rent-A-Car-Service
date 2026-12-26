@@ -1,8 +1,10 @@
 <rc-sayfa-bandi [baslik]="'finans.kasa.baslik' | transloco" ikon="cash">
   <ng-container eylemler>
-    <a class="rc-dugme" href="/listeler/export/nakit-islemler">Excel</a>
-    <a class="rc-dugme" href="/listeler/export/nakit-islemler?format=csv">CSV</a>
-    <a class="rc-dugme" href="/listeler/export/nakit-islemler?format=pdf">PDF</a>
+    @if (canExport()) {
+      <a class="rc-dugme" href="/listeler/export/nakit-islemler">Excel</a>
+      <a class="rc-dugme" href="/listeler/export/nakit-islemler?format=csv">CSV</a>
+      <a class="rc-dugme" href="/listeler/export/nakit-islemler?format=pdf">PDF</a>
+    }
     <a class="rc-dugme" routerLink="/finans/nakit-islem">
       <rc-ikon ad="plus" [boyut]="14" /> {{ 'finans.kasa.yeniNakitIslem' | transloco }}
     </a>

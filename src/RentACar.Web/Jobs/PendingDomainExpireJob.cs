@@ -4,10 +4,9 @@ using RentACar.Application.TenantSettings;
 namespace RentACar.Web.Jobs;
 
 /// <summary>
-/// PR-5: ACME kota-kötüye-kullanım koruması — bir tenant sahibi olmadığı bir özel domain eklerse
-/// (ask-endpoint 200 döner ama LE doğrulaması hiç başarılı olmaz) satır süresiz `PendingVerification`
-/// kalır. Bu job periyodik olarak 48 saati geçen satırları `Failed`'e çeker. `TenantDomain` platform
-/// tablosu (RLS yok) olduğu için `VadeBildirimJob`'un aksine tenant-loop/GUC GEREKMEZ — tek SQL UPDATE.
+/// Keeps custom domains whose DNS TXT check never completes from staying `PendingVerification` forever: rows older than
+/// <see cref="DomainVerification.PendingLifetime"/> (7 days) become `Failed`. `TenantDomain` is a platform table (no RLS),
+/// so unlike `DueNotificationJob` this needs no tenant loop/GUC, just one SQL UPDATE.
 /// </summary>
 public sealed class PendingDomainExpireJob(IServiceScopeFactory scopeFactory, ILogger<PendingDomainExpireJob> log) : BackgroundService
 {

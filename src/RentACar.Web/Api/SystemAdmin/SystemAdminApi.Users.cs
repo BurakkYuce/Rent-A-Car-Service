@@ -58,7 +58,8 @@ public static partial class SystemAdminApi
         }).MapFields(UserRules);
 
         // Kabul d-sistem-kullanici-09: rol + atanmış şube güncellemesi (tam değiştirme; surum zorunlu, bayat → 409 cakisma).
-        // Yeni rol/şube hedef kullanıcının BİR SONRAKİ girişinde geçerli olur (claim girişte donar — istisnalarla aynı).
+        // The target's open sessions drop on their next request (security stamp renewed, see SessionStampValidator); the new
+        // role/branch applies after signing in again.
         g.MapPut("/{id:guid}", async Task<Results<Ok<UserDto>, ProblemHttpResult>> (Guid id, UserUpdateRequest i, UserService users,
             UserPermissionService exceptions, BranchService branches, CancellationToken ct) =>
         {
@@ -87,7 +88,7 @@ public static partial class SystemAdminApi
             return await users.ResetPasswordAsync(id, i.Sifre ?? "", ct) ? TypedResults.NoContent() : SystemApiCommon.NotFound("Kullanıcı bulunamadı.");
         }).MapFields([("Parola", "sifre")]);
 
-        // ---- kullanıcı-bazlı izin istisnaları (etkinleşme: hedef kullanıcının bir sonraki girişi)
+        // ---- per-user permission exceptions (open sessions drop; applies after signing in again)
         g.MapPut("/{id:guid}/istisnalar/{izin}", async Task<Results<Ok<UserDto>, ProblemHttpResult>> (Guid id, string izin, PermissionExceptionRequest i,
             UserService users, UserPermissionService exceptions, CancellationToken ct) =>
         {

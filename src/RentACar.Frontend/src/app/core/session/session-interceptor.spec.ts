@@ -451,6 +451,14 @@ describe('oturumInterceptor (kod bazlı)', () => {
       await loading;
     }
 
+    /**
+     * Switches the identity to B on the same page. In production `SessionService.adopt` reloads instead; the key
+     * binding is the second line of defence behind it, so the signal is set directly.
+     */
+    function forceIdentity(ben: Ben): void {
+      TestBed.inject(SessionService)['deger'].set(ben);
+    }
+
     it('L1: anahtarlı yazma ilk kimliği taşır; başka sekmede kullanıcı değişse de AYNI anahtarın tekrarı ilk kimlikle gider (409, bant/toast yok); yeni anahtar yeni kimlikle', async () => {
       await logIn();
       const first = firstValueFrom(api.post(RECORD, { tutar: '500.00' }, { islemAnahtari: KEY }));
@@ -460,7 +468,7 @@ describe('oturumInterceptor (kod bazlı)', () => {
       await expect(first).rejects.toMatchObject({ kod: 'ag' });
       toast.clear();
 
-      await switchTo(BEN_B); // öteki sekmede B girdi; bu sekme ben'i tazeledi
+      forceIdentity(BEN_B); // B signed in from the other tab
 
       const retry = firstValueFrom(api.post(RECORD, { tutar: '500.00' }, { islemAnahtari: KEY }));
       const repeated = http.expectOne(RECORD);
@@ -597,7 +605,7 @@ describe('oturumInterceptor (kod bazlı)', () => {
       expect(header(http.expectOne(RECORD))).toBe(IDENTITY_A);
 
       // ben tazelendi (öteki sekmede B girdi): anahtarsız yazma bağ taşımaz, güncel kimlikle gider.
-      await switchTo(BEN_B);
+      forceIdentity(BEN_B);
       void firstValueFrom(api.post(RECORD, {}));
       expect(header(http.expectOne(RECORD))).toBe(IDENTITY_B);
 
@@ -638,7 +646,7 @@ describe('oturumInterceptor (kod bazlı)', () => {
       sent.flush(govde, secenek);
       await expect(first).rejects.toMatchObject({ kod: 'dogrulama' });
 
-      await switchTo(BEN_B);
+      forceIdentity(BEN_B);
       void firstValueFrom(api.post(RECORD, {}, { islemAnahtari: KEY }));
       expect(header(http.expectOne(RECORD))).toBe(IDENTITY_B);
     });
@@ -663,7 +671,7 @@ describe('oturumInterceptor (kod bazlı)', () => {
       }
       banner.kapat();
       toast.clear();
-      await switchTo(BEN_B);
+      forceIdentity(BEN_B);
       for (const code of ['yetki_yok', 'bulunamadi', 'cakisma', 'cok_istek', 'oturum_yok']) {
         void firstValueFrom(api.post(RECORD, {}, { islemAnahtari: `anahtar-${code}-0123456789` }));
         expect(header(http.expectOne(RECORD))).toBe(IDENTITY_B);
@@ -694,7 +702,7 @@ describe('oturumInterceptor (kod bazlı)', () => {
         await attempt.catch(() => undefined);
       }
       toast.clear();
-      await switchTo(BEN_B);
+      forceIdentity(BEN_B);
       for (const [name] of outcomes) {
         void firstValueFrom(api.post(RECORD, {}, { islemAnahtari: `anahtar-${name}-0123456789` }));
         expect(header(http.expectOne(RECORD))).toBe(IDENTITY_A);
@@ -725,7 +733,7 @@ describe('oturumInterceptor (kod bazlı)', () => {
       await expect(after).rejects.toMatchObject({ kod: 'dogrulama' });
       toast.clear();
 
-      await switchTo(BEN_B);
+      forceIdentity(BEN_B);
       void firstValueFrom(api.post(RECORD, {}, { islemAnahtari: KEY }));
       expect(header(http.expectOne(RECORD))).toBe(IDENTITY_A);
       void firstValueFrom(api.post(RECORD, {}, { islemAnahtari: 'anahtar-iptal-0123456789' }));

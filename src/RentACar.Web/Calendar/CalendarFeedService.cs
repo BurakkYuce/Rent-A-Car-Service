@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using RentACar.Application.Authorization;
 using RentACar.Domain.Enums;
 using RentACar.Infrastructure.Persistence;
 
@@ -23,7 +24,7 @@ public sealed class CalendarFeedService(IConfiguration config)
         // 1) token → user (Users platform tablosu, RLS-free; anonim NullTenantContext ile okunur).
         Guid tenantId;
         string currentUser;
-        string? branch; // denetim O4: Operatör feed'i uygulamadaki gibi ŞUBE-kapsamlı (yan kapı kapandı)
+        BranchScope.BranchFilter scope; // an operator's feed is branch-scoped, exactly like the app
         await using (var db0 = new AppDbContext(options, NullTenantContext.Instance, NullCurrentUser.Instance))
         {
             var user = await db0.Users.AsNoTracking().IgnoreQueryFilters()
@@ -34,8 +35,7 @@ public sealed class CalendarFeedService(IConfiguration config)
             if (!tenantActive) return null; // kapatılmış tenant'ın feed'i de durur
             tenantId = user.TenantId;
             currentUser = user.DisplayName;
-            // C3: el-klonu kaldırıldı — kural TEK yerde (BranchScope.EffectiveText).
-            branch = RentACar.Application.Authorization.BranchScope.EffectiveText(user.Rol, user.AtanmisSube);
+            scope = BranchScope.EffectiveFilter(user.Rol, user.AtanmisSube, user.AtanmisSubeId);
         }
 
         // 2) tenant verisi — SystemTenantContext (EF filter) + set_config GUC (RLS). Çift izolasyon.
@@ -43,10 +43,10 @@ public sealed class CalendarFeedService(IConfiguration config)
         await using var db = new AppDbContext(options, sys, sys);
         await TenantGuc.OpenAsync(db, tenantId, ct); // raw-context GUC açılışı (tek doğru yol)
 
-        var vehicles = await db.Vehicles.AsNoTracking().Select(v => new { v.Id, v.Plaka, v.Sube }).ToListAsync(ct);
+        var vehicles = await db.Vehicles.AsNoTracking().Select(v => new { v.Id, v.Plaka, v.Sube, v.SubeId }).ToListAsync(ct);
         var plate = vehicles.ToDictionary(v => v.Id, v => v.Plaka);
-        // O4: şube-kapsamlıysa araç-bazlı vade olayları yalnız şubenin araçlarına (uygulamadaki Vehicle.Sube kuralı).
-        var branchVehicles = branch is null ? null : vehicles.Where(v => v.Sube == branch).Select(v => v.Id).ToHashSet();
+        // When branch-scoped, vehicle due events cover only that branch's vehicles (same rule as the vehicle list).
+        var branchVehicles = scope.Unrestricted ? null : vehicles.Where(v => BranchScope.InScope(scope, v.SubeId, v.Sube)).Select(v => v.Id).ToHashSet();
         var name = await db.Customers.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.DisplayName ?? "", ct);
         string P(Guid id) => plate.GetValueOrDefault(id, "?");
         string A(Guid id) => name.GetValueOrDefault(id, "?");
@@ -65,13 +65,16 @@ public sealed class CalendarFeedService(IConfiguration config)
                  .Append("\r\nSUMMARY:").Append(Esc(summary)).Append("\r\nEND:VEVENT\r\n");
         void AllDay(string uid, DateTimeOffset date, string summary)
             => sb.Append("BEGIN:VEVENT\r\nUID:").Append(uid).Append("@rentpro\r\nDTSTAMP:").Append(stamp)
-                 .Append("\r\nDTSTART;VALUE=DATE:").Append(date.ToString("yyyyMMdd"))
+                 .Append("\r\nDTSTART;VALUE=DATE:").Append(TenantDay.Day(date).ToString("yyyyMMdd", CultureInfo.InvariantCulture))
                  .Append("\r\nSUMMARY:").Append(Esc(summary)).Append("\r\nEND:VEVENT\r\n");
 
+        // Must stay identical to BranchScope.InScope (same filter as the BookingRepository lists).
+        var (branchId, branchName) = (scope.SubeId, scope.SubeAd);
         // Rezervasyon çıkış + dönüş (Rezerv/Onayli). Şube kapsamı: çıkış ofisi (uygulama listeleriyle aynı kural).
         foreach (var r in await db.Reservations.AsNoTracking()
             .Where(r => (r.Durum == ReservationStatus.Rezerv || r.Durum == ReservationStatus.Onayli) && r.BitTar >= lowerBound
-                        && (branch == null || r.CikisOfisi == branch))
+                        && (scope.Unrestricted || (branchId != null && r.CikisSubeId == branchId)
+                            || ((branchId == null || r.CikisSubeId == null) && branchName != null && r.CikisOfisi != null && r.CikisOfisi.Trim() == branchName)))
             .ToListAsync(ct))
         {
             Timed($"rez-{r.Id}-cikis", r.BasTar, $"Çıkış: {P(r.VehicleId)} — {A(r.MusteriId)}");
@@ -80,7 +83,8 @@ public sealed class CalendarFeedService(IConfiguration config)
         // Aktif kira dönüşü (Kirada, henüz dönmemiş). Şube kapsamı: çıkış ofisi.
         foreach (var r in await db.Rentals.AsNoTracking()
             .Where(r => r.Durum == RentalStatus.Kirada && r.GercekDonusTar == null
-                        && (branch == null || r.CikisOfisi == branch)).ToListAsync(ct))
+                        && (scope.Unrestricted || (branchId != null && r.CikisSubeId == branchId)
+                            || ((branchId == null || r.CikisSubeId == null) && branchName != null && r.CikisOfisi != null && r.CikisOfisi.Trim() == branchName))).ToListAsync(ct))
             Timed($"kira-{r.Id}-donus", r.BitTar, $"Dönüş (kira): {P(r.VehicleId)} — {A(r.MusteriId)}");
 
         // Vade: sigorta (Trafik/Kasko), muayene, MTV (ödenmemiş). Şube kapsamı: aracın şubesi.
@@ -96,11 +100,11 @@ public sealed class CalendarFeedService(IConfiguration config)
         // Ceza vade (iptal/ödenmemiş olanlar). Şube kapsamında araçsız ceza gösterilmez.
         foreach (var c in await db.Penalties.AsNoTracking()
             .Where(x => x.Durum != PenaltyStatus.Iptal && x.Durum != PenaltyStatus.Odendi && x.VadeTarihi >= lowerBound).ToListAsync(ct))
-            if (c.VehicleId is Guid cvId ? VehicleInScope(cvId) : branch is null)
+            if (c.VehicleId is Guid cvId ? VehicleInScope(cvId) : scope.Unrestricted)
                 AllDay($"ceza-{c.Id}", c.VadeTarihi, $"Ceza vade: {P(c.VehicleId ?? Guid.Empty)}");
         // Fatura ödeme vadesi — FİNANSAL: şube-kapsamlı Operatör feed'inde GÖSTERİLMEZ (O4: uygulamada da
         // Operatör finans tutarı görmez; feed yan kapı olmasın).
-        if (branch is null)
+        if (scope.Unrestricted)
             foreach (var f in await db.Invoices.AsNoTracking().Where(x => x.VadeTarihi != null && x.VadeTarihi >= lowerBound).ToListAsync(ct))
                 AllDay($"fat-{f.Id}", f.VadeTarihi!.Value, $"Fatura ödeme: {(f.GenelToplam * f.Kur).ToString("N0", CultureInfo.GetCultureInfo("tr-TR"))} TL"); // döviz faturada TL karşılığı (×Kur)
 

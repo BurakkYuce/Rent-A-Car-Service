@@ -504,6 +504,7 @@ public sealed class BookingRepository(IDbContextFactory<AppDbContext> factory) :
     private static async Task AddRentalWithLinesAsync(
         AppDbContext db, RentalContract rental, Func<RentalContract, ContractFeeData, NewRentalLines> buildLines, CancellationToken ct)
     {
+        await VehicleCommitmentQueries.LockUnsoldAsync(db, rental.VehicleId, ct);
         var lines = buildLines(rental, await ReadFeeDataAsync(db, rental, ct));
         if (lines.AddOns.Any(a => a.RentalId != rental.Id) || lines.Periods.Any(p => p.RentalId != rental.Id))
             throw new InvalidOperationException("Alt satır başka bir kiraya ait.");

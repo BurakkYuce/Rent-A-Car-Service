@@ -13,7 +13,7 @@ public sealed class ApiCustomersTests(PostgresFixture fx)
 {
     private static string Uniq(string p) => $"{p}{Guid.NewGuid():N}";
 
-    private sealed record CustomerBody(Guid id, string tip, string displayName, string? tcKimlik);
+    private sealed record CustomerBody(Guid id, string tip, string displayName);
     private sealed record ErrBody(string error, string message);
     private sealed record Paged<T>(List<T> items, int total, int page, int pageSize, int totalPages);
 

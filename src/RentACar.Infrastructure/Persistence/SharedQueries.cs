@@ -55,14 +55,20 @@ public static class SharedQueries
         return [.. insurance, .. mtv, .. inspection];
     }
 
-    /// <summary>Pencere içi tahsilat (Tip=Tahsilat, ters-kayıt hariç) — TL-BAZ Σ Amount×Rate (çok-döviz) + adet.
+    /// <summary>VALID collections: a reversal is a separate row and does not mark the original, so both the reversal rows and
+    /// the reversed originals are left out. Every report that counts or sums collections uses this definition.</summary>
+    public static IQueryable<Domain.Entities.CashTransaction> ValidCollections(AppDbContext db)
+        => db.CashTransactions.AsNoTracking().Where(t => t.Tip == CashTransactionType.Tahsilat && !t.TersKayitMi
+            && !db.CashTransactions.Any(r => r.TersAlinanId == t.Id));
+
+    /// <summary>Pencere içi tahsilat (<see cref="ValidCollections"/>) — TL-BAZ Σ Amount×Rate (çok-döviz) + adet.
     /// Günlük faaliyet raporu (ReportRepository) ve WhatsApp operasyon özeti AYNI tanımı kullanır.
     /// Pencere: [from, toExclusive).</summary>
     public static async Task<(int Adet, decimal TutarTl)> CollectionTryAsync(
         AppDbContext db, DateTimeOffset from, DateTimeOffset toExclusive, CancellationToken ct = default)
     {
-        var rows = await db.CashTransactions.AsNoTracking()
-            .Where(c => c.Tip == CashTransactionType.Tahsilat && !c.TersKayitMi && c.Tarih >= from && c.Tarih < toExclusive)
+        var rows = await ValidCollections(db)
+            .Where(c => c.Tarih >= from && c.Tarih < toExclusive)
             .Select(c => new { c.Amount.Amount, c.Amount.Rate })
             .ToListAsync(ct);
         return (rows.Count, rows.Sum(t => t.Amount * t.Rate));

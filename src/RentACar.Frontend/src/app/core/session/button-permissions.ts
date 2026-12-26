@@ -33,12 +33,14 @@ export const DUGME_IZINLERI = {
     izinler: ['OperationsWrite', 'OperationsDelete'],
     uc: 'POST /api/ui/v1/kiralar/{id:guid}/iptal',
   },
-  /** Kira listesi dışa aktarma (Blazor liste export ucu). */
+  /** List export: one endpoint group serves every list, so non-rental lists use this too (`export-permissions.spec.ts`). */
   kiraDisaAktar: { izinler: ['ViewReports'], uc: 'GET /listeler/export/{liste}' },
   /** Kira listesi süzgeçleri: ofis, kaynak, personel seçimleri. */
   kiraSecimLokasyon: { izinler: ['OperationsWrite'], uc: 'GET /api/ui/v1/secim/lokasyon' },
   kiraSecimKaynak: { izinler: ['OperationsWrite'], uc: 'GET /api/ui/v1/secim/rezervasyon-kaynagi' },
   kiraSecimPersonel: { izinler: ['OperationsWrite'], uc: 'GET /api/ui/v1/secim/personel' },
+  /** Invoice row "PDF". */
+  faturaPdf: { izinler: ['FinanceWrite'], uc: 'GET /faturalar/{id:guid}/pdf' },
   /** CRM satırı "Sil" — grup (OperationsWrite) + dar izin (OperationsDelete; kabul C-CRMSIL/C-HUKUK). */
   anketSil: {
     izinler: ['OperationsWrite', 'OperationsDelete'],

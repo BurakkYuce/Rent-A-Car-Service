@@ -109,6 +109,42 @@ public sealed class MegaFormKucuklerTests(PostgresFixture fx)
         }
     }
 
+    /// <summary>The same rule covers conversion: a reservation is no way around the limit; only a manager/admin can approve
+    /// and the approval is stored on the contract.</summary>
+    [Fact]
+    public async Task Risk_limit_also_applies_when_converting_a_reservation()
+    {
+        using var host = new TestHost(fx.AppConnectionString);
+        var tenant = Guid.NewGuid();
+        using var admin = host.ScopeFor(tenant);
+        var sp = admin.ServiceProvider;
+        var vehicle = await sp.GetRequiredService<VehicleService>().CreateAsync(new VehicleInput { Plaka = "34 MK 07" });
+        var risky = await sp.GetRequiredService<CustomerService>().CreateAsync(new CustomerInput
+        { Tip = CustomerType.Bireysel, Ad = "Riskli3", Soyad = "Cari", RiskLimiti = 100m });
+        var start = TestZaman.DaysLater(3);
+        var reservations = sp.GetRequiredService<ReservationService>();
+        var reservation = await reservations.CreateAsync(new BookingInput
+        { MusteriId = risky, VehicleId = vehicle, BasTar = start, BitTar = start.AddDays(2), GunlukUcret = 100m });
+        // Debt 150 (by hand) > limit 100, created AFTER the reservation.
+        await sp.GetRequiredService<InvoiceService>().CreateManualAsync(new ManualInvoiceInput
+        { CariId = risky, NetTutar = 150m, KdvOrani = 0m, Aciklama = "borç" });
+
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => reservations.ConvertToRentalAsync(reservation));
+        Assert.Contains("Risk limiti aşıldı", ex.Message);
+        Assert.Equal("riskOnay", ex.Alan);
+
+        using (var op = host.ScopeFor(tenant, Guid.NewGuid(), "op", UserRole.Operator))
+        {
+            var denied = await Assert.ThrowsAsync<ValidationException>(() => op.ServiceProvider
+                .GetRequiredService<ReservationService>().ConvertToRentalAsync(reservation, riskApproved: true));
+            Assert.Contains("Yönetici/Admin", denied.Message);
+        }
+        Assert.Equal(ReservationStatus.Rezerv, (await reservations.GetAsync(reservation))!.Durum); // nothing was written
+
+        var rental = await reservations.ConvertToRentalAsync(reservation, riskApproved: true);
+        Assert.True((await sp.GetRequiredService<RentalService>().GetAsync(rental))!.RiskOnay);
+    }
+
     [Fact]
     public async Task Ek_kosullar_sozlesme_ciktisina_akar()
     {

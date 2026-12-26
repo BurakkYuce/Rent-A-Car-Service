@@ -220,7 +220,7 @@ public sealed record ExtreOzetiRowDto(
 
     /// <summary>Vadeye kalan/geçen gün (asOf'a göre). Vade yoksa null. Negatif = gecikmiş.</summary>
     public int? RemainingDays(DateTimeOffset asOf)
-        => VadeTarihi is { } v ? (v.UtcDateTime.Date - asOf.UtcDateTime.Date).Days : null;
+        => VadeTarihi is { } v ? Periods.PeriodLock.DaysBetween(asOf, v) : null;
 }
 
 /// <summary>Extre özeti filtresi.</summary>
@@ -242,7 +242,8 @@ public sealed class ExtreOzetiFilter
 /// <summary>Cari kart bilgileri (bakiye raporunun kolon/filtre ihtiyacı). Defter DEĞİL.</summary>
 public sealed record CariKartDto(
     Guid CariId, string? Telefon, string? Email, string? Banka, string? Doviz,
-    string? OzelKod, string? Sinif, bool Kurumsal, bool Pasif, string? VergiNo);
+    string? OzelKod, string? Sinif, bool Kurumsal, bool Pasif, string? VergiNo,
+    bool AnonimAd = false, bool AnonimTelefon = false, bool AnonimMail = false);
 
 /// <summary>
 /// Cari bakiye listesi filtresi. Tüm alanlar opsiyonel; boş filtre = mevcut davranış (tüm bakiyeli
@@ -1035,10 +1036,10 @@ public sealed record TutSatAracRow(Guid Id, string Plaka, string? Grup, decimal?
 /// doğruluk kaynağı (OrtakSorgular.TutSatHamAsync; O12a vade-birleşimi deseni).</summary>
 public sealed record TutSatHamPaket(IReadOnlyList<FiloTutSatRow> Ham, IReadOnlyList<TutSatAracRow> Araclar);
 
-/// <summary>Aylık gelir trend noktası (Home mini-trend). AyBas = ayın 1'i UTC.</summary>
+/// <summary>Aylık gelir trend noktası (Home mini-trend). AyBas = first day of the month, Istanbul midnight.</summary>
 public sealed record AylikGelirNokta(DateTimeOffset AyBas, decimal Gelir);
 
-/// <summary>Aylık gelir+gider+net trend noktası (Finans Analiz 12-ay grafiği). AyBas = ayın 1'i UTC;
+/// <summary>Aylık gelir+gider+net trend noktası (Finans Analiz 12-ay grafiği). AyBas = first day of the month, Istanbul midnight;
 /// değerler GetGelirGiderAsync ay-penceresi toplamları (iade netlenmiş, base TL).</summary>
 public sealed record AylikGelirGiderNokta(DateTimeOffset AyBas, decimal Gelir, decimal Gider, decimal NetKar);
 

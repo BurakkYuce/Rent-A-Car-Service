@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using RentACar.Application.Common;
+using RentACar.Application.Customers;
 using RentACar.Application.Penalties;
 using RentACar.Domain.Entities;
 using RentACar.Domain.Enums;
@@ -119,8 +120,8 @@ public sealed class PenaltyRepository(IDbContextFactory<AppDbContext> factory) :
             {
                 var t = f.Musteri.Trim();
                 var matched = cust is not null && (
-                    cust.DisplayName.Contains(t, StringComparison.OrdinalIgnoreCase)
-                    || (cust.Email?.Contains(t, StringComparison.OrdinalIgnoreCase) ?? false)
+                    CustomerAnonymity.Name(cust.DisplayName, cust.AnonimAd).Contains(t, StringComparison.OrdinalIgnoreCase) // KVKK
+                    || (!cust.AnonimMail && (cust.Email?.Contains(t, StringComparison.OrdinalIgnoreCase) ?? false))
                     || (cust.SiraNo?.Contains(t, StringComparison.OrdinalIgnoreCase) ?? false));
                 if (!matched) continue;
             }

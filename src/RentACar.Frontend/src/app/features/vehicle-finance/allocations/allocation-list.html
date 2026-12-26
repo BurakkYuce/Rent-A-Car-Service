@@ -131,7 +131,7 @@
     [kaynak]="store.list.durum()"
     [satirKimligi]="rowId"
     [sirala]="query.sorgu().sirala"
-    [disaAktarma]="export"
+    [disaAktarma]="export()"
     (siralaDegisti)="query.degistir({ sirala: $event })"
     (sayfaDegisti)="query.degistir({ sayfa: $event })"
     (boyutDegisti)="query.degistir({ boyut: $event })"

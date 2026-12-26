@@ -34,7 +34,9 @@ public sealed partial class UiReportTests
             Email = AnonymousMail, Adres = AnonymousAddress, Ilce = AnonymousDistrict,
             AnonimAd = true, AnonimTelefon = true, AnonimMail = true, AnonimAdres = true,
         };
-        await WriteAsync(e.TenantId, db => db.Customers.Add(c));
+        // SetupAsync sells both vehicles and a sold vehicle cannot be rented or booked, so both use another one.
+        var rentable = new Vehicle { Plaka = "34RPC" + Guid.NewGuid().ToString("N")[..3].ToUpperInvariant(), Durum = VehicleStatus.Musait, Sube = "SubeB", Grup = "D" };
+        await WriteAsync(e.TenantId, db => { db.Customers.Add(c); db.Vehicles.Add(rentable); });
 
         using (var host = new TestHost(fx.Pg.AppConnectionString))
         using (var scope = host.ScopeFor(e.TenantId))
@@ -44,13 +46,13 @@ public sealed partial class UiReportTests
             await sp.GetRequiredService<InvoiceService>().CreateManualAsync(new ManualInvoiceInput { CariId = e.CustomerB, NetTutar = 100m, KdvOrani = 0.20m });
             await sp.GetRequiredService<RentalService>().CreateDirectAsync(new BookingInput
             {
-                MusteriId = e.CustomerB, VehicleId = e.VehicleB, GunlukUcret = 100m,
+                MusteriId = e.CustomerB, VehicleId = rentable.Id, GunlukUcret = 100m,
                 BasTar = new DateTimeOffset(today.AddDays(-1).ToDateTime(new TimeOnly(9, 0)), TimeSpan.Zero),
                 BitTar = new DateTimeOffset(today.AddDays(2).ToDateTime(new TimeOnly(9, 0)), TimeSpan.Zero),
             });
             await sp.GetRequiredService<ReservationService>().CreateAsync(new BookingInput
             {
-                MusteriId = e.CustomerB, VehicleId = e.VehicleA, GunlukUcret = 100m,
+                MusteriId = e.CustomerB, VehicleId = rentable.Id, GunlukUcret = 100m,
                 BasTar = new DateTimeOffset(today.AddDays(10).ToDateTime(new TimeOnly(9, 0)), TimeSpan.Zero),
                 BitTar = new DateTimeOffset(today.AddDays(12).ToDateTime(new TimeOnly(9, 0)), TimeSpan.Zero),
             });

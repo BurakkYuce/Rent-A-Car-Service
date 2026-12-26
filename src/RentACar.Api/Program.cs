@@ -188,7 +188,8 @@ app.UseRateLimiter();
 // Tutarlı JSON hata zarfı (en dış katman).
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-app.MapOpenApi(); // OpenAPI dokümanı: /openapi/v1.json
+if (app.Environment.IsDevelopment())
+    app.MapOpenApi(); // /openapi/v1.json — anonymous, so Development only (same as web)
 
 app.UseAuthentication();
 app.UseAuthorization();

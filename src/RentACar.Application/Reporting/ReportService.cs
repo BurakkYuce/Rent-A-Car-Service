@@ -1,3 +1,5 @@
+using RentACar.Application.Customers;
+using RentACar.Application.Periods;
 using RentACar.Application.Pricing;
 using RentACar.Domain.Entities;
 using RentACar.Domain.Enums;
@@ -709,7 +711,7 @@ public sealed class ReportService(IReportRepository repository, TutSatEsikleri h
     }
 
     /// <summary>Home mini-trend (FAZ 6.2): son n ayın ay-pencereli GELİR toplamı (GetGelirGiderAsync ile
-    /// aynı netleme — iade düşer). Ay çıpası UTC ayın 1'i; pencere [ayBas, sonrakiAyBas) — GetLedgerRows
+    /// aynı netleme — iade düşer). Ay çıpası İstanbul ayının 1'i; pencere [ayBas, sonrakiAyBas) — GetLedgerRows
     /// üst-ucu DAHİL olduğundan bitiş AddTicks(-1) ile verilir (sınır kaydı iki aya sayılmaz).</summary>
     public async Task<IReadOnlyList<AylikGelirNokta>> GetMonthlyRevenueTrendAsync(
         int monthCount = 6, DateTimeOffset? now = null, CancellationToken ct = default)
@@ -718,17 +720,19 @@ public sealed class ReportService(IReportRepository repository, TutSatEsikleri h
 
     /// <summary>Finans Analiz 12-ay grafiği: son n ayın ay-pencereli GELİR + GİDER + NET KÂR toplamları
     /// (GetGelirGiderAsync ile aynı netleme — iade düşer). Ay çıpası/pencere GetAylikGelirTrendAsync
-    /// ile birebir aynı (UTC ayın 1'i; bitiş AddTicks(-1) — sınır kaydı iki aya sayılmaz).</summary>
+    /// ile birebir aynı (İstanbul ayının 1'i; bitiş AddTicks(-1) — sınır kaydı iki aya sayılmaz).</summary>
     public async Task<IReadOnlyList<AylikGelirGiderNokta>> GetMonthlyRevenueExpenseTrendAsync(
         int monthCount = 12, DateTimeOffset? now = null, CancellationToken ct = default)
     {
         var s = now ?? DateTimeOffset.UtcNow;
-        var thisMonth = new DateTimeOffset(s.Year, s.Month, 1, 0, 0, 0, TimeSpan.Zero);
+        // Istanbul months: a date-only record of 1 May is stored as 30 April 21:00Z and must count in May.
+        var today = PeriodLock.LocalDay(s);
+        var thisMonth = PeriodLock.DayEndUtc(new DateOnly(today.Year, today.Month, 1).AddDays(-1)).AddTicks(1);
         var result = new List<AylikGelirGiderNokta>(monthCount);
         for (int i = monthCount - 1; i >= 0; i--)
         {
-            var monthStart = thisMonth.AddMonths(-i);
-            var gg = await GetRevenueExpenseAsync(monthStart, monthStart.AddMonths(1).AddTicks(-1), ct);
+            var monthStart = PeriodLock.AddLocalMonths(thisMonth, -i);
+            var gg = await GetRevenueExpenseAsync(monthStart, PeriodLock.AddLocalMonths(monthStart, 1).AddTicks(-1), ct);
             result.Add(new AylikGelirGiderNokta(monthStart, gg.GelirToplam, gg.GiderToplam, gg.NetKar));
         }
         return result;
@@ -955,8 +959,15 @@ public sealed class ReportService(IReportRepository repository, TutSatEsikleri h
         if (Filled(filter.Ara))
         {
             var t = filter.Ara!.Trim();
-            q = q.Where(b => Contains(b.Ad, t) || Contains(b.Telefon, t) || Contains(b.Email, t)
-                             || Contains(taxNos.GetValueOrDefault(b.CariId), t));
+            // KVKK: masked fields never match, otherwise a search confirms the hidden value.
+            q = q.Where(b =>
+            {
+                var card = cards.GetValueOrDefault(b.CariId);
+                return Contains(CustomerAnonymity.Name(b.Ad, card?.AnonimAd == true), t)
+                    || (card?.AnonimTelefon != true && Contains(b.Telefon, t))
+                    || (card?.AnonimMail != true && Contains(b.Email, t))
+                    || Contains(taxNos.GetValueOrDefault(b.CariId), t);
+            });
         }
         if (Filled(filter.OzelKod)) q = q.Where(b => AreEqual(b.OzelKod, filter.OzelKod));
         if (Filled(filter.Sinif)) q = q.Where(b => AreEqual(b.Sinif, filter.Sinif));
@@ -1051,7 +1062,7 @@ public sealed class ReportService(IReportRepository repository, TutSatEsikleri h
             var remaining = amount - applied;
             if (remaining == 0m) continue;
 
-            var day = (asOf.UtcDateTime.Date - date.UtcDateTime.Date).Days;
+            var day = PeriodLock.DaysBetween(date, asOf);
             if (day <= 30) b0 += remaining;
             else if (day <= 60) b30 += remaining;
             else if (day <= 90) b60 += remaining;

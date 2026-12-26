@@ -45,6 +45,13 @@ public static class ListExportEndpoints
             // KVKK: anonim cari bayrakları TEK yerden (ekrandaki kural) — her cari adı/iletişimi sütunu bundan geçer.
             var privacy = await CustomerPrivacy.LoadAsync(dbf, req.HttpContext.RequestAborted);
 
+            // Same branch scope as the invoice screens.
+            async Task<IReadOnlyList<T>> VisibleInvoicesAsync<T>(IReadOnlyList<T> rows, Func<T, Guid> invoiceId)
+            {
+                var ids = await inv.VisibleIdsAsync([.. rows.Select(invoiceId).Distinct()]);
+                return [.. rows.Where(r => ids.Contains(invoiceId(r)))];
+            }
+
             // Cari ekstre parametreli (cariId) → switch dışında; carinin defter satır-detayı + yürüyen bakiye.
             if (liste == "cari-ekstre")
             {
@@ -67,7 +74,7 @@ public static class ListExportEndpoints
             {
                 "araclar" => ListExportCatalog.Vehicles(await vs.ListAsync()),
                 "cariler" => ListExportCatalog.Customers(await cs.ListAsync(), privacy),
-                "faturalar" => ListExportCatalog.Invoices(await inv.ListAsync(), CustomerResolver(await cs.ListAsync()), privacy),
+                "faturalar" => ListExportCatalog.Invoices(await VisibleInvoicesAsync(await inv.ListAsync(), i => i.Id), CustomerResolver(await cs.ListAsync()), privacy),
                 "cezalar" => ListExportCatalog.Penalties(await ps.ListAsync()),
                 // FAZ-63: ekrandaki arama export'a AYNEN taşınır (gördüğün = indirdiğin).
                 // Şube kapsamı servis içinde ayrıca uygulanır — filtre onu genişletemez.
@@ -82,7 +89,7 @@ public static class ListExportEndpoints
                     Bit = FormParse.Date(req.Query["bit"].ToString())?.AddDays(1).AddTicks(-1)
                 })),
                 // FAZ-52: fatura satır detayı — ekrandaki filtre export'a AYNEN taşınır.
-                "fatura-detaylari" => ListExportCatalog.InvoiceDetails(await inv.ListLinesAsync(
+                "fatura-detaylari" => ListExportCatalog.InvoiceDetails(await VisibleInvoicesAsync(await inv.ListLinesAsync(
                     new RentACar.Application.Finance.InvoiceLineRowFilter
                     {
                         CariId = FormParse.Id(req.Query["cariId"].ToString()),
@@ -92,7 +99,7 @@ public static class ListExportEndpoints
                         Bas = FormParse.Date(req.Query["bas"].ToString()),
                         Bit = FormParse.Date(req.Query["bit"].ToString())?.AddDays(1).AddTicks(-1),
                         IptalleriGizle = req.Query["iptal"].ToString() == "gizle"
-                    }), privacy),
+                    }), r => r.FaturaId), privacy),
                 // FAZ-67: export ekranla AYNI kaynaktan (cari adı/kodu çözümlü) ve ekrandaki
                 // süzgeçlerle beslenir — "gördüğün = indirdiğin".
                 "nakit-islemler" => ListExportCatalog.CashTransactions(await cash.SearchTransactionsAsync(new CashFilter

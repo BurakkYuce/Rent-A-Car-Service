@@ -624,8 +624,6 @@ public static class RentalApi
         ("Bitiş tarihi başlangıçtan sonra", "bitTar"),
         ("Kira başlangıcı en fazla", "basTar"),
         ("Günlük ücret negatif", "gunlukUcret"),
-        ("Risk limiti aşıldı", "riskOnay"),
-        ("Risk onayı yalnız", "riskOnay"),
         ("Kampanya kodu", "kampanyaKodu"),
         ("Kira süresi en fazla", "bitTar"),
         ("Müşteri bulunamadı", "musteriId"),

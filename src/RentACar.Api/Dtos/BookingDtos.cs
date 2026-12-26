@@ -1,4 +1,5 @@
 using RentACar.Application.Bookings;
+using RentACar.Application.Common;
 using RentACar.Domain.Common;
 using RentACar.Domain.Entities;
 using RentACar.Domain.Enums;
@@ -36,15 +37,21 @@ public sealed class BookingRequest
     public decimal? OtaScdw { get; set; }
     public decimal? OtaEkSurucu { get; set; }
 
-    public BookingInput ToInput() => new()
+    public BookingInput ToInput()
     {
-        MusteriId = MusteriId, VehicleId = VehicleId, BasTar = BasTar, BitTar = BitTar,
-        GunlukUcret = GunlukUcret, CikisOfisi = CikisOfisi, DonusOfisi = DonusOfisi,
-        KmLimit = KmLimit, FazlaKmUcret = FazlaKmUcret, KmSinirsiz = KmSinirsiz,
-        YakitBirimUcret = FuelContract.UnitFeeInclusive(YakitBirimUcret), Aciklama = Aciklama,
-        OtaKiraBedeli = OtaKiraBedeli, OtaDropBedeli = OtaDropBedeli, OtaBebekKoltugu = OtaBebekKoltugu,
-        OtaNavigasyon = OtaNavigasyon, OtaLcf = OtaLcf, OtaCdw = OtaCdw, OtaScdw = OtaScdw, OtaEkSurucu = OtaEkSurucu
-    };
+        // Same bound as the web: these enter day × price sums, where a huge value overflows decimal before it reaches the DB.
+        AmountLimit.Check(GunlukUcret, "gunlukUcret", "Günlük ücret");
+        AmountLimit.Check(FazlaKmUcret, "fazlaKmUcret", "Fazla km ücreti");
+        return new()
+        {
+            MusteriId = MusteriId, VehicleId = VehicleId, BasTar = BasTar, BitTar = BitTar,
+            GunlukUcret = GunlukUcret, CikisOfisi = CikisOfisi, DonusOfisi = DonusOfisi,
+            KmLimit = KmLimit, FazlaKmUcret = FazlaKmUcret, KmSinirsiz = KmSinirsiz,
+            YakitBirimUcret = FuelContract.UnitFeeInclusive(YakitBirimUcret), Aciklama = Aciklama,
+            OtaKiraBedeli = OtaKiraBedeli, OtaDropBedeli = OtaDropBedeli, OtaBebekKoltugu = OtaBebekKoltugu,
+            OtaNavigasyon = OtaNavigasyon, OtaLcf = OtaLcf, OtaCdw = OtaCdw, OtaScdw = OtaScdw, OtaEkSurucu = OtaEkSurucu
+        };
+    }
 }
 
 public sealed record ReservationResponse(
@@ -116,8 +123,8 @@ public static class FuelContract
     public const decimal MaxUnitFee = 1_000_000_000m;
 
     public static decimal UnitFeeInclusive(decimal perPercent)
-        => perPercent > MaxUnitFee
-            ? throw new RentACar.Application.Common.ValidationException(
+        => Math.Abs(perPercent) > MaxUnitFee
+            ? throw new ValidationException(
                 "Yakıt birim ücreti çok büyük.", "yakitBirimUcret")
             : Math.Round(perPercent * FuelScale.MaxPercent / FuelScale.Max, 4, MidpointRounding.AwayFromZero);
 

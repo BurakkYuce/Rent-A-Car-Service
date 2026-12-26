@@ -16,7 +16,8 @@ namespace RentACar.Application.Bookings;
 /// </summary>
 public sealed class ReservationService(
     IBookingRepository repository, ICurrentUser currentUser, PricingService pricing, FeeLineService feeLines,
-    ReservationSourceRuleService sourceRule, ICustomerRepository customers, IVehicleRepository vehicles)
+    ReservationSourceRuleService sourceRule, ICustomerRepository customers, IVehicleRepository vehicles,
+    Finance.ICashRepository cash, TenantBookingRules tenantRules)
 {
     private readonly IBookingRepository _repository = repository;
     private readonly ICurrentUser _currentUser = currentUser;
@@ -52,6 +53,7 @@ public sealed class ReservationService(
         var source = await _sourceRule.ResolveAsync(input.Kaynak, ct);
         ReservationSourceRule.MaxDaysGuard(source, BookingMath.ComputeDays(input.BasTar, input.BitTar));
         ReservationSourceRule.DropGuard(source, input.CikisOfisi, input.DonusOfisi);
+        await tenantRules.EnsureDaysAsync(input.BasTar, input.BitTar, ct: ct);
         // #366 M2: sınırsızlık AÇIK bayrak (form ya da KmSinirsiz kaynak); limit 0 = BOŞ → dönüşümde tarife/grup.
         var kmUnlimited = (input.KmSinirsiz ?? false) || source is { KmSinirsiz: true };
         var kmLimit = kmUnlimited ? 0 : input.KmLimit;
@@ -153,7 +155,12 @@ public sealed class ReservationService(
             || !string.Equals(input.DonusOfisi ?? "", existing.DonusOfisi ?? "", StringComparison.Ordinal);
 
         if (dateChanged)
+        {
             ReservationSourceRule.DateChangeGuard(existingSource, newSource);
+            // Same length: a booking older than the rule can still be moved to other days.
+            if (BookingMath.ComputeDays(input.BasTar, input.BitTar) != BookingMath.ComputeDays(existing.BasTar, existing.BitTar))
+                await tenantRules.EnsureDaysAsync(input.BasTar, input.BitTar, ct: ct);
+        }
         if (input.BitTar > existing.BitTar) // bitişi ileri almak = uzatma
         {
             ReservationSourceRule.ExtensionGuard(existingSource);
@@ -175,7 +182,7 @@ public sealed class ReservationService(
         // Varlık kontrolü KOŞULSUZ (yalnız değişende değil): tam değiştirme yazımı kimlikleri yeniden yazar ve
         // kiraya çevrilince taşınır — önceden (kontrol yokken) yazılmış yabancı kimlik düzenlemeyle "aklanmasın".
         // Maliyet iki birincil anahtar okuması. Önceki /api/ui davranışıyla aynı (orada da her PUT'ta denetleniyordu).
-        await BookingPartyCheck.RequireAsync(customers, vehicles, input.MusteriId, input.VehicleId, ct);
+        await BookingPartyCheck.RequireAsync(customers, vehicles, input.MusteriId, input.VehicleId, ct, existing.VehicleId);
         NormalizeEditedFee(existing, input);
 
         // FAZ 3.A7 adversarial B4: FİYAT-ETKİLEYEN girdiler değişmedikçe REPRICE ATLANIR — no-op/not
@@ -302,8 +309,9 @@ public sealed class ReservationService(
 
     /// <summary>Tasfiye: rezervasyonu kira sözleşmesine çevirir. Yeni kira Id döner.
     /// FAZ 3.A3a: sistem ücret satırları dönüşümle AYNI transaction'da yazılır; rezervasyon kilit altında tek kez
-    /// çevrilebildiği için "rez→kira çift ücret" imkânsız (ikinci çevirme kilitte reddedilir, hiçbir şey yazmaz).</summary>
-    public async Task<Guid> ConvertToRentalAsync(Guid id, CancellationToken ct = default)
+    /// çevrilebildiği için "rez→kira çift ücret" imkânsız (ikinci çevirme kilitte reddedilir, hiçbir şey yazmaz).
+    /// <paramref name="riskApproved"/>: manager/admin approval when the customer is over the limit (<see cref="RiskLimitRule"/>).</summary>
+    public async Task<Guid> ConvertToRentalAsync(Guid id, bool riskApproved = false, CancellationToken ct = default)
     {
         PermissionGuard.Require(_currentUser, Permission.OperationsWrite); // adversarial M4
         var reservation = await _repository.FindReservationAsync(id, ct)
@@ -311,6 +319,8 @@ public sealed class ReservationService(
         BranchScope.RequireInScope(_currentUser, reservation.CikisSubeId, reservation.CikisOfisi); // adversarial M3
         if (reservation.Durum is not (ReservationStatus.Rezerv or ReservationStatus.Onayli))
             throw new ValidationException("Yalnız Rezerv/Onaylı rezervasyon kiraya çevrilebilir.");
+        await tenantRules.EnsureConvertibleAsync(reservation.Durum, ct);
+        riskApproved = await RiskLimitRule.EnsureAsync(await customers.FindAsync(reservation.MusteriId, ct), cash, _currentUser, riskApproved, ct);
 
         // Kabul bulgusu d-rapor-km-detay-03: doğrudan kirayla AYNI kural (GroupKmPolicy) — rezervasyonda km
         // limiti boşsa grubun limiti × gün ve aşım ücreti kiraya snapshot'lanır; KmSinirsiz kaynak 0'da tutar.
@@ -367,7 +377,8 @@ public sealed class ReservationService(
             TalepTuru = res.TalepTuru,
             GeldigiBirim = res.GeldigiBirim,
             OnayKodu = res.OnayKodu,
-            ProjeAdi = res.ProjeAdi
+            ProjeAdi = res.ProjeAdi,
+            RiskOnay = riskApproved
         };
 
         // DEVIR §6: ücret satırları + dönem planı dönüşümle AYNI transaction'da (doğrudan kirayla aynı yol). Önceden

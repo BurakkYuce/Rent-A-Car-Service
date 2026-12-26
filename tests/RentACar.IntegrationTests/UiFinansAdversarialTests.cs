@@ -330,7 +330,7 @@ public sealed class UiFinansAdversarialTests(WebFixture fx)
     {
         var pg = new Npgsql.PostgresException("iç ayrıntı", "ERROR", "ERROR", sqlState);
         var wrapped = new DbUpdateException("kayıt", pg);
-        Assert.Equal(expected, RentACar.Web.Api.UiError.DataOverflow(wrapped));
+        Assert.Equal(expected, RentACar.Infrastructure.Persistence.ColumnOverflow.Is(wrapped));
         var mapping = RentACar.Web.Api.UiError.Map(wrapped);
         Assert.Equal(expected, mapping is not null);
         if (mapping is { } e)

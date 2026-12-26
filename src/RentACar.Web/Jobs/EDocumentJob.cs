@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RentACar.Application.Common;
 using RentACar.Application.EInvoicing;
+using RentACar.Domain.Entities;
 using RentACar.Infrastructure.Persistence;
 
 namespace RentACar.Web.Jobs;
@@ -46,7 +47,7 @@ public sealed class EDocumentJob(
 
         List<Guid> tenantIds;
         await using (var db0 = new AppDbContext(options, NullTenantContext.Instance, NullCurrentUser.Instance))
-            tenantIds = await db0.Tenants.AsNoTracking().Select(t => t.Id).ToListAsync(ct);
+            tenantIds = await db0.Tenants.AsNoTracking().Where(Tenant.IsOpen).Select(t => t.Id).ToListAsync(ct);
 
         var now = DateTimeOffset.UtcNow;
         foreach (var tenantId in tenantIds)

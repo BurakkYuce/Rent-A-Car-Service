@@ -71,6 +71,7 @@
         "oturum_yok": "Oturumunuz kapandı; yeniden giriş yapın.",
         "dogrulama": "İşlem yapılamadı: istek geçerli değil ya da kayıt kapsamınız dışında.",
         "beklenmeyen": "Beklenmeyen bir hata oluştu; son işleminiz tamamlanmamış olabilir. Tekrar denemeden önce kaydın oluşup oluşmadığını kontrol edin.",
+        "oturum_degisti": "Oturum başka bir kullanıcıya geçti; önceki kullanıcının açık sekmeleri ve kaydedilmemiş girişleri kapatıldı. Az önce gönderilen bir işlem varsa yeniden girmeden önce yazılıp yazılmadığını hareketlerden kontrol edin.",
         "genel": "İşlem tamamlanamadı."
       },
       "bilgi": {

@@ -29,15 +29,14 @@ public static partial class FinanceHubApi
             .OrderBy(r => r.CariAd, StringComparer.Create(Tr, ignoreCase: true)).ToList());
     }
 
-    /// <summary>E10: aynı içerik → 200 aynı id; başka cari/tutar/hesap → 409. Tutulanı aşan iade 400 (kilit altında).</summary>
+    /// <summary>E10: aynı içerik → 200 aynı id; başka cari/tutar/hesap → 409. Tutulanı aşan iade 400 (kilit altında).
+    /// No daily-rate lookup in the outflows (refund, offset, forfeit): they are booked at the taking rate and limited by what is held.</summary>
     private static async Task<Ok<CashOperationResult>> PostDepositRefund(
-        DepositRefundRequest req, HttpContext http, DepositService deposits, IDbContextFactory<AppDbContext> f,
-        RentACar.Application.ExchangeRates.ExchangeRateResolver rates, CancellationToken ct)
+        DepositRefundRequest req, HttpContext http, DepositService deposits, IDbContextFactory<AppDbContext> f, CancellationToken ct)
     {
         var key = IdempotencyHeader.RequiredKey(http);
         var account = FinanceOpsApi.Account(req.Hesap, "hesap");
         var currency = MoneyInput(req.Tutar, req.Doviz, req.Kur);
-        await ResolvedBaseLimitAsync(rates, req.Tutar, currency, req.Kur, null, ct);
         await CustomerMustExistAsync(f, req.CariId, "cariId", ct);
         var id = await deposits.RefundAsync(req.CariId, req.Tutar, account, currency, req.Kur,
             date: null, operationKey: key, accountId: req.HesapId, ct: ct);
@@ -46,12 +45,10 @@ public static partial class FinanceHubApi
 
     /// <summary>E11: aynı içerik → 200 aynı id; başka cari/tutar → 409. Tutulanı aşan mahsup 400.</summary>
     private static async Task<Ok<CashOperationResult>> PostDepositOffset(
-        DepositOffsetRequest req, HttpContext http, DepositService deposits, IDbContextFactory<AppDbContext> f,
-        RentACar.Application.ExchangeRates.ExchangeRateResolver rates, CancellationToken ct)
+        DepositOffsetRequest req, HttpContext http, DepositService deposits, IDbContextFactory<AppDbContext> f, CancellationToken ct)
     {
         var key = IdempotencyHeader.RequiredKey(http);
         var currency = MoneyInput(req.Tutar, req.Doviz, req.Kur);
-        await ResolvedBaseLimitAsync(rates, req.Tutar, currency, req.Kur, null, ct);
         await CustomerMustExistAsync(f, req.CariId, "cariId", ct);
         var id = await deposits.OffsetAsync(req.CariId, req.Tutar, currency, req.Kur, date: null, operationKey: key, ct: ct);
         return TypedResults.Ok(new CashOperationResult(id));

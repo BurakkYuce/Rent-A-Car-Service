@@ -271,7 +271,7 @@ public sealed class MusaitlikSonKullanimTests(PostgresFixture fx)
         Assert.Equal(0, RentACar.Application.Availability.AvailabilityService
             .IdleDays(new DateTimeOffset(2026, 6, 15, 8, 0, 0, TimeSpan.Zero), now));   // aynı gün
         Assert.Equal(1, RentACar.Application.Availability.AvailabilityService
-            .IdleDays(new DateTimeOffset(2026, 6, 14, 23, 0, 0, TimeSpan.Zero), now));
+            .IdleDays(new DateTimeOffset(2026, 6, 14, 20, 0, 0, TimeSpan.Zero), now));
         Assert.Equal(30, RentACar.Application.Availability.AvailabilityService
             .IdleDays(new DateTimeOffset(2026, 5, 16, 0, 0, 0, TimeSpan.Zero), now));
         // Gelecek dönüş → negatif değil 0 (savunmacı).

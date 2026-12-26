@@ -12,17 +12,17 @@
 Description=RentACar gunluk DB yedegi
 [Service]
 Type=oneshot
-User=racar
-Environment=RACAR_DB=racar RACAR_PG_USER=racar_owner RACAR_BACKUP_DIR=/var/backups/racar
+User=postgres
+Environment=RACAR_BACKUP_DIR=/var/backups/racar
 # Off-site icin (rclone remote kurulduktan sonra): Environment=RACAR_BACKUP_REMOTE=b2:racar-yedek
-ExecStart=/opt/racar/scripts/db-backup.sh
+ExecStart=/usr/local/bin/racar-db-backup
 ```
 ```ini
 # /etc/systemd/system/racar-backup.timer
 [Unit]
-Description=Her gece 03:15 yedek
+Description=Her gece 03:30 yedek
 [Timer]
-OnCalendar=*-*-* 03:15:00
+OnCalendar=*-*-* 03:30:00
 Persistent=true
 [Install]
 WantedBy=timers.target
@@ -30,8 +30,13 @@ WantedBy=timers.target
 ```bash
 systemctl enable --now racar-backup.timer && systemctl list-timers racar-backup*
 ```
-Şifre: `~racar/.pgpass` (izin `0600`): `localhost:5432:*:racar_owner:<şifre>` — script şifre tutmaz.
-(cron alternatifi: `15 3 * * * RACAR_DB=racar ... /opt/racar/scripts/db-backup.sh >> /var/log/racar-backup.log 2>&1`)
+Bu iki dosyayı ve yedek dizinini (`postgres:postgres`, 0700) `deploy/kurulum.sh` kurar; elle yazmak gerekmez.
+
+**Yedek `postgres` ile alınır, `racar_owner` ile ALINAMAZ.** Kiracı tablolarında `FORCE ROW LEVEL SECURITY` var;
+owner da politikaya tabi olduğundan `pg_dump` "query would be affected by row-level security policy" ile durur.
+`postgres` yerel soketten (peer) bağlandığı için parola ya da `.pgpass` gerekmez.
+
+Kurulumdan sonra bir kez elle dene: `sudo systemctl start racar-backup && sudo ls -l /var/backups/racar`.
 
 ## 2. Off-site (3-2-1 kuralının "1"i)
 
@@ -44,8 +49,7 @@ export RACAR_BACKUP_REMOTE=b2:racar-yedek   # script otomatik kopyalar
 ## 3. Geri-yükleme tatbikatı (ayda 1 + her altyapı değişikliğinde)
 
 ```bash
-RACAR_DB=racar RACAR_PG_USER=racar_owner RACAR_BACKUP_DIR=/var/backups/racar \
-  scripts/db-restore-drill.sh
+sudo -u postgres env RACAR_BACKUP_DIR=/var/backups/racar scripts/db-restore-drill.sh
 ```
 En son yedeği geçici `racar_restore_drill` DB'sine açar, 7 kritik tablonun satır sayısını
 kaynakla karşılaştırır, geçici DB'yi siler. Çıkış ≠ 0 ise **yedeğine güvenme** — araştır.
@@ -54,10 +58,11 @@ kaynakla karşılaştırır, geçici DB'yi siler. Çıkış ≠ 0 ise **yedeğin
 
 ```bash
 systemctl stop racar-web racar-api                    # 1) uygulamayı durdur
-psql -U racar_owner -d postgres -c 'ALTER DATABASE racar RENAME TO racar_bozuk'   # 2) bozuk DB'yi kenara al (SİLME)
-psql -U racar_owner -d postgres -c 'CREATE DATABASE racar'
-pg_restore -U racar_owner -d racar --no-owner --exit-on-error /var/backups/racar/racar-<en-yeni>.dump
-psql -U racar_owner -d racar -c 'GRANT USAGE ON SCHEMA public TO racar_app'       # 3) grant'ler dump'ta yoksa: scripts/db-init-roles.sql idempotent bloğunu koş
+sudo -u postgres psql -c 'ALTER DATABASE racar RENAME TO racar_bozuk'             # 2) bozuk DB'yi kenara al (SİLME)
+sudo -u postgres psql -c 'CREATE DATABASE racar OWNER racar_owner'
+# --no-owner KULLANMA: tablolar postgres'in olur, sonraki migration (racar_owner) onları değiştiremez.
+sudo -u postgres pg_restore -d racar --exit-on-error /var/backups/racar/racar-<en-yeni>.dump
+sudo -u postgres psql -d racar < scripts/db-init-roles.sql                        # 3) racar_app bağlantı/şema izinleri (idempotent)
 systemctl start racar-web racar-api                   # 4) başlat, /health = healthy doğrula
 ```
 Sonra: son yedek ile felaket ANI arasındaki kayıp pencereyi tenant'lara bildir (günlük yedekte

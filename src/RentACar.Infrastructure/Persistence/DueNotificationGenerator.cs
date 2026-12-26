@@ -67,6 +67,6 @@ public static class DueNotificationGenerator
 
     private static string Message(string type, int remainingDays, DateTimeOffset end) =>
         remainingDays < 0
-            ? $"{type} vadesi GEÇTİ ({end.LocalDateTime:dd.MM.yyyy}, {-remainingDays} gün önce)."
-            : $"{type} vadesi yaklaşıyor ({end.LocalDateTime:dd.MM.yyyy}, {remainingDays} gün kaldı).";
+            ? $"{type} vadesi GEÇTİ ({TenantDay.Day(end):dd.MM.yyyy}, {-remainingDays} gün önce)."
+            : $"{type} vadesi yaklaşıyor ({TenantDay.Day(end):dd.MM.yyyy}, {remainingDays} gün kaldı).";
 }

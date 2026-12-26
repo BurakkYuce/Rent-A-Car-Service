@@ -12,6 +12,7 @@ namespace RentACar.Application.Finance;
 ///   Al:     Borç Kasa/Banka / Alacak Depozito(cari)   → nakit ↑, yükümlülük ↑
 ///   İade:   Borç Depozito(cari) / Alacak Kasa/Banka    → yükümlülük ↓, nakit ↓ (tutulanı aşamaz)
 ///   Mahsup: Borç Depozito(cari) / Alacak Cari(cari)     → yükümlülüğü cari borcuna mahsup (tutulanı aşamaz)
+/// A foreign-currency deposit leaves in the same currency amount and at the rate it was taken (enforced in the repository, under the customer lock).
 /// Dönem-kilidi + opsiyonel idempotency (IslemAnahtari → deterministik SourceId; çift-submit yutulur).
 /// </summary>
 public sealed class DepositService(
@@ -92,7 +93,7 @@ public sealed class DepositService(
         if (amount <= 0m) throw new ValidationException("Tutar pozitif olmalıdır.");
         await CustomerExistsAsync(customerId, ct);
 
-        var resolvedRate = await _exchangeRateResolver.ResolveAsync(currency, exchangeRate, date, ct); // 1.1 sözleşmesi
+        var resolvedRate = await OutflowRateAsync(currency, exchangeRate, date, ct); // 1.1 sözleşmesi
         var money = new Money(amount, RentACar.Application.ExchangeRates.ExchangeRateService.NormalizeCodeStrict(currency), resolvedRate);
         // Bakiye kontrolü repo tx'inde, kilidin arkasında (TOCTOU çiti — tek otorite).
 
@@ -113,7 +114,7 @@ public sealed class DepositService(
                 Direction = LedgerDirection.Debit, Amount = money, SourceType = "DepozitoIrat", SourceId = sourceId, Description = desc },
             new AccountLedgerEntry { EntryDateUtc = entryDate, AccountType = LedgerAccountType.Gelir, AccountRef = null,
                 Direction = LedgerDirection.Credit, Amount = money, SourceType = "DepozitoIrat", SourceId = sourceId, Description = desc }
-        ], ct);
+        ], rateGiven: exchangeRate is not null, ct);
         return sourceId;
     }
 
@@ -124,6 +125,14 @@ public sealed class DepositService(
     {
         if (customerId != Guid.Empty && await _customers.FindAsync(customerId, ct) is null)
             throw new ValidationException("Cari bulunamadı.", "cariId");
+    }
+
+    /// <summary>An outflow is booked at the rate the deposit was taken at, so a missing daily rate must not stop it. 0 = unknown;
+    /// the repository refuses that when nothing is held in the currency.</summary>
+    private async Task<decimal> OutflowRateAsync(string? currency, decimal? exchangeRate, DateTimeOffset? date, CancellationToken ct)
+    {
+        try { return await _exchangeRateResolver.ResolveAsync(currency, exchangeRate, date, ct); }
+        catch (ValidationException) when (exchangeRate is null) { return 0m; }
     }
 
     private async Task<Guid> PostAsync(
@@ -137,7 +146,9 @@ public sealed class DepositService(
         if (amount <= 0m) throw new ValidationException("Tutar pozitif olmalıdır.");
 
         // Kur çözümü (1.1): açık kur (>0) aynen; boş → TRY=1 / döviz KurService (yoksa net red — sessiz 1 YOK).
-        var resolvedRate = await _exchangeRateResolver.ResolveAsync(currency, exchangeRate, date, ct);
+        var resolvedRate = shouldCheck
+            ? await OutflowRateAsync(currency, exchangeRate, date, ct)
+            : await _exchangeRateResolver.ResolveAsync(currency, exchangeRate, date, ct);
         var money = new Money(amount, RentACar.Application.ExchangeRates.ExchangeRateService.NormalizeCodeStrict(currency), resolvedRate);
         // Bakiye kontrolü repo tx'inde, kilidin arkasında (TOCTOU çiti — adversarial 1.2:
         // eşzamanlı iki iade/irat pre-check'i birlikte geçip tutulanı aşabiliyordu).
@@ -152,7 +163,7 @@ public sealed class DepositService(
                 Direction = LedgerDirection.Debit, Amount = money, SourceType = sourceType, SourceId = sourceId, Description = description },
             new AccountLedgerEntry { EntryDateUtc = entryDate, AccountType = credit, AccountRef = creditRef,
                 Direction = LedgerDirection.Credit, Amount = money, SourceType = sourceType, SourceId = sourceId, Description = description }
-        ], ct);
+        ], rateGiven: exchangeRate is not null, ct);
         return sourceId;
     }
 }

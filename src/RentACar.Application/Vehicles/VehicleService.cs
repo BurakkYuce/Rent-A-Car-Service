@@ -45,7 +45,7 @@ public sealed class VehicleService(
     public Task<Common.PagedResult<Vehicle>> SearchAsync(VehicleFilter filter, CancellationToken ct = default)
     {
         filter.Kapsam = BranchScope.EffectiveFilter(_currentUser); // C3: UI Sube filtresinden BAĞIMSIZ kapsam
-        if (filter.Page < 1) filter.Page = 1;
+        filter.Page = Math.Clamp(filter.Page, 1, 1_000_000); // page × size stays within int
         if (filter.PageSize is < 1 or > 200) filter.PageSize = 20;
         return _repository.SearchAsync(filter, ct);
     }

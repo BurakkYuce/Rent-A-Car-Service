@@ -35,7 +35,7 @@ public static partial class ReportApi
         {
             Ofis = F(ofis), Grup = F(grup), Sipp = F(sipp), AracSahibi = F(aracSahibi), Plaka = F(plaka),
         }, ct);
-        var mask = await CustomerMask.LoadAsync(dbf, null, ct);
+        var mask = await dbf.LoadCustomerMaskAsync(null, ct);
         var rows = rowList.Select(r => r with { Musteri = mask.Name(r.Musteri) }).ToList();
         var summary = new VehicleDailySummary(g, rows.Select(r => r.VehicleId).Distinct().Count(),
             rows.Sum(r => r.GunlukKira), rows.Sum(r => r.GunlukHizmet), rows.Sum(r => r.GunlukToplam));

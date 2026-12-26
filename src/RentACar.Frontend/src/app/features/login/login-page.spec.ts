@@ -39,7 +39,10 @@ describe('GirisSayfasi (/app/giris)', () => {
           { path: 'giris', component: LoginPage },
           { path: '**', children: [] },
         ]),
-        { provide: SessionService, useValue: { login: login } },
+        {
+          provide: SessionService,
+          useValue: { login: login, registerCleanup: () => () => undefined },
+        },
         { provide: FULL_PAGE_NAVIGATION, useValue: navigate },
       ],
     });

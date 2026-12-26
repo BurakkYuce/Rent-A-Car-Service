@@ -8,7 +8,7 @@ using RentACar.Domain.Common;
 namespace RentACar.Api.Endpoints;
 
 /// <summary>Kira sözleşmesi JSON API: doğrudan oluştur + teslim/dönüş + iptal. Double-booking
-/// DB exclusion constraint ile garanti → çakışma 409. Yazma OperationsWrite; tenant izolasyonu JWT→RLS.</summary>
+/// DB exclusion constraint ile garanti → çakışma 409. Okuma OperationsWrite ya da FinanceWrite (web ile aynı), yazma OperationsWrite, iptal OperationsDelete; tenant izolasyonu JWT→RLS.</summary>
 public static class RentalsApi
 {
     public static IEndpointRouteBuilder MapRentalsApi(this IEndpointRouteBuilder app)
@@ -16,10 +16,12 @@ public static class RentalsApi
         var grp = app.MapGroup("/api/v1/rentals").WithTags("Rentals").RequireAuthorization();
 
         grp.MapGet("/", async (RentalService svc, CancellationToken ct) =>
-            Results.Ok((await svc.ListAsync(ct)).Select(RentalResponse.From)));
+            Results.Ok((await svc.ListAsync(ct)).Select(RentalResponse.From)))
+            .RequireAnyPermission(Permission.OperationsWrite, Permission.FinanceWrite);
 
         grp.MapGet("/{id:guid}", async (Guid id, RentalService svc, CancellationToken ct) =>
-            await svc.GetAsync(id, ct) is { } r ? Results.Ok(RentalResponse.From(r)) : NotFound());
+            await svc.GetAsync(id, ct) is { } r ? Results.Ok(RentalResponse.From(r)) : NotFound())
+            .RequireAnyPermission(Permission.OperationsWrite, Permission.FinanceWrite);
 
         grp.MapPost("/", async (BookingRequest req, RentalService svc, CancellationToken ct) =>
         {
@@ -40,7 +42,7 @@ public static class RentalsApi
 
         grp.MapPost("/{id:guid}/cancel", async (Guid id, RentalService svc, CancellationToken ct) =>
             await svc.CancelAsync(id, ct) ? Results.Ok(RentalResponse.From((await svc.GetAsync(id, ct))!)) : NotFound())
-            .RequirePermission(Permission.OperationsWrite);
+            .RequirePermission(Permission.OperationsDelete);
 
         return app;
     }

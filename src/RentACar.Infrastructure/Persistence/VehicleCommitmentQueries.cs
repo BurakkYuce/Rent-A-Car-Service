@@ -37,4 +37,13 @@ internal static class VehicleCommitmentQueries
     public static Task LockVehicleAsync(AppDbContext db, Guid vehicleId, CancellationToken ct)
         => db.Vehicles.FromSqlRaw("SELECT * FROM \"Vehicles\" WHERE \"Id\" = {0} FOR UPDATE", vehicleId)
             .AsNoTracking().Select(v => v.Id).FirstOrDefaultAsync(ct);
+
+    /// <summary>Locks the vehicle row and refuses a sold vehicle: rental creation / service start and sale serialize here.
+    /// The status is read by a separate query AFTER the lock, so a sale committed while waiting is seen.</summary>
+    public static async Task LockUnsoldAsync(AppDbContext db, Guid vehicleId, CancellationToken ct)
+    {
+        await LockVehicleAsync(db, vehicleId, ct);
+        VehicleStatusRule.EnsureNotSold(
+            await db.Vehicles.AsNoTracking().Where(v => v.Id == vehicleId).Select(v => v.Durum).FirstOrDefaultAsync(ct));
+    }
 }

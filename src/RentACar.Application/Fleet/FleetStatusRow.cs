@@ -88,9 +88,8 @@ public sealed class FleetStatusRow
     ///
     /// <para>Tuzak: <c>(bit - now).TotalDays</c> üzerinden yuvarlamak, saat farkına göre aynı
     /// senaryoda 2 ile 3 arasında sallanan bir sayı üretiyordu (ve testi CI'da kırılgan yapıyordu).
-    /// UTC tarih tabanına indirgemek hem kullanıcının "kaç gün kaldı" sezgisiyle hem de
-    /// deterministik testle uyumlu.</para>
+    /// The Istanbul calendar day matches what the user sees and does not depend on the server time zone.</para>
     /// </summary>
     public static int RemainingDays(DateTimeOffset bitTar, DateTimeOffset now)
-        => (bitTar.UtcDateTime.Date - now.UtcDateTime.Date).Days;
+        => Periods.PeriodLock.DaysBetween(now, bitTar);
 }

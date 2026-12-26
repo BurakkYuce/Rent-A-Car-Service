@@ -44,6 +44,22 @@ public sealed class AracKarneTests(PostgresFixture fx)
     }
 
     [Fact]
+    public async Task Event_text_shows_the_Istanbul_day()
+    {
+        using var host = new TestHost(fx.AppConnectionString);
+        using var scope = host.ScopeFor(Guid.NewGuid());
+        var sp = scope.ServiceProvider;
+        var vehicle = await sp.GetRequiredService<VehicleService>().CreateAsync(new VehicleInput { Plaka = "34 KR 90" });
+        // Ends 01.03.2026 Istanbul midnight = 28.02 21:00Z.
+        await sp.GetRequiredService<RegulationService>().AddInsuranceAsync(vehicle, InsuranceType.Kasko,
+            new DateTimeOffset(2025, 2, 28, 21, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 2, 28, 21, 0, 0, TimeSpan.Zero),
+            100m, "P-1", "Sig", null);
+
+        var k = await sp.GetRequiredService<ReportService>().GetVehicleScorecardAsync(vehicle);
+        Assert.Contains("bitiş 01.03.2026", Assert.Single(k!.Olaylar).Aciklama);
+    }
+
+    [Fact]
     public async Task Yillik_pnl_kirilim_ve_karlilik_paritesi()
     {
         using var host = new TestHost(fx.AppConnectionString);

@@ -26,7 +26,7 @@ public sealed class AdversarialFinanceApiTests(PostgresFixture fx)
 
     private static async Task<Guid> CreateIdAsync(HttpClient c, string url, object body)
     {
-        var resp = await c.PostAsJsonAsync(url, body);
+        var resp = await c.PostMoneyAsync(url, body);
         var raw = await resp.Content.ReadAsStringAsync();
         Assert.True(resp.StatusCode == HttpStatusCode.Created, $"POST {url} expected 201 but got {(int)resp.StatusCode}: {raw}");
         using var doc = JsonDocument.Parse(raw);
@@ -227,7 +227,7 @@ public sealed class AdversarialFinanceApiTests(PostgresFixture fx)
 
         // A posts a collection referencing B's cariId in the body.
         var ca = await SeedAndLoginAsync(api, Uniq("advca"), UserRole.Admin);
-        var resp = await ca.PostAsJsonAsync("/api/v1/finance/cash/collect",
+        var resp = await ca.PostMoneyAsync("/api/v1/finance/cash/collect",
             new { cariId = bAccount, tutar = 1234m, doviz = "TRY", kur = 1m, hesap = "Kasa" });
         // F4.4a MEDIUM-2: the cari must exist in the CALLER's tenant (RLS-scoped lookup) → rejected, not an
         // orphan row in A keyed by B's GUID (previously 201 + A-local −1234 under a cari A does not have).
@@ -249,7 +249,7 @@ public sealed class AdversarialFinanceApiTests(PostgresFixture fx)
     {
         using var api = new ApiFactory(fx.AppConnectionString);
         var c = await SeedAndLoginAsync(api, Uniq("advamt"), UserRole.Admin);
-        var resp = await c.PostAsJsonAsync("/api/v1/finance/cash/collect",
+        var resp = await c.PostMoneyAsync("/api/v1/finance/cash/collect",
             new { cariId = Guid.NewGuid(), tutar = amount, doviz = "TRY", kur = 1m, hesap = "Kasa" });
         Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         await AssertErrorEnvelopeAsync(resp);
@@ -262,7 +262,7 @@ public sealed class AdversarialFinanceApiTests(PostgresFixture fx)
     {
         using var api = new ApiFactory(fx.AppConnectionString);
         var c = await SeedAndLoginAsync(api, Uniq("advkur"), UserRole.Admin);
-        var resp = await c.PostAsJsonAsync("/api/v1/finance/cash/collect",
+        var resp = await c.PostMoneyAsync("/api/v1/finance/cash/collect",
             new { cariId = Guid.NewGuid(), tutar = 100m, doviz = "USD", kur = exchangeRate, hesap = "Kasa" });
         Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         await AssertErrorEnvelopeAsync(resp);
@@ -277,7 +277,7 @@ public sealed class AdversarialFinanceApiTests(PostgresFixture fx)
     {
         using var api = new ApiFactory(fx.AppConnectionString);
         var c = await SeedAndLoginAsync(api, Uniq("advhes"), UserRole.Admin);
-        var resp = await c.PostAsJsonAsync("/api/v1/finance/cash/collect",
+        var resp = await c.PostMoneyAsync("/api/v1/finance/cash/collect",
             new { cariId = Guid.NewGuid(), tutar = 100m, doviz = "TRY", kur = 1m, hesap = account });
         Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         await AssertErrorEnvelopeAsync(resp);
@@ -288,7 +288,7 @@ public sealed class AdversarialFinanceApiTests(PostgresFixture fx)
     {
         using var api = new ApiFactory(fx.AppConnectionString);
         var c = await SeedAndLoginAsync(api, Uniq("advemp"), UserRole.Admin);
-        var resp = await c.PostAsJsonAsync("/api/v1/finance/cash/collect",
+        var resp = await c.PostMoneyAsync("/api/v1/finance/cash/collect",
             new { cariId = Guid.Empty, tutar = 100m, doviz = "TRY", kur = 1m, hesap = "Kasa" });
         Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         await AssertErrorEnvelopeAsync(resp);
@@ -303,7 +303,7 @@ public sealed class AdversarialFinanceApiTests(PostgresFixture fx)
     {
         using var api = new ApiFactory(fx.AppConnectionString);
         var c = await SeedAndLoginAsync(api, Uniq("advtr"), UserRole.Admin);
-        var resp = await c.PostAsJsonAsync("/api/v1/finance/cash/transfer",
+        var resp = await c.PostMoneyAsync("/api/v1/finance/cash/transfer",
             new { kaynak = source, hedef = target, tutar = amount, doviz = "TRY", kur = 1m });
         Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
         await AssertErrorEnvelopeAsync(resp);
@@ -317,7 +317,7 @@ public sealed class AdversarialFinanceApiTests(PostgresFixture fx)
         var account = await CreateIdAsync(c, "/api/v1/customers", new { tip = "Bireysel", ad = "Fx" });
 
         // 100 USD @ kur 30 → base 3000.
-        var resp = await c.PostAsJsonAsync("/api/v1/finance/cash/collect",
+        var resp = await c.PostMoneyAsync("/api/v1/finance/cash/collect",
             new { cariId = account, tutar = 100m, doviz = "usd", kur = 30m, hesap = "Banka" });
         Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
         using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());

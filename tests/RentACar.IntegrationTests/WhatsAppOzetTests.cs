@@ -149,6 +149,21 @@ public sealed class WhatsAppOzetTests(PostgresFixture fx)
     }
 
     [Fact]
+    public async Task Summary_is_not_marked_sent_when_WhatsApp_is_not_configured()
+    {
+        var tenant = Guid.NewGuid();
+        using var host = new TestHost(fx.AppConnectionString);
+        using var scope = host.ScopeFor(tenant);
+        await SeedAsync(scope, toggle: true, no: "0532 111 22 33");
+
+        await WhatsAppSummarySender.SendDailyAsync(RawOptions(), tenant,
+            new RentACar.Infrastructure.Integrations.StubWhatsAppService(), Morning09, Tz, NullLogger.Instance);
+
+        await using var db = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContextAsync();
+        Assert.False((await db.WhatsAppGonderimler.SingleAsync()).Basarili);
+    }
+
+    [Fact]
     public async Task Tenant_izolasyonu()
     {
         var tenantA = Guid.NewGuid();

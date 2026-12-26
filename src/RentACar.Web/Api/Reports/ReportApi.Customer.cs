@@ -67,7 +67,7 @@ public static partial class ReportApi
             Kurumsal = tip, BakiyeTuru = balance, MinTutar = f.Min,
         }, ct);
         var all = await reports.GetAccountBalancesAsync(ct: ct);
-        var mask = await CustomerMask.LoadAsync(dbf, rowList.Select(s => s.CariId), ct);
+        var mask = await dbf.LoadCustomerMaskAsync(rowList.Select(s => s.CariId), ct);
         var rows = rowList.Select(s => s with
         {
             Ad = mask.Name(s.CariId, s.Ad), Telefon = mask.Phone(s.CariId, s.Telefon), Email = mask.Email(s.CariId, s.Email),
@@ -103,7 +103,7 @@ public static partial class ReportApi
         var day = ReportPeriod.ValidateDay(tarih, "tarih") ?? ReportPeriod.Today;
         // Servis yaşı UTC takvim günü farkıyla sayar → günün UTC çıpası (gün sonu dahil).
         var rowList = await reports.GetAgingAsync(ReportPeriod.Anchor(day).AddDays(1).AddMicroseconds(-1), ct);
-        var mask = await CustomerMask.LoadAsync(dbf, rowList.Select(s => s.CariId), ct);
+        var mask = await dbf.LoadCustomerMaskAsync(rowList.Select(s => s.CariId), ct);
         var rows = rowList.Select(s => s with { Ad = mask.Name(s.CariId, s.Ad) }).ToList();
         var bucket = new ReportAgingBuckets(rows.Sum(a => a.B0_30), rows.Sum(a => a.B31_60), rows.Sum(a => a.B61_90),
             rows.Sum(a => a.B90Plus));

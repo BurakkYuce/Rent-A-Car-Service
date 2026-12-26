@@ -4,13 +4,14 @@
 # Yedek "alınmış" değil "geri dönülebilir" olduğunda görev tamamdır — bunu kanıtlar.
 #
 # Kullanım (ayda bir / her kurulum değişikliğinde):
-#   RACAR_DB=racar RACAR_PG_USER=racar_owner RACAR_BACKUP_DIR=/var/backups/racar ./db-restore-drill.sh
+#   sudo -u postgres env RACAR_BACKUP_DIR=/var/backups/racar ./db-restore-drill.sh
+# Runs as postgres: racar_owner cannot create databases and counts 0 rows because of FORCE RLS (0 = 0, false success).
 # Çıkış kodu: 0 = tatbikat başarılı; ≠0 = YEDEĞİNE GÜVENME.
 set -euo pipefail
 
 DB="${RACAR_DB:-racar}"
-PG_USER="${RACAR_PG_USER:-racar_owner}"
-PG_HOST="${RACAR_PG_HOST:-localhost}"
+PG_USER="${RACAR_PG_USER:-postgres}"
+PG_HOST="${RACAR_PG_HOST:-/var/run/postgresql}"
 PG_PORT="${RACAR_PG_PORT:-5432}"
 DIR="${RACAR_BACKUP_DIR:-$HOME/racar-backups}"
 DRILL_DB="${RACAR_DRILL_DB:-racar_restore_drill}"

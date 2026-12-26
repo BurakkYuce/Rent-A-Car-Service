@@ -95,14 +95,16 @@
         <button type="button" class="rc-dugme rc-dugme--kucuk" (click)="open(satir)">
           {{ 'finansBelge.detay' | transloco }}
         </button>
-        <a
-          class="rc-dugme rc-dugme--hayalet rc-dugme--kucuk"
-          [href]="pdfPath(satir.id)"
-          target="_blank"
-          rel="noopener"
-        >
-          {{ 'finansBelge.fatura.pdf' | transloco }}
-        </a>
+        @if (canOpenPdf()) {
+          <a
+            class="rc-dugme rc-dugme--hayalet rc-dugme--kucuk"
+            [href]="pdfPath(satir.id)"
+            target="_blank"
+            rel="noopener"
+          >
+            {{ 'finansBelge.fatura.pdf' | transloco }}
+          </a>
+        }
       </span>
     </ng-template>
     <ng-template rcTabloHucre="plaka" [rcTabloHucreSutunlar]="columns" let-satir>

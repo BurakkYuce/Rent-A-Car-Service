@@ -155,7 +155,7 @@ public sealed class SatisBafDerinlikTests(PostgresFixture fx)
     public void Gecen_gun_hesabi_sabit_tarihten()
     {
         var sale = new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero);
-        var now = new DateTimeOffset(2026, 1, 11, 23, 30, 0, TimeSpan.Zero);
+        var now = new DateTimeOffset(2026, 1, 11, 23, 30, 0, TimeSpan.FromHours(3)); // Istanbul day
         Assert.Equal(10, SaleCalculation.ElapsedDays(sale, now));       // ORACLE: 1 Ocak → 11 Ocak = 10 gün
         Assert.Equal(0, SaleCalculation.ElapsedDays(now, now));
         Assert.Equal(-2, SaleCalculation.ElapsedDays(now.AddDays(2), now)); // gelecek tarih gizlenmez

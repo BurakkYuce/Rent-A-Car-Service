@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.StaticAssets;
 using Microsoft.Extensions.DependencyInjection;
 using RentACar.PublicSite;
 
@@ -31,7 +32,7 @@ public sealed class PublicSiteHealthYoluTests
         }
     }
 
-    private static async Task<(int Status, bool SonrakiCalisti, int CozucuCagri)> RequestAsync(string path)
+    private static async Task<(int Status, bool SonrakiCalisti, int CozucuCagri)> RequestAsync(string path, bool staticAsset = false)
     {
         var resolver = new UnknownHostResolver();
         var mw = new TenantHostResolutionMiddleware(resolver);
@@ -42,6 +43,10 @@ public sealed class PublicSiteHealthYoluTests
         };
         ctx.Request.Host = new HostString("bilinmeyen.example.com");
         ctx.Request.Path = path;
+        // State after UseRouting matched a static file: MapStaticAssets endpoints carry this descriptor.
+        if (staticAsset)
+            ctx.SetEndpoint(new Endpoint(null, new EndpointMetadataCollection(
+                new StaticAssetDescriptor { Route = path, AssetPath = path }), path));
 
         var next = false;
         await mw.InvokeAsync(ctx, _ => { next = true; return Task.CompletedTask; });
@@ -78,12 +83,12 @@ public sealed class PublicSiteHealthYoluTests
     /// <summary>Platform-seviyesi uçlar (Caddy ask, statik dosya) muafiyetini KORUR — daraltma
     /// yalnız sağlık yoluna aitti.</summary>
     [Theory]
-    [InlineData("/dogrulama/ask")]
-    [InlineData("/_framework/blazor.web.js")]
-    [InlineData("/css/site.css")]
-    public async Task Platform_ve_statik_yollar_muaf_KALIR(string path)
+    [InlineData("/dogrulama/ask", false)]
+    [InlineData("/_framework/blazor.web.js", false)]
+    [InlineData("/css/base.css", true)]
+    public async Task Platform_ve_statik_yollar_muaf_KALIR(string path, bool staticAsset)
     {
-        var (_, next, call) = await RequestAsync(path);
+        var (_, next, call) = await RequestAsync(path, staticAsset);
 
         Assert.True(next);
         Assert.Equal(0, call);
@@ -93,6 +98,9 @@ public sealed class PublicSiteHealthYoluTests
     [Theory]
     [InlineData("/robots.txt")]
     [InlineData("/sitemap.xml")]
+    [InlineData("/llms.txt")]
+    [InlineData("/araclar/x.php")]   // an extension does not mean a static file: this fell through to Razor and gave 500
+    [InlineData("/missing.css")]
     public async Task Tenant_bagimli_dinamik_uclar_cozumlemeye_GIRER(string path)
     {
         var (status, next, call) = await RequestAsync(path);

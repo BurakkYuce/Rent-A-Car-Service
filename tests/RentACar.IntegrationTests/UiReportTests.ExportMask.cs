@@ -2,6 +2,8 @@ using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using RentACar.Application.Bookings;
 using RentACar.Application.Finance;
+using RentACar.Domain.Entities;
+using RentACar.Domain.Enums;
 using RentACar.Infrastructure.Persistence;
 using RentACar.IntegrationTests.Infrastructure;
 
@@ -22,6 +24,10 @@ public sealed partial class UiReportTests
         var today = TenantDay.Day(DateTimeOffset.UtcNow);
         var yesterday = today.AddDays(-1);
 
+        // SetupAsync sells both vehicles and a sold vehicle cannot be rented, so the rental uses another one.
+        var rentable = new Vehicle { Plaka = "34RPC" + Guid.NewGuid().ToString("N")[..3].ToUpperInvariant(), Durum = VehicleStatus.Musait, Sube = "SubeB", Grup = "D" };
+        await WriteAsync(e.TenantId, db => db.Vehicles.Add(rentable));
+
         using (var host = new TestHost(fx.Pg.AppConnectionString))
         using (var scope = host.ScopeFor(e.TenantId))
         {
@@ -29,12 +35,13 @@ public sealed partial class UiReportTests
             await sp.GetRequiredService<CashService>().CollectAsync(new CashInput { CariId = e.CustomerB, Tutar = 100m });
             var invoices = sp.GetRequiredService<InvoiceService>();
             await invoices.CreateManualAsync(new ManualInvoiceInput { CariId = e.CustomerB, NetTutar = 100m, KdvOrani = 0.20m });
-            await sp.GetRequiredService<RentalService>().CreateDirectAsync(new BookingInput
+            var rental = await sp.GetRequiredService<RentalService>().CreateDirectAsync(new BookingInput
             {
-                MusteriId = e.CustomerB, VehicleId = e.VehicleB, GunlukUcret = 100m,
+                MusteriId = e.CustomerB, VehicleId = rentable.Id, GunlukUcret = 100m,
                 BasTar = new DateTimeOffset(yesterday.ToDateTime(new TimeOnly(9, 0)), TimeSpan.Zero),
                 BitTar = new DateTimeOffset(today.AddDays(2).ToDateTime(new TimeOnly(9, 0)), TimeSpan.Zero),
             });
+            await invoices.CreateFromRentalAsync(rental); // profitability lists only vehicles with income
         }
 
         var period = $"from={yesterday:yyyy-MM-dd}&to={today:yyyy-MM-dd}";

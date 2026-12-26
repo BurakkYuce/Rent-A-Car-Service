@@ -22,4 +22,16 @@ public sealed class VadeHesapTests
         Assert.Equal(expRemaining, remaining);
         Assert.Equal(expBucket, bucket);
     }
+
+    [Fact]
+    public void Remaining_days_are_counted_in_Istanbul_calendar_days()
+    {
+        // Due 10.07 (Istanbul midnight = 09.07 21:00Z), now noon 07.07 → 3 days by hand. UTC days gave 2.
+        var noon = new DateTimeOffset(2026, 7, 7, 9, 0, 0, TimeSpan.Zero);
+        var expiry = new DateTimeOffset(2026, 7, 9, 21, 0, 0, TimeSpan.Zero);
+        Assert.Equal(3, DueCalculation.Classify(noon, expiry).KalanGun);
+
+        // Now 08.07 01:30 Istanbul (07.07 22:30Z) → 2 days.
+        Assert.Equal(2, DueCalculation.Classify(new DateTimeOffset(2026, 7, 7, 22, 30, 0, TimeSpan.Zero), expiry).KalanGun);
+    }
 }

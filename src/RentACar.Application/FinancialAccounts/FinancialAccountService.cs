@@ -2,6 +2,7 @@ using RentACar.Application.Authorization;
 using RentACar.Application.Common;
 using RentACar.Domain.Common;
 using RentACar.Domain.Entities;
+using RentACar.Domain.Enums;
 
 namespace RentACar.Application.FinancialAccounts;
 
@@ -70,8 +71,11 @@ public sealed class FinancialAccountService(
         if (await _repository.CodeExistsAsync(n.Kod, excludeId: id, ct))
             throw new ValidationException($"'{n.Kod}' kodlu hesap zaten var.");
 
+        var usedCurrencies = await _repository.LedgerCurrenciesAsync(id, ct);
+        var usedTypes = await _repository.LedgerTypesAsync(id, ct);
         void Update(FinancialAccount account)
         {
+            EnsureLedgerIdentity(account, n, usedCurrencies, usedTypes);
             Apply(account, n);
             account.UpdatedAtUtc = DateTimeOffset.UtcNow;
         }
@@ -101,6 +105,24 @@ public sealed class FinancialAccountService(
         var deleted = await _repository.DeleteAsync(id, ct);
         _cache.Invalidate(ActiveCacheKey);
         return deleted;
+    }
+
+    /// <summary>
+    /// An account with ledger history keeps its type and currency: old rows would stay under the old ones and split the
+    /// balance. Only exception: a missing type or currency may be set to the one ALL movements use (completing an old account).
+    /// </summary>
+    private static void EnsureLedgerIdentity(FinancialAccount current, FinancialAccountInput n,
+        IReadOnlyList<string> usedCurrencies, IReadOnlyList<LedgerAccountType> usedTypes)
+    {
+        if (usedCurrencies.Count == 0) return;
+        var type = AccountResolver.ResolveType(n.Tur);
+        if (AccountResolver.ResolveType(current.Tur) is { } old ? old != type : usedTypes.Any(t => t != type))
+            throw new ValidationException("Bu hesapta defter hareketi var; Kasa/Banka türü değiştirilemez. Yeni hesap açın.", "tur");
+
+        static string? Code(string? c) => string.IsNullOrWhiteSpace(c) ? null : ExchangeRates.ExchangeRateService.NormalizeCode(c);
+        var target = Code(n.Doviz);
+        if (Code(current.Doviz) != target && (target is null || usedCurrencies.Any(c => Code(c) != target)))
+            throw new ValidationException("Bu hesapta defter hareketi var; dövizi değiştirilemez. Yeni hesap açın.", "doviz");
     }
 
     private static void Validate(FinancialAccountInput n)

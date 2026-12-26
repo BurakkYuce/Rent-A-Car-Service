@@ -29,7 +29,8 @@ public sealed class RentalService(
     RentACar.Application.Locations.ILocationRepository locationRepository,
     ReservationSourceRuleService sourceRule,
     RentACar.Application.Vehicles.IVehicleRepository vehicleRepository,
-    RentACar.Application.Kabis.KabisNotificationService kabis)
+    RentACar.Application.Kabis.KabisNotificationService kabis,
+    TenantBookingRules tenantRules)
 {
     private readonly IBookingRepository _repository = repository;
     private readonly ICurrentUser _currentUser = currentUser;
@@ -108,9 +109,6 @@ public sealed class RentalService(
         // FAZ-47: kayıtlı (FK) ve misafir (serbest metin) 2. sürücü BİRLİKTE olamaz.
         SecondDriverSinglePathGuard(input.IkinciSurucuId, input.IkinciSurucuSerbestAd, input.IkinciSurucuSerbestSoyad,
             input.IkinciSurucuSerbestTel, input.IkinciSurucuSerbestEhliyetSinifi);
-        // FAZ 4.4 RİSK GUARD'ı (giriş noktasında — tarih-politikası dersi): cari RiskLimiti tanımlıysa
-        // (>0) ve mevcut borç bakiyesi limiti AŞIYORSA kira ancak Yönetici/Admin RiskOnay'ıyla açılır.
-        // Onay kutusunu Operatör işaretleyemez (rol doğrulaması burada — UI'daki gizleme yeterli değil).
         // Varlık kontrolü (DEVIR §6 Low, harici RentalsApi): Rentals.MusteriId/VehicleId'de bileşik FK yok →
         // hiç olmayan ya da BAŞKA KİRACININ kimliğiyle kira yazılabiliyordu. Kontrol artık servis GİRİŞİNDE —
         // harici API, /api/ui ve Blazor formu aynı kuraldan geçer (uçlardaki kopyalar kaldırıldı). RLS + tenant
@@ -118,24 +116,14 @@ public sealed class RentalService(
         // Kalıcı çözüm (bileşik FK) ayrı iş. Kural tek yerde: BookingPartyCheck (rezervasyon/teklif de kullanır).
         var customer = await BookingPartyCheck.RequireAsync(
             customerRepository, vehicleRepository, input.MusteriId, input.VehicleId, ct);
-        if (customer is { RiskLimiti: > 0m })
-        {
-            var balance = await cashRepository.GetAccountBalanceAsync(input.MusteriId, ct);
-            if (balance > customer.RiskLimiti)
-            {
-                if (!input.RiskOnay)
-                    throw new ValidationException(
-                        $"Risk limiti aşıldı (bakiye {balance:N2} > limit {customer.RiskLimiti:N2}) — Yönetici onayı gerekir.");
-                if (_currentUser.Role is not (UserRole.Admin or UserRole.Yonetici))
-                    throw new ValidationException("Risk onayı yalnız Yönetici/Admin tarafından verilebilir.");
-            }
-        }
+        var riskApproved = await RiskLimitRule.EnsureAsync(customer, cashRepository, _currentUser, input.RiskOnay, ct);
 
         // FAZ-49 KURAL MATRİSİ — GİRİŞ NOKTASINDA (fiyatlamadan önce): kaynağın gün sınırı + drop
         // yasağı reddeder, km sınırsızlığı KmLimit'i 0'a sabitler.
         var resolvedSourceRule = await _sourceRule.ResolveAsync(input.Kaynak, ct);
         ReservationSourceRule.MaxDaysGuard(resolvedSourceRule, BookingMath.ComputeDays(input.BasTar, input.BitTar));
         ReservationSourceRule.DropGuard(resolvedSourceRule, input.CikisOfisi, input.DonusOfisi);
+        await tenantRules.EnsureDaysAsync(input.BasTar, input.BitTar, ct: ct);
 
         var pr = await _pricing.PriceAsync(input, ct: ct); // fiyat motoru: manuel >0 kazanır, yoksa tarife (tam teklif)
         // Kabul bulgusu d-rapor-km-detay-03 (+#366): boş km limiti tarife kademesi/araç grubu günlük limitinden
@@ -221,7 +209,7 @@ public sealed class RentalService(
             BelgeSablonId = input.BelgeSablonId,
             OpsiyonNet = input.OpsiyonNet,
             OpsiyonGun = input.OpsiyonGun,
-            RiskOnay = input.RiskOnay,
+            RiskOnay = riskApproved,
             ManuelFindexPuan = ValidFindex(input.ManuelFindexPuan),
             KabisCikis = input.KabisCikis,
             KabisDonus = input.KabisDonus,
@@ -609,7 +597,12 @@ public sealed class RentalService(
             c.CikisKm = pickupKm;
             c.CikisYakit = pickupFuel;
             c.UpdatedAtUtc = now;
-        }, v => { v.Km = Math.Max(v.Km, pickupKm); v.Durum = VehicleStatus.Kirada; }, // araç çıktı → Kirada
+        }, v =>
+        {
+            RentACar.Application.Vehicles.VehicleStatusRule.EnsureNotSold(v.Durum);
+            v.Km = Math.Max(v.Km, pickupKm);
+            v.Durum = VehicleStatus.Kirada; // araç çıktı → Kirada
+        },
             kabis: RentACar.Application.Kabis.KabisNotificationService.DeliveryOutbox(gate, now), ct: ct));
         // Commit SONRASI bir kez dener (en iyi çaba; hata teslimi bozmaz, iş yeniden dener).
         if (delivered && gate.Etkin) await kabis.TrySendAsync(id, KabisNoticeType.Kiralama, ct);
@@ -699,7 +692,7 @@ public sealed class RentalService(
             c.Bakiye = c.GenelToplam - c.Tahsilat;
             c.Durum = RentalStatus.Tamamlandi;
             c.UpdatedAtUtc = DateTimeOffset.UtcNow;
-        }, v => { v.Km = Math.Max(v.Km, returnKm); v.Durum = VehicleStatus.Musait; },
+        }, v => { v.Km = Math.Max(v.Km, returnKm); v.Durum = RentACar.Application.Vehicles.VehicleStatusRule.AfterRentalClosed(v.Durum); },
         // FAZ 2.5: dönüş odometresi km zaman-serisine AYNI transaction'da düşer (karnede "dönem km").
         kmLog: c => new VehicleKmLog { VehicleId = c.VehicleId, Tarih = actualReturn, Km = returnKm, Kaynak = KmLogSource.Donus },
         kabis: RentACar.Application.Kabis.KabisNotificationService.ReturnOutbox(gate, actualReturn),
@@ -733,6 +726,7 @@ public sealed class RentalService(
         var resolvedSourceRule = await _sourceRule.ResolveAsync(c.Kaynak, ct);
         ReservationSourceRule.ExtensionGuard(resolvedSourceRule);
         ReservationSourceRule.MaxDaysGuard(resolvedSourceRule, BookingMath.ComputeDays(c.BasTar, newEndDate));
+        await tenantRules.EnsureDaysAsync(c.BasTar, newEndDate, extending: true, ct);
 
         // Uzatılan aralıkta (kendisi hariç) başka aktif kira çakışması olmamalı.
         if (await _repository.HasOverlappingActiveRentalAsync(c.VehicleId, c.BasTar, newEndDate, id, ct))
@@ -791,7 +785,7 @@ public sealed class RentalService(
                 throw new ValidationException("Müşteriye yansıtılmış HGS geçişi olan kira iptal edilemez.");
             c.Durum = RentalStatus.Iptal;
             c.UpdatedAtUtc = DateTimeOffset.UtcNow;
-        }, v => v.Durum = VehicleStatus.Musait, ct: ct)); // iptal → araç serbest (boşta)
+        }, v => v.Durum = RentACar.Application.Vehicles.VehicleStatusRule.AfterRentalClosed(v.Durum), ct: ct)); // iptal → araç serbest (boşta)
         // KABİS: bildirilmemiş kiralama "gerekli değil" olur, bildirilmişse iptal bildirimi kuyruğa girer. En iyi çaba —
         // iş uzlaştırması aynı kuralı periyodik koşar, iptal yanıtı bildirim arızasıyla bozulmaz.
         if (cancelled) await kabis.OnRentalCancelledAsync(id, ct);

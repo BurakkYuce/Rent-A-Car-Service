@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using RentACar.Application.Common;
+using RentACar.Application.Customers;
 using RentACar.Application.Finance;
 using RentACar.Domain.Entities;
 using RentACar.Domain.Enums;
@@ -20,6 +21,18 @@ public sealed class InvoiceRepository(IDbContextFactory<AppDbContext> factory) :
     {
         await using var db = await _factory.CreateDbContextAsync(ct);
         return await db.Invoices.AsNoTracking().OrderByDescending(i => i.Tarih).ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<InvoiceBranch>> ListBranchesAsync(IReadOnlyCollection<Guid> invoiceIds, CancellationToken ct = default)
+    {
+        await using var db = await _factory.CreateDbContextAsync(ct);
+        return await (
+            from i in db.Invoices.AsNoTracking()
+            where invoiceIds.Contains(i.Id)
+            join s in db.Invoices on i.KaynakFaturaId equals s.Id into sources
+            from s in sources.DefaultIfEmpty()
+            join r in db.Rentals on i.RentalId ?? i.KaynakKiraId ?? s.RentalId ?? s.KaynakKiraId equals r.Id
+            select new InvoiceBranch(i.Id, r.CikisSubeId, r.CikisOfisi)).ToListAsync(ct);
     }
 
     /// <summary>
@@ -50,7 +63,7 @@ public sealed class InvoiceRepository(IDbContextFactory<AppDbContext> factory) :
 
         var customerIds = invoices.Select(i => i.CariId).Distinct().ToList();
         var customers = (await db.Customers.AsNoTracking().Where(x => customerIds.Contains(x.Id))
-                .Select(x => new { x.Id, x.Tip, x.Unvan, x.Ad, x.Soyad, x.OzelKod, x.VergiDairesi, x.VergiNo, x.Ulke })
+                .Select(x => new { x.Id, x.Tip, x.Unvan, x.Ad, x.Soyad, x.OzelKod, x.VergiDairesi, x.VergiNo, x.Ulke, x.AnonimAd })
                 .ToListAsync(ct))
             .ToDictionary(x => x.Id);
 
@@ -89,7 +102,8 @@ public sealed class InvoiceRepository(IDbContextFactory<AppDbContext> factory) :
             var plateTerm = new string([.. a.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant)]);
             rows = rows.Where(x =>
                 x.Fatura.No.Contains(a, StringComparison.OrdinalIgnoreCase)
-                || x.CariAd.Contains(a, StringComparison.OrdinalIgnoreCase)
+                || CustomerAnonymity.Name(x.CariAd, customers.TryGetValue(x.Fatura.CariId, out var c) && c.AnonimAd) // KVKK: the real name must not match
+                    .Contains(a, StringComparison.OrdinalIgnoreCase)
                 || (x.CariOzelKod?.Contains(a, StringComparison.OrdinalIgnoreCase) ?? false)
                 || (x.Plaka?.Contains(a, StringComparison.OrdinalIgnoreCase) ?? false)
                 || (plateTerm.Length > 0 && (x.Plaka?.Contains(plateTerm, StringComparison.OrdinalIgnoreCase) ?? false))

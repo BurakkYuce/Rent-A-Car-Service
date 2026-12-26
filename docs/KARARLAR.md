@@ -24,8 +24,11 @@ bloklamaz; her biri ayrı iş olarak ele alınır.
 | **FAZ-50** — eski defter satırlarını hesaba atama | (a) null-toleranslı okuma uygulandı: legacy satırlar "hesap belirtilmemiş" kovasında. (b) "Varsayılan Kasa/Banka"ya backfill yapılmadı | (b) istenirse ayrı backfill migration'ı; o hesabın raporlanan bakiyesi aniden yükselir, kullanıcı onayı şart |
 | **FAZ-51** — ÖTV / tevkifat / damga vergisinin tam defter paritesi | Karar: yalnız faturada kalır (aşağıda) | Tam defter paritesi istenirse ayrı para fazı, zorunlu adversarial |
 | **FAZ-47/48** — çok taraflı bakiye (müşteri / firma / rez. kaynağı) | Karar: eklenmez (aşağıda) | İhtiyaç doğarsa yeni para fazı |
-| **e-Fatura hayalet gönderim (F1.4 LOW-2)** | Dönem/kira/fark faturası yarışını kaybeden istek `eInvoice.SendAsync`'i mevcut id'yi dönmeden önce çağırıyor (`InvoiceService.cs:~353`). Bugün stub `false` → etkisiz | Gerçek GİB entegrasyonu açılmadan ÖNCE düzeltilmeli (gönderim yalnız kazanan transaction'dan) |
-| **Kimlik bekleyen entegrasyonlar** | e-Fatura/GİB XML aktarımı, XML broker/acente, gerçek HGS, banka/POS. Stub ve portlar hazır; iyzico adaptörü var ama para yoluna bağlı değil. SMS ve e-posta 2026-08-17'de gerçek | Açmadan önce kullanıcıya sorulur; credential sohbete yazılmaz |
+| **Tarihli tarife genel tarifeyi yensin mi?** | Aynı gruba uyan iki onaylı tarife varsa (ör. genel 1.000, yaz 1.500) fiyat motoru **Kod sırasına** göre seçer; geçerlilik tarihi önceliğe girmez. Sorgu ekranı da artık aynı satırı gösterir | "Tarihli olan kazansın" denirse tek yer: `RateMatrixResolution.ByPreference`. Yazılan fiyatlar değişir, bu yüzden para PR'ı + adversarial |
+| **Kimlik bekleyen entegrasyonlar** | e-Fatura/GİB ve KABİS: iç akış ve kuyruk hazır, gerçek adaptör yok (#393, #394). HGS: dosyadan içe aktarım var (#391), canlı sorgu yok. Banka/POS: iyzico adaptörü var ama para yoluna bağlı değil. XML broker/acente: port da yok. SMS ve e-posta 2026-08-17'de gerçek | Açmadan önce kullanıcıya sorulur; credential sohbete yazılmaz |
+
+**Kapandı — e-Fatura hayalet gönderim (F1.4 LOW-2, #394):** `InvoiceService` artık göndermez; e-belge kaydı faturayla aynı
+transaction'da açılır, gönderimi yalnız kuyruk işi (`EDocumentDispatcher`) ETTN ile bir kez yapar.
 
 ---
 
@@ -253,8 +256,8 @@ Parite taraması canlıda olup bizde olmayan her şeyi listeledi. Bunların bir 
 karar**: taklit edilmesi mimari gerileme olurdu ya da karşılığı zaten var. Bu bölüm o kararların
 **tam gerekçelerini** tek yerde toplar.
 
-> Gerekçeler ekran-bazlı plan dosyalarından (`docs/parite/plan/*.md`) **aynen** taşındı; kısaltılmadı.
-> Bir karar yanlış bulunursa ilgili plan dosyasında tartışılır ve buraya güncel hâli taşınır.
+> Gerekçeler ekran-bazlı plan dosyalarından **aynen** taşındı; kısaltılmadı. O dosyalar (`docs/parite`) artık depoda ve
+> `main` geçmişinde yok: gerekçenin tek kopyası burasıdır, karar değişirse burada güncellenir.
 
 **Toplam: 12 tam + 1 kısmi (alt-parça) karar.**
 
@@ -349,7 +352,7 @@ Bu ekranın **Ülke** alanı yapılacak (D1, FAZ-20 kapsamında). Yapılmayan ya
 Her biri bir **varsayıma** dayanıyor (ör. "saha tableti kullanmıyoruz", "çoklu dil kapsam dışı").
 Varsayım değişirse karar da değişir. Değiştirmek isteyen:
 
-1. İlgili plan dosyasındaki gerekçeyi oku (`docs/parite/plan/`).
+1. Yukarıdaki gerekçeyi oku.
 2. Gerekçedeki varsayımın hâlâ geçerli olup olmadığını söyle.
 3. Geçerli değilse ekran normal akışa girer: iş olarak tanımlanır ve kullanıcının kararıyla
    `docs/roadmap/DEGISIKLIKLER.md` üzerinden roadmap'e eklenir (faz sırası kilitlidir).

@@ -50,6 +50,56 @@ public sealed class ImportTests(PostgresFixture fx)
         Assert.Equal(RentACar.Domain.Enums.FuelType.Dizel, fiat.Yakit);
     }
 
+    [Theory]
+    [InlineData("45000", 45000)]
+    [InlineData("45.000", 45000)]          // dot + 3 digits in an integer field = Turkish thousands
+    [InlineData("45.000,00", 45000)]
+    [InlineData("1.234.567", 1234567)]
+    [InlineData("45.000 km", 45000)]
+    [InlineData("45000.0", 45000)]
+    [InlineData("bilinmiyor", 0)]          // no digit → treated as empty, as before
+    public async Task Km_is_read_with_Turkish_thousands_and_decimals(string text, int expected)
+    {
+        using var host = new TestHost(fx.AppConnectionString);
+        using var scope = host.ScopeFor(Guid.NewGuid());
+        var sp = scope.ServiceProvider;
+        var r = await Svc(sp).ImportVehiclesAsync(Rows($"Plaka;Son Km\n34 KM 01;{text}"));
+        Assert.Equal((1, 0), (r.Eklenen, r.Hatali));
+        Assert.Equal(expected, Assert.Single(await sp.GetRequiredService<VehicleService>().ListAsync()).Km);
+    }
+
+    [Theory]
+    [InlineData("45,000")]        // ambiguous: thousands or decimal
+    [InlineData("45.000,50")]     // fractional km
+    [InlineData("9999999999")]    // beyond int (used to become 0 silently)
+    [InlineData("-5")]
+    [InlineData("45.00.0")]
+    public async Task Unreadable_km_is_a_row_error_and_is_not_written(string text)
+    {
+        using var host = new TestHost(fx.AppConnectionString);
+        using var scope = host.ScopeFor(Guid.NewGuid());
+        var sp = scope.ServiceProvider;
+        var r = await Svc(sp).ImportVehiclesAsync(Rows($"Plaka;Son Km\n34 KM 02;{text}"));
+        Assert.Equal((0, 1), (r.Eklenen, r.Hatali));
+        Assert.Empty(await sp.GetRequiredService<VehicleService>().ListAsync());
+    }
+
+    [Theory]
+    [InlineData("Model Yılı", "2020", 2020)]
+    [InlineData("Model Yılı", "2020,00", 2020)]
+    [InlineData("Model", "Corolla 2020", 2020)]   // some files put name + year in "Model"
+    [InlineData("Model", "C-HR 2020", 2020)]      // the hyphen in the name is not a minus sign
+    [InlineData("Model", "Corolla", null)]
+    public async Task Model_year_is_read(string header, string text, int? expected)
+    {
+        using var host = new TestHost(fx.AppConnectionString);
+        using var scope = host.ScopeFor(Guid.NewGuid());
+        var sp = scope.ServiceProvider;
+        var r = await Svc(sp).ImportVehiclesAsync(Rows($"Plaka;{header}\n34 MY 01;{text}"));
+        Assert.Equal((1, 0), (r.Eklenen, r.Hatali));
+        Assert.Equal(expected, Assert.Single(await sp.GetRequiredService<VehicleService>().ListAsync()).ModelYili);
+    }
+
     [Fact]
     public async Task Cari_import_PII_sifreli_saklar_ve_tc_tekrarini_atlar()
     {

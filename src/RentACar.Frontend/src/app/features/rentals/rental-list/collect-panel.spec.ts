@@ -232,7 +232,8 @@ describe('TahsilPaneli (PARA)', () => {
     const first = http.expectOne(COLLECT_ENDPOINT);
     expect(first.request.headers.get('X-Beklenen-Oturum')).toBe('kiraci-1|kullanici-a');
     first.error(new ProgressEvent('error')); // sonucu bilinmiyor
-    await loadAs('kullanici-b'); // öteki sekmede B girdi, bu sekme ben'i tazeledi
+    // Identity switches to B on the same page: production reloads (`SessionService.adopt`); the binding is the second defence.
+    session['deger'].set(ben('kullanici-b'));
 
     await gonder();
     const retry = http.expectOne(COLLECT_ENDPOINT);
