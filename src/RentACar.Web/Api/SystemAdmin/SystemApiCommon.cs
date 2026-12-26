@@ -13,7 +13,7 @@ internal static class SystemApiCommon
 
     public static ProblemHttpResult NotFound(string detail = "Kayıt bulunamadı.") => F5Shared.NotFound(detail);
 
-    /// <summary>Tam değiştirme PUT'unda <c>surum</c> zorunlu (DEVIR §5).</summary>
+    /// <summary>Tam değiştirme PUT'unda <c>surum</c> zorunlu (CLAUDE.md §6).</summary>
     public static void RequireVersion(string? version)
     {
         if (string.IsNullOrWhiteSpace(version))

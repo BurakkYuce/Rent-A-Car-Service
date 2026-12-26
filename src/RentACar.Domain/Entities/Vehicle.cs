@@ -68,7 +68,7 @@ public class Vehicle : ITenantOwned, IAuditable, IBranchScoped
     /// </summary>
     public FuelType? Yakit { get; set; }
 
-    // ---- Parite zenginleştirme (docs/parite/01; additive, NULLABLE) ----
+    // ---- Parite zenginleştirme (additive, NULLABLE) ----
     /// <summary>Motor gücü (HP).</summary>
     public int? MotorGucu { get; set; }
     /// <summary>Silindir hacmi (cc).</summary>

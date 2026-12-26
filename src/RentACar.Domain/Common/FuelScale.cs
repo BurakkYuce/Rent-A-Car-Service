@@ -1,7 +1,7 @@
 namespace RentACar.Domain.Common;
 
 /// <summary>
-/// Yakıt seviyesi ölçeği — TEK iç ölçek (kullanıcı kararı 2026-09-25, DEVIR Karar (3)): <b>0–12</b> (depo on
+/// Yakıt seviyesi ölçeği — TEK iç ölçek (kullanıcı kararı 2026-09-25, docs/KARARLAR.md): <b>0–12</b> (depo on
 /// ikide biri; formlar ve referans sistem TürevRent de böyle). Kira sözleşmesi, BAF (araç tahsis) ve servis
 /// kaydı yakıt kolonları bu ölçekte saklanır; eksik yakıt bedeli = (çıkış − dönüş) × <c>YakitBirimUcret</c> →
 /// birim ücret "on ikide bir depo başına"dır.

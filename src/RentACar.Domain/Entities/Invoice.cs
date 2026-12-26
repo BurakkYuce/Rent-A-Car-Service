@@ -37,7 +37,7 @@ public class Invoice : ITenantOwned, IAuditable
     // ---- Vergi/belge alanları (parite #8; additive, BİLGİ AMAÇLI) ----
     // Defter postlamasını DEĞİŞTİRMEZ: kayıt halen Borç Cari (GenelToplam) / Alacak Gelir (NetTutar) /
     // Alacak KDV (KdvTutar) — dengeli. Bu alanlar faturada gösterilir; v1'de ledger'a yansımaz
-    // (docs/parite/05; tevkifat/ÖTV/damga ledger entegrasyonu ileride dengeli olarak eklenebilir).
+    // (tevkifat/ÖTV/damga ledger entegrasyonu ileride dengeli olarak eklenebilir).
     /// <summary>ÖTV tutarı (bilgi amaçlı).</summary>
     public decimal? Otv { get; set; }
     /// <summary>Tevkifat (stopaj) oranı (%).</summary>

@@ -15,7 +15,7 @@ using RentACar.IntegrationTests.Infrastructure;
 namespace RentACar.IntegrationTests;
 
 /// <summary>
-/// Kira oluşturma ATOMİK (DEVIR §6): kira satırı + sistem ücret satırları (SYS-*) + fatura dönem planı TEK
+/// Kira oluşturma ATOMİK: kira satırı + sistem ücret satırları (SYS-*) + fatura dönem planı TEK
 /// transaction'da yazılır — doğrudan kira (<see cref="RentalService.CreateDirectAsync"/>; harici API, /api/ui aynı yol)
 /// ve rezervasyon→kira (<see cref="ReservationService.ConvertToRentalAsync"/>). Hata noktası, bu kiracıya özel geçici
 /// BEFORE INSERT trigger'ıyla (DB hatası) ücret satırı ya da dönem planı adımında kurulur.

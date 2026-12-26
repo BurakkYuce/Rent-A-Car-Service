@@ -14,7 +14,7 @@ using RentACar.IntegrationTests.Infrastructure;
 namespace RentACar.IntegrationTests;
 
 /// <summary>
-/// #300 eksik uçlar (DEVIR §6): FinanceWrite'lı kira seçimi + gider "Sözleşme" sütunu, gider kategorisi seçimi, fatura döviz
+/// #300 eksik uçlar: FinanceWrite'lı kira seçimi + gider "Sözleşme" sütunu, gider kategorisi seçimi, fatura döviz
 /// özeti, satılabilir araç seçimi ve ceza ödemesinde <c>mevcut.belgeNo</c>. Beklenen değerler elle kurulan senaryodan
 /// (fatura tutarları aşağıda satır satır toplandı); başka şube süzülür/403, başka kiracı görünmez/400.
 /// </summary>

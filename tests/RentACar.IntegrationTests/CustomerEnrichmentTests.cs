@@ -19,7 +19,7 @@ public sealed class CustomerEnrichmentTests(PostgresFixture fx)
         using var scope = host.ScopeFor(Guid.NewGuid());
         var svc = scope.ServiceProvider.GetRequiredService<CustomerService>();
 
-        // Canlı musteri_kayit/musteri_crm parite alanları (docs/parite/03). Beklenenler senaryodan.
+        // Canlı musteri_kayit/musteri_crm parite alanları. Beklenenler senaryodan.
         var birth = new DateTimeOffset(1985, 7, 20, 0, 0, 0, TimeSpan.Zero);
         var id = await svc.CreateAsync(new CustomerInput
         {

@@ -77,7 +77,7 @@ tamam "DP key-ring güvende: $DP ($(find "$DP" -type f | wc -l | tr -d ' ') dosy
 GH_TOKEN="$(ortam_degeri RACAR_GH_TOKEN)"
 [[ -n "$GH_TOKEN" ]] || hata "RACAR_GH_TOKEN tanımsız — SPA artifact'ı indirilemez.
        Salt-okur (Contents: Read) fine-grained token oluşturup $ENV_FILE dosyasına ekle:
-       docs/ops/f2-2-sunucu-adimlari.md"
+       docs/ops/ilk-yayin.md"
 # Biçim kilidi: token curl'e config satırı olarak gider; tırnak/boşluk/satır sonu enjeksiyonu olmasın.
 [[ "$GH_TOKEN" =~ ^[A-Za-z0-9_]+$ ]] \
     || hata "RACAR_GH_TOKEN biçimi geçersiz (yalnız harf, rakam ve _ beklenir) — değeri kontrol et."

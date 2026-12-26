@@ -27,7 +27,7 @@ RACAR_DP_KEYS=/var/lib/racar/dp-keys
 # CI, main'deki her yeşil commit için spa-<sha>.tar.gz'yi GitHub release asset'i olarak yükler;
 # yayinla.sh checkout edilen SHA'nınkini bu token ile indirir. SALT-OKUR fine-grained token:
 # Repository access = yalnız bu repo, Permissions = Contents: Read-only (başka hiçbir şey).
-# Adımlar: docs/ops/f2-2-sunucu-adimlari.md. Değer hiçbir çıktıya yazdırılmaz.
+# Adımlar: docs/ops/ilk-yayin.md. Değer hiçbir çıktıya yazdırılmaz.
 RACAR_GH_TOKEN=DEGISTIR_salt_okur_github_token
 # Repo farklıysa (fork/taşıma): sahip/repo
 # RACAR_GH_REPO=BurakkYuce/Rent-A-Car-Service

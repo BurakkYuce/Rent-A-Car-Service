@@ -6,7 +6,7 @@ namespace RentACar.IntegrationTests.Infrastructure;
 
 /// <summary>
 /// Gerçek (kiracıda VAR olan) test aracı. <c>RentalService.CreateDirectAsync</c> müşteri/araç varlığını girişte
-/// doğruluyor (DEVIR §6 Low) — kira testleri uydurma araç kimliği kullanamaz. Plaka benzersiz üretilir.
+/// doğruluyor — kira testleri uydurma araç kimliği kullanamaz. Plaka benzersiz üretilir.
 /// </summary>
 public static class TestVehicle
 {

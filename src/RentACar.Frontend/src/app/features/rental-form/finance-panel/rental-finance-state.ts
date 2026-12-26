@@ -176,7 +176,7 @@ export class RentalFinanceState {
   /**
    * Nakit ve Kart/Havale AYNI deterministik anahtarı taşır (kira başına tek satır kopyası). Biri uçarken ya da
    * sonuçlanıp tazeleme beklerken öteki formun anahtarı da bayattır: iki tahsilat düğmesi birlikte pasif, yeni
-   * detay gelene dek (DEVIR §5 "yenileme bitene kadar Kaydet pasif").
+   * detay gelene dek (AGENTS.md "Para formları").
    */
   readonly isCollectionBusy = computed(() =>
     [this.nakit, this.kart].some((tf) => tf.gonderim.gonderiliyor() || tf.kopya.refreshPending()),

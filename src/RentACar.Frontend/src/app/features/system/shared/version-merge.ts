@@ -10,7 +10,7 @@ export function sameValue(a: unknown, b: unknown): boolean {
 }
 
 /**
- * 409 `cakisma` sonrası sunucunun güncel kaydını KİRLİ forma birleştirir (DEVIR §5 "kalıcı sekme"):
+ * 409 `cakisma` sonrası sunucunun güncel kaydını KİRLİ forma birleştirir (AGENTS.md "Para formları"):
  * - kullanıcının dokunmadığı alan sunucu değerine çekilir;
  * - dokunulan alan korunur;
  * - hem kullanıcı hem başka oturum değiştirdiyse (sunucu değeri tabandan da formdan da farklı) alan işaretlenir.

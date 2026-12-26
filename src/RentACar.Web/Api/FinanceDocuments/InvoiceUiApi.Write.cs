@@ -21,7 +21,7 @@ public static partial class InvoiceUiApi
         "Bu işlem anahtarıyla başka bir fatura kesilmiş (No {0}, {1} {2}); girdiğiniz fatura KESİLMEDİ. Kayıtları kontrol edin.";
 
     /// <summary>
-    /// Manuel fatura (E14). Sıra (DEVIR §5): giriş sınırları → kapsam (kiracı geneli: şubeli kullanıcı 403) → cari
+    /// Manuel fatura (E14). Sıra (CLAUDE.md §6): giriş sınırları → kapsam (kiracı geneli: şubeli kullanıcı 403) → cari
     /// varlığı → ANAHTARLA YAZILMIŞ FATURA VAR MI (409 + mevcut) → servis (dönem kilidi, KDV satır bazlı yuvarlama,
     /// boşluksuz no aynı transaction'da, dengeli defter). Yarışı kaybeden istek serviste PK'ye çarpar ve aynı
     /// içerikte mevcut faturayı döner (ikinci belge yazılmaz).

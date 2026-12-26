@@ -84,7 +84,7 @@ public sealed record KiraOlusturIstegi
     /// <summary>Blazor <c>BookingEndpoints</c> create eşlemesinin (ApplyOdemeDerinlik + ApplyKiraDetay) aynısı.</summary>
     public BookingInput ToInput() => new()
     {
-        // Low-B: DB'ye giden DateTimeOffset UTC (DEVIR §5) — "+03:00" ofsetli tarih Npgsql timestamptz'de 500 veriyordu.
+        // Low-B: DB'ye giden DateTimeOffset UTC (CLAUDE.md §6) — "+03:00" ofsetli tarih Npgsql timestamptz'de 500 veriyordu.
         MusteriId = MusteriId, VehicleId = VehicleId, BasTar = BasTar.ToUniversalTime(), BitTar = BitTar.ToUniversalTime(),
         IkinciSurucuId = IkinciSurucuId,
         GunlukUcret = GunlukUcret ?? 0m, CikisOfisi = Nz(CikisOfisi), DonusOfisi = Nz(DonusOfisi), Aciklama = Nz(Aciklama),

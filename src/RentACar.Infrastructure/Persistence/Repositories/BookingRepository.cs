@@ -493,7 +493,7 @@ public sealed class BookingRepository(IDbContextFactory<AppDbContext> factory) :
     }
 
     /// <summary>
-    /// Kira + alt satırları (DEVIR §6) çağıranın transaction'ında TEK SaveChanges ile yazar: toplamlar kalemlerle
+    /// Kira + alt satırları çağıranın transaction'ında TEK SaveChanges ile yazar: toplamlar kalemlerle
     /// birlikte (RentalTotals — ek hizmet deposuyla aynı formül); kalemler kira grafına (EkHizmetler) bağlanır, EF
     /// kirayı FK sırasıyla önce ekler. PgRetry yeniden denemesi AYNI nesnelerle gelir (doğrudan kira): navigasyon her
     /// denemede baştan atanır, böylece önceki denemenin EF fixup'ı (kalemleri EkHizmetler'e eklemesi) ikinci bir

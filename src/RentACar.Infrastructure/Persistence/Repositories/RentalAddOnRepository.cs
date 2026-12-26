@@ -65,7 +65,7 @@ public sealed class RentalAddOnRepository(IDbContextFactory<AppDbContext> factor
 
             // Low-B: eşzamanlı çift gönderim (aynı anahtar, aynı kira) kira satır kilidiyle serileşir → ikinci istek
             // ilkinin commit'ini burada görür ve deterministik 409 mükerrer + mevcut alır. Durum çitlerinden ÖNCE
-            // (DEVIR §5). Farklı kiralarla aynı anahtar yarışı kısmi unique index'te yakalanır (catch aşağıda).
+            // (CLAUDE.md §6). Farklı kiralarla aynı anahtar yarışı kısmi unique index'te yakalanır (catch aşağıda).
             if (addOn.IslemAnahtari is { } key
                 && await db.RentalAddOns.AsNoTracking().FirstOrDefaultAsync(a => a.IslemAnahtari == key, ct) is { } previous)
                 throw RentalAddOnService.Duplicate(previous, addOn.RentalId, addOn.EkHizmetTanimId, addOn.Miktar);

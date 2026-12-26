@@ -57,7 +57,7 @@ const PAGES: readonly (readonly [path: string, heading: string])[] = [
   ['ek-hizmetler', 'Ek Hizmet Tanımları'],
 ];
 
-test('envanter: 15 sayfa (F9.md tablosu)', () => {
+test('envanter: 15 sayfa', () => {
   expect(PAGES).toHaveLength(15);
 });
 

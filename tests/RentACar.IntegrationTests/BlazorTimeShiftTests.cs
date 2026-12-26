@@ -304,7 +304,7 @@ public sealed class BlazorTimeShiftTests(PostgresFixture fx)
             -- ÜRETİLMİŞ DOSYA, elle düzenlemeyin. Kaynak: FixBlazorSaatKaymasi migration'ının SQL'i
             -- (BlazorTimeShiftTests birebir kilitler; yeniden üretmek için RACAR_SAAT_BETIK_GUNCELLE=1 ile o testi koşun).
             --
-            -- Kullanım (ayrıntı: docs/ops/blazor-saat-kaymasi.md):
+            -- Kullanım:
             --   psql "<bağlantı>" -v kesis='2026-10-20 03:00:00+03' -f scripts/saat-kaymasi/kuru-calistir.sql
             --   isteğe bağlı:  -v sunucu_utc=true   FormParse.Date alanları da (Blazor sunucusu UTC saat dilimindeydiyse)
             --                  -v kiraci=<uuid>     yalnız bir firma

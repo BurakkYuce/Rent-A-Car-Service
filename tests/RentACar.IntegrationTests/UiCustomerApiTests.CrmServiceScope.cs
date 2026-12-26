@@ -38,7 +38,7 @@ public sealed partial class UiCustomerApiTests
         var assistance = a.GetProperty("talep").GetProperty("id").GetGuid();
 
         // F13: Blazor form uçları kalktı; aynı saldırı /api/ui üzerinden (tam PUT şubesiz hedefle + DELETE): 403, kayıt
-        // değişmez. Kapsam kontrolü sürüm/durum kontrolünden ÖNCE (DEVIR §5).
+        // değişmez. Kapsam kontrolü sürüm/durum kontrolünden ÖNCE (CLAUDE.md §6).
         var surum = (await Json(await Send(opB, HttpMethod.Get, $"{V1}/sikayetler/{complaint}"))).Item1.GetProperty("surum").GetString();
         await Problem(await Send(opA, HttpMethod.Put, $"{V1}/sikayetler/{complaint}", new Dictionary<string, object?>
         {

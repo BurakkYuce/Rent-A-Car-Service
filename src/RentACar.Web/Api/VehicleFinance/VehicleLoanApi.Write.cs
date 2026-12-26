@@ -27,7 +27,7 @@ public static partial class VehicleLoanApi
     {
         var key = IdempotencyHeader.RequiredKey(http);
         var currency = VehicleFinanceShared.Currency(i.Doviz);
-        // (1) ÖNCE mevcut kayıt (DEVIR §5): kaybolan yanıttan sonraki tekrar "zaten kaydedildi" alır.
+        // (1) ÖNCE mevcut kayıt (CLAUDE.md §6): kaybolan yanıttan sonraki tekrar "zaten kaydedildi" alır.
         if (await svc.GetAsync(key, ct) is { } m) throw LoanExists(m, i, currency);
 
         var bank = VehicleFinanceShared.Nz(i.BankaAdi) ?? throw new ValidationException("Banka adı zorunludur.", "bankaAdi");
