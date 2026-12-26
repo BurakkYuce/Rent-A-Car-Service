@@ -1,0 +1,27 @@
+@* Opening hours of today on a 24 hour clock (midnight on top); the open hours are lit. Hours come from
+   BranchOffices.TodayHours: "08:00–21:00" or "24 saat". The caller prints them as text. *@
+<svg class="kd-gauge kd-clock" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false">
+    <circle class="kd-gauge-face" r="48" />
+    <circle class="kd-clock-open" r="40.5" pathLength="24" transform="rotate(@KadranScale.Css(_open * 15 - 90))" stroke-dasharray="@KadranScale.Css(_length) 24" />
+    <circle class="kd-clock-ticks" r="40.5" pathLength="24" transform="rotate(-90)" />
+    @if (Numbers) { <g><text y="-22">0</text><text x="26" y="4">6</text><text y="31">12</text><text x="-25" y="4">18</text></g> }
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public string Hours { get; set; } = "";
+    /// <summary>Off on a small clock, where they could not be read.</summary>
+    [Parameter] public bool Numbers { get; set; } = true;
+
+    private double _open, _length;
+
+    protected override void OnParametersSet()
+    {
+        (_open, _length) = (0, 24); // "24 saat"
+        var ends = Hours.Split('–');
+        if (ends.Length != 2 || Hour(ends[0]) is not { } open || Hour(ends[1]) is not { } close) return;
+        (_open, _length) = (open, close > open ? close - open : close - open + 24); // open past midnight
+    }
+
+    private static double? Hour(string text)
+        => text.Split(':') is [var h, var m] && int.TryParse(h, out var hour) && int.TryParse(m, out var minute) ? hour + minute / 60.0 : null;
+}

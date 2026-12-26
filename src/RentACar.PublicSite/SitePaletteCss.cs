@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using RentACar.PublicSite.Components.Themes;
 
 namespace RentACar.PublicSite;
@@ -7,11 +8,14 @@ namespace RentACar.PublicSite;
 public sealed record SchemeTokens(
     Rgb Bg, Rgb BgAlt, Rgb Surface, Rgb SurfaceRaised,
     Rgb Ink, Rgb InkMuted, Rgb InkSubtle, Rgb Line, Rgb LineStrong,
-    Rgb Brand, Rgb OnBrand, Rgb BrandText, Rgb BrandSoft, Rgb Accent, Rgb AccentInk)
+    Rgb Brand, Rgb OnBrand, Rgb BrandFill, Rgb OnBrandFill, Rgb BrandText, Rgb BrandSoft, Rgb Accent, Rgb AccentInk)
 {
     /// <summary>Zemin koyu mu (beyaz siyahtan çok kontrast veriyorsa). Blok bunu <c>color-scheme</c> olarak yazar —
     /// koyu kimlikli setin açık şeması da koyudur (<see cref="SitePalette.DarkInLightMode"/>).</summary>
     public bool IsDark => Rgb.Contrast(Bg, Rgb.White) > Rgb.Contrast(Bg, Rgb.Black);
+
+    /// <summary>The theme's own scene colours (<see cref="SchemeColors.Extras"/>), printed as <c>--scene-name</c>.</summary>
+    public IReadOnlyList<(string Name, Rgb Color)> Extras { get; init; } = [];
 }
 
 /// <summary>Çözülmüş palet: iki şema + şemadan bağımsız dört sabit (<c>--day-*</c>, <c>--night-*</c>).</summary>
@@ -33,9 +37,10 @@ public sealed record PaletteTokens(SitePalette Palette, SchemeTokens Light, Sche
 /// token'larının tamamı paletten gelir. Tema css'indeki aynı adlı tanımlar yalnız yedektir (blok basılamazsa).
 ///
 /// <para><b>Neden renkler olduğu gibi basılmıyor:</b> her değer bir İŞTE kullanılıyor ve her işin kontrast şartı
-/// var. Mürekkep, ikincil ve ipucu metni zeminlerde METİN (4.5:1); firma rengi hem DOLGU (birincil düğme —
-/// sayfada görünmeli, zemin ve kartla 3:1, WCAG 1.4.11; üstündeki yazı 4.5:1 olacak şekilde SEÇİLİR) hem
-/// METİN (bağlantı/fiyat vurgusu — zemin, kart ve hafif tonla 4.5:1). Şartı tutmayan değer (elle verilmiş
+/// var. Mürekkep, ikincil ve ipucu metni zeminlerde METİN (4.5:1); firma rengi hem ÇİZGİ ve yazısız şekil
+/// (<c>--brand</c>; sayfada görünmeli, zemin ve kartla 3:1, WCAG 1.4.11) hem METİN (bağlantı/fiyat vurgusu —
+/// zemin, kart ve hafif tonla 4.5:1). Düğme dolgusu ayrıdır: <c>--brand-fill</c> firmanın rengini AYNEN taşır (sarı
+/// sarı kalır), üstündeki yazı 4.5:1 olacak şekilde SEÇİLİR, kenarını <c>--brand</c> çizer. Şartı tutmayan değer (elle verilmiş
 /// olsa da) yeterli olana kadar zıt uca (açık zeminde siyaha, koyu zeminde beyaza) %2'lik adımlarla
 /// kaydırılır; tutan değer AYNEN korunur. Her renkte saf siyah ya da beyazdan biri en az 4.58:1 verdiği için
 /// dolgu üstü yazı daima AA'dır.</para>
@@ -44,7 +49,7 @@ public sealed record PaletteTokens(SitePalette Palette, SchemeTokens Light, Sche
 /// (<see cref="Rgb.Hex"/>). Biçimi bozuk özel renk sessizce yok sayılır (setin ana rengi kalır), bilinmeyen
 /// palet anahtarı varsayılan sete düşer — CSS'e serbest metin hiçbir yoldan giremez.</para>
 /// </summary>
-public static class SitePaletteCss
+public static partial class SitePaletteCss
 {
     public const double TextContrast = 4.5;
     public const double UiContrast = 3.0;
@@ -53,7 +58,7 @@ public static class SitePaletteCss
     public static readonly IReadOnlyList<string> SchemeTokenNames =
     [
         "--bg", "--bg-alt", "--surface", "--surface-raised", "--ink", "--ink-muted", "--ink-subtle", "--line",
-        "--line-strong", "--brand", "--on-brand", "--brand-text", "--brand-soft", "--accent", "--accent-ink",
+        "--line-strong", "--brand", "--on-brand", "--brand-fill", "--on-brand-fill", "--brand-text", "--brand-soft", "--accent", "--accent-ink",
     ];
 
     /// <summary>Şemadan bağımsız sabitler (yalnız açık blokta basılır, koyu mod da aynısını görür).</summary>
@@ -113,7 +118,7 @@ public static class SitePaletteCss
         Rgb[] values =
         [
             s.Bg, s.BgAlt, s.Surface, s.SurfaceRaised, s.Ink, s.InkMuted, s.InkSubtle, s.Line, s.LineStrong,
-            s.Brand, s.OnBrand, s.BrandText, s.BrandSoft, s.Accent, s.AccentInk,
+            s.Brand, s.OnBrand, s.BrandFill, s.OnBrandFill, s.BrandText, s.BrandSoft, s.Accent, s.AccentInk,
         ];
         var sb = new StringBuilder(400);
         for (var i = 0; i < values.Length; i++)
@@ -121,7 +126,20 @@ public static class SitePaletteCss
             if (i > 0) sb.Append(';');
             sb.Append(SchemeTokenNames[i]).Append(':').Append(values[i].Hex);
         }
+        foreach (var (name, color) in s.Extras) sb.Append(";--scene-").Append(name).Append(':').Append(color.Hex);
         return sb.ToString();
+    }
+
+    [GeneratedRegex("^[a-z][a-z0-9-]*$")]
+    private static partial Regex ExtraName();
+
+    /// <summary>Only a valid name with an exact "#rrggbb" value; anything else is left out.</summary>
+    private static List<(string Name, Rgb Color)> SceneColors(SchemeColors s)
+    {
+        var list = new List<(string, Rgb)>(s.Extras.Count);
+        foreach (var (name, value) in s.Extras)
+            if (ExtraName().IsMatch(name) && Rgb.TryParse(value, out var color)) list.Add((name, color));
+        return list;
     }
 
     private static SchemeTokens Scheme(SchemeColors s, Rgb? custom, Rgb? onInk)
@@ -144,7 +162,7 @@ public static class SitePaletteCss
         var lineStrong = Optional(s.LineStrong) ?? Rgb.Mix(bg, ink, dark ? 0.32 : 0.45);
 
         var primary = custom ?? Rgb.Parse(s.Primary);
-        // Dolgu: zemin ve kartla 3:1'i tutmayan renk (açıkta sarı/beyaz, koyuda lacivert) kaydırılır.
+        // Çizgi ve şekil: zemin ve kartla 3:1'i tutmayan renk (açıkta sarı/beyaz, koyuda lacivert) kaydırılır.
         var brand = Adjust(primary, away, t => Rgb.Contrast(t, bg) >= UiContrast && Rgb.Contrast(t, surface) >= UiContrast);
         // Temanın koyu yazısı: verilmediyse (açık şema) bu şemanın mürekkebi — koyu zeminli şemada ise mürekkep açık
         // renktir, koyu yazı zemindir.
@@ -169,7 +187,7 @@ public static class SitePaletteCss
         }
 
         return new SchemeTokens(bg, bgAlt, surface, surfaceRaised, ink, inkMuted, inkSubtle, line, lineStrong,
-            brand, onBrand, brandText, brandSoft, accent, accentInk);
+            brand, onBrand, primary, OnColor(primary, darkText), brandText, brandSoft, accent, accentInk) { Extras = SceneColors(s) };
     }
 
     private static Rgb? Optional(string? hex) => hex is null ? null : Rgb.Parse(hex);

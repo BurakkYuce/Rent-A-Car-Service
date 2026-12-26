@@ -88,15 +88,6 @@ public sealed class TenantSettingsModel
     public string? RenkRezAtananPlaka { get; set; }
     public string? RenkKiralanmayan { get; set; }
 
-    /// <summary>Halka açık site vurgu rengi ("#rrggbb" ya da null = sitenin varsayılanı).</summary>
-    public string? SiteVurguRengi { get; set; }
-
-    /// <summary>Halka açık site teması (<see cref="SiteThemeKeys"/>; null = varsayılan tema).</summary>
-    public string? SiteTemasi { get; set; }
-
-    /// <summary>Halka açık site palet seti (<see cref="SitePaletteKeys"/>; null = temanın varsayılan seti).</summary>
-    public string? SitePaleti { get; set; }
-
     // V0 halka açık site bilgileri (kurallar SiteInfoRules'ta)
     public decimal? SiteDepozitoTutari { get; set; }
     public string? SiteDepozitoAciklama { get; set; }

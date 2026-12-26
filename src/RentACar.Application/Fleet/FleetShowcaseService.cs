@@ -117,13 +117,19 @@ public sealed class FleetShowcaseService(
     private static bool IsDisplayable(Vehicle v)
         => !v.WebRezKapat && v.Durum != VehicleStatus.Pasif && v.Durum != VehicleStatus.Satildi;
 
-    private sealed record Yayin(WebIlanDetay Detay, IReadOnlyList<Vehicle> Araclar, Vehicle Kapak);
+    /// <summary><c>PhotoIds</c>: photos of all displayable cars, never empty; the first one is the cover.</summary>
+    private sealed record Yayin(WebIlanDetay Detay, IReadOnlyList<Vehicle> Araclar, IReadOnlyList<Guid> PhotoIds);
+
+    private List<Yayin>? _published;
 
     /// <summary>
-    /// Yayındaki ilanlar + gösterilebilir üyeleri + kapak aracı. Foto varlığı TEK toplu sorguyla
-    /// (ilan/araç başına sorgu, rate-limit'siz en sıcak anonim sayfada N+1 üretirdi).
+    /// Yayındaki ilanlar + gösterilebilir üyeleri + fotoğrafları. Fotoğraflar TEK toplu sorguyla
+    /// (ilan/araç başına sorgu, rate-limit'siz en sıcak anonim sayfada N+1 üretirdi). Read once per request: the
+    /// listing page needs the car and the similar cars.
     /// </summary>
-    private async Task<List<Yayin>> PublishedAsync(CancellationToken ct)
+    private async Task<List<Yayin>> PublishedAsync(CancellationToken ct) => _published ??= await LoadPublishedAsync(ct);
+
+    private async Task<List<Yayin>> LoadPublishedAsync(CancellationToken ct)
     {
         var all = await listings.ListAsync(ct);
         var candidates = all
@@ -133,17 +139,17 @@ public sealed class FleetShowcaseService(
             .ToList();
         if (candidates.Count == 0) return [];
 
-        var withPhoto = await photos.ListVehicleIdsWithPhotoAsync(
+        var photoIds = await photos.ListIdsByVehicleAsync(
             [.. candidates.SelectMany(a => a.Araclar).Select(v => v.Id).Distinct()], ct);
 
         var result = new List<Yayin>();
         foreach (var (detail, vehicles) in candidates)
         {
-            // Kapak: fotoğrafı OLAN ilk araç. Kapak Id'si SNAPSHOT DEĞİL, her istekte hesaplanır —
+            // Kapak: fotoğrafı OLAN ilk aracın ilk fotoğrafı. SNAPSHOT DEĞİL, her istekte hesaplanır —
             // foto silinirse kart kendini onarır (dangling GUID → kırık görsel olmaz).
-            var cover = vehicles.FirstOrDefault(v => withPhoto.Contains(v.Id));
-            if (cover is null) continue; // foto şartı
-            result.Add(new Yayin(detail, vehicles, cover));
+            List<Guid> gallery = [.. vehicles.SelectMany(v => photoIds.GetValueOrDefault(v.Id) ?? [])];
+            if (gallery.Count == 0) continue; // foto şartı
+            result.Add(new Yayin(detail, vehicles, gallery));
         }
         // Sıra: WebIlan.Sira, sonra Baslik. Tie-break ŞART — eşit Sira'da Postgres sıra garanti
         // etmez (vitrin sırası her istekte değişir: SEO + test kararsızlığı).
@@ -191,10 +197,9 @@ public sealed class FleetShowcaseService(
         var cards = new List<FleetShowcaseCard>();
         foreach (var y in await PublishedAsync(ct))
         {
-            var meta = await photos.ListMetaAsync(y.Kapak.Id, ct); // kapak aracında foto VAR
             cards.Add(new FleetShowcaseCard(
                 y.Detay.Ilan.Id, y.Detay.Ilan.Slug, y.Detay.Ilan.Baslik, VehicleSignature.YearRange(y.Araclar),
-                meta.Count > 0 ? meta[0].Id : null,
+                y.PhotoIds[0],
                 y.Detay.Ilan.GunlukFiyat, y.Detay.Ilan.KdvDahil, Count(y.Araclar),
                 CardChips(y.Detay, y.Detay.Ilan.Baslik), LastModified(y.Detay), Visible(y.Detay),
                 y.Detay.Ilan.AylikToplam is > 0m ? y.Detay.Ilan.AylikToplam : null));
@@ -222,16 +227,10 @@ public sealed class FleetShowcaseService(
         var y = (await PublishedAsync(ct)).FirstOrDefault(x => x.Detay.Ilan.Slug == slug);
         if (y is null) return null;
 
-        var photoIds = new List<Guid>();
-        foreach (var v in y.Araclar)
-        {
-            if (photoIds.Count >= MaxDetailPhotos) break;
-            photoIds.AddRange((await photos.ListMetaAsync(v.Id, ct)).Select(m => m.Id));
-        }
         var i = y.Detay.Ilan;
         return new FleetShowcaseDetail(i.Id, i.Slug, i.Baslik, VehicleSignature.YearRange(y.Araclar),
             i.GunlukFiyat, i.HaftalikToplam, i.AylikToplam, i.KdvDahil,
-            Count(y.Araclar), [.. photoIds.Take(MaxDetailPhotos)], Visible(y.Detay));
+            Count(y.Araclar), [.. y.PhotoIds.Take(MaxDetailPhotos)], Visible(y.Detay));
     }
 
     /// <summary>PR-14 geçiş: eski <c>/araclar/{groupId}</c> linkleri için ilan Id'siyle de çözülür
@@ -269,11 +268,10 @@ public sealed class FleetShowcaseService(
             var daily = DailyEquivalent(y.Detay.Ilan, day);
             if (daily <= 0m) continue;
 
-            var meta = await photos.ListMetaAsync(y.Kapak.Id, ct);
             var i = y.Detay.Ilan;
             results.Add(new PublicAvailabilityResult(
                 i.Id, i.Slug, i.Baslik, VehicleSignature.YearRange(y.Araclar),
-                meta.Count > 0 ? meta[0].Id : null,
+                y.PhotoIds[0],
                 day, daily, R(daily * day), i.KdvDahil, Count(availableMembers),
                 CardChips(y.Detay, i.Baslik), Visible(y.Detay)));
         }
@@ -282,12 +280,26 @@ public sealed class FleetShowcaseService(
 
     /// <summary>Gün sayısına düşen GÜNLÜK eşdeğer fiyat. Toplam alanları /7 ve /30 ile günlüğe çevrilir.</summary>
     internal static decimal DailyEquivalent(WebIlan listing, int day)
+        => DailyEquivalent(listing.GunlukFiyat, listing.HaftalikToplam, listing.AylikToplam, day);
+
+    /// <summary>Daily price of a stay of this many days.</summary>
+    public static decimal DailyPrice(FleetShowcaseDetail listing, int days)
+        => DailyEquivalent(listing.GunlukFiyat, listing.HaftalikToplam, listing.AylikToplam, days);
+
+    private static decimal DailyEquivalent(decimal daily, decimal? weekly, decimal? monthly, int day)
     {
-        if (day >= 30 && listing.AylikToplam is { } month && month > 0m) return R(month / 30m);
-        if (day >= 8 && listing.HaftalikToplam is { } week && week > 0m) return R(week / 7m);
+        if (day >= 30 && monthly is { } month && month > 0m) return R(month / 30m);
+        if (day >= 8 && weekly is { } week && week > 0m) return R(week / 7m);
         // Üst kademe girilmemişse bir alta düş (motorun `?? m.GunHaftalik` davranışıyla aynı).
-        if (day >= 30 && listing.HaftalikToplam is { } h2 && h2 > 0m) return R(h2 / 7m);
-        return listing.GunlukFiyat;
+        return daily;
+    }
+
+    /// <summary>Price of a stay on one listing: the same days, tier and rounding as the search result. Says nothing about
+    /// whether a car is free.</summary>
+    public static (int Days, decimal Total) PriceOfStay(FleetShowcaseDetail listing, DateTimeOffset from, DateTimeOffset to)
+    {
+        var days = BookingMath.ComputeDays(from, to);
+        return (days, R(DailyPrice(listing, days) * days));
     }
 
     private static decimal R(decimal x) => Math.Round(x, 2, MidpointRounding.AwayFromZero);

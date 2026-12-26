@@ -89,6 +89,32 @@ internal sealed class FaqEntryConfig : IEntityTypeConfiguration<SssKaydi>
     }
 }
 
+/// <summary>Home page sections: one row per tenant and kind (the kinds are a fixed list, this is no page builder).</summary>
+internal sealed class SiteSectionConfig : IEntityTypeConfiguration<SiteSection>
+{
+    public void Configure(EntityTypeBuilder<SiteSection> e)
+    {
+        e.ToTable("SiteSections");
+        e.HasKey(x => x.Id);
+        e.Property(x => x.Id).ValueGeneratedNever();
+        e.Property(x => x.Kind).HasConversion<int>();
+        e.Property(x => x.Title).HasMaxLength(Application.SiteDesign.SiteSectionCatalog.MaxTitle);
+        e.Property(x => x.Text).HasMaxLength(Application.SiteDesign.SiteSectionCatalog.MaxText);
+        e.HasIndex(x => new { x.TenantId, x.Kind }).IsUnique();
+    }
+}
+
+internal sealed class SiteDesignDraftConfig : IEntityTypeConfiguration<SiteDesignDraft>
+{
+    public void Configure(EntityTypeBuilder<SiteDesignDraft> e)
+    {
+        e.ToTable("SiteDesignDrafts");
+        e.HasKey(x => x.Id);
+        e.Property(x => x.Id).ValueGeneratedNever();
+        e.HasIndex(x => x.TenantId);
+    }
+}
+
 // ---- PR-17: talep takip notlari (tenant-owned) ----
 internal sealed class RequestNoteConfig : IEntityTypeConfiguration<TalepNotu>
 {

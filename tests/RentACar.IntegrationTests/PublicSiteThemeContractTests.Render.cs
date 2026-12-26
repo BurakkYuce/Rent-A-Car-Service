@@ -93,7 +93,7 @@ public sealed partial class PublicSiteThemeContractTests
     /// <summary>
     /// Tema css'indeki palet token'ları YEDEKTİR (palet bloğu basılamazsa): değerleri temanın varsayılan setiyle aynı
     /// olmalı — yoksa blok yokken site başka renkte görünür. Vurgu yalnız set kendi vurgusunu taşıyorsa karşılaştırılır
-    /// (paket: vurgu ana rengi izler).
+    /// (kadran: vurgu ana rengi izler).
     /// </summary>
     [Theory]
     [MemberData(nameof(Themes))]
@@ -165,9 +165,10 @@ public sealed partial class PublicSiteThemeContractTests
     /// Ayrıca varsayılan setlerin elle yazılmış değerleri SitePaletteCssTests.Varsayilan_setler_bugunku_renkleri_korur'da.
     /// </summary>
     [Theory]
-    [InlineData("anahtar")]
-    [InlineData("kiyas")]
-    [InlineData("paket")]
+    [InlineData("ufuk")]
+    [InlineData("tabela")]
+    [InlineData("kadran")]
+    [InlineData("otopark")]
     public void Koyu_kimlik_destegi_acik_kimlikli_temalarin_ciktisini_degistirmez(string key)
     {
         var theme = SiteThemes.Resolve(key);
@@ -208,7 +209,7 @@ public sealed partial class PublicSiteThemeContractTests
         }
     }
 
-    // ---- Canlı boru hattı: 3 tema × sayfalar ----
+    // ---- Canlı boru hattı: her tema × sayfalar ----
 
     private async Task<Guid> SeedTenantAsync(string? theme, string? palette = null, string? color = null)
     {
@@ -220,15 +221,11 @@ public sealed partial class PublicSiteThemeContractTests
         await db.SaveChangesAsync();
         if (theme is not null || palette is not null || color is not null)
         {
-            // Ayar satırı RLS'li: firmanın kendi bağlamında, gerçek servisle yazılır.
+            // The settings row is under RLS: written in the company's own context, without validation, so that a stale palette can be tried.
             using var host = new TestHost(fx.AppConnectionString);
             using var s = host.ScopeFor(t.Id);
-            var svc = s.ServiceProvider.GetRequiredService<TenantSettingsService>();
-            var m = await svc.GetAsync();
-            m.SiteTemasi = theme;
-            m.SitePaleti = palette;
-            m.SiteVurguRengi = color;
-            await svc.SaveAsync(m);
+            await s.ServiceProvider.GetRequiredService<ITenantSettingsRepository>()
+                .UpsertAsync(x => (x.SiteTemasi, x.SitePaleti, x.SiteVurguRengi) = (theme, palette, color));
         }
         return t.Id;
     }
@@ -318,7 +315,7 @@ public sealed partial class PublicSiteThemeContractTests
             var visible = WebUtility.HtmlDecode(ScriptBlock().Replace(html, ""));
             Assert.True(Regex.Matches(html, @"<h1[\s>]").Count == 1, $"{key} {path}: tek h1 değil"); // Hero / DetailHero / sayfa
             if (path is "/" or "/musaitlik" || path == dated)
-                Assert.Contains($"href=\"/araclar/{slug}\"", html); // Home/Fleet ilanı basıldı
+                Assert.Matches($"href=\"/araclar/{slug}[\"?]", html); // Home/Fleet ilanı basıldı
             if (path == dated)
                 Assert.Contains("role=\"status\"", html);            // arama sonucu duyurulur (FleetSummary.Live)
             if (path == "/")
@@ -330,9 +327,10 @@ public sealed partial class PublicSiteThemeContractTests
             }
             if (path == $"/araclar/{slug}")
             {
-                // DetailHero: tarife satırları sayfadan — haftalık toplam 9.100, gün başı 9.100 / 7 = 1.300 (elle).
-                Assert.Contains("₺9.100", visible);
+                // Rates are daily prices per stay length: 1.500 up to 7 days, 9.100 / 7 = 1.300 from the 8th day (by hand).
+                Assert.Contains("₺1.500", visible);
                 Assert.Contains("₺1.300", visible);
+                Assert.DoesNotContain("₺9.100", visible); // a weekly total next to a daily price reads as a contradiction
                 Assert.Matches($@"name=""ilan""[^>]*value=""{Regex.Escape(slug)}""|value=""{Regex.Escape(slug)}""[^>]*name=""ilan""", html);
             }
         }
@@ -352,7 +350,7 @@ public sealed partial class PublicSiteThemeContractTests
         Assert.DoesNotContain("role=\"status\"", browse);
 
         var search = WebUtility.HtmlDecode(await client.GetStringAsync($"/musaitlik?bas={Day(30)}&bit={Day(33)}"));
-        Assert.Contains("Bu tarihlerde müsait araç yok", search);
+        Assert.Contains("Şu anda sitede yayınlanmış araç yok", search); // other dates would not help
         Assert.Contains("role=\"status\"", search);
         Assert.Contains("href=\"/iletisim\"", search);
 
@@ -364,163 +362,162 @@ public sealed partial class PublicSiteThemeContractTests
     [Fact]
     public async Task Onizleme_parametresi_temayi_degistirir_noindex_yazar_gecersiz_ad_yok_sayilir()
     {
-        var tenant = await SeedTenantAsync(null); // kayıtlı tema yok → anahtar (varsayılan)
+        var tenant = await SeedTenantAsync(null); // kayıtlı tema yok → ufuk (varsayılan)
         using var factory = new PublicSiteFactory(fx, tenant);
         var client = factory.Client();
         static string Css(string key) => $@"css/{Path.GetFileNameWithoutExtension(SiteThemes.Resolve(key).CssPath)}\.[a-z0-9]+\.css";
 
-        using (var r = await client.GetAsync("/?tema=kiyas"))
+        using (var r = await client.GetAsync("/?tema=tabela"))
         {
             var html = await r.Content.ReadAsStringAsync();
-            Assert.Matches(Css("kiyas"), html);
-            Assert.Contains("data-tema=\"kiyas\"", html);
+            Assert.Matches(Css("tabela"), html);
+            Assert.Contains("data-tema=\"tabela\"", html);
             Assert.Equal("noindex, follow", string.Join(",", r.Headers.GetValues("X-Robots-Tag")));
         }
         using (var r = await client.GetAsync("/?tema=olmayan"))
         {
             var html = await r.Content.ReadAsStringAsync();
-            Assert.Matches(Css("anahtar"), html);
-            Assert.Contains("data-tema=\"anahtar\"", html);
+            Assert.Matches(Css("ufuk"), html);
+            Assert.Contains("data-tema=\"ufuk\"", html);
             Assert.False(r.Headers.Contains("X-Robots-Tag"));
         }
         using (var r = await client.GetAsync("/"))
         {
-            Assert.Contains("data-tema=\"anahtar\"", await r.Content.ReadAsStringAsync());
+            Assert.Contains("data-tema=\"ufuk\"", await r.Content.ReadAsStringAsync());
             Assert.False(r.Headers.Contains("X-Robots-Tag"));
         }
 
         // 404 sayfası da önizlenen temayla basılır (durum 404 kalır); diğer sorgu parametreleri taşınmaz.
-        using (var r = await client.GetAsync("/araclar/olmayan-ilan?tema=paket&x=1"))
+        using (var r = await client.GetAsync("/araclar/olmayan-ilan?tema=kadran&x=1"))
         {
             var html = await r.Content.ReadAsStringAsync();
             Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
-            Assert.Matches(Css("paket"), html);
-            Assert.Contains("data-tema=\"paket\"", html);
+            Assert.Matches(Css("kadran"), html);
+            Assert.Contains("data-tema=\"kadran\"", html);
             Assert.Contains("burada değil", WebUtility.HtmlDecode(html));
         }
         using (var r = await client.GetAsync("/yok/boyle/bir/adres?tema=olmayan"))
         {
             Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
-            Assert.Contains("data-tema=\"anahtar\"", await r.Content.ReadAsStringAsync());
+            Assert.Contains("data-tema=\"ufuk\"", await r.Content.ReadAsStringAsync());
         }
     }
+
+    private static SitePalette PaletteOf(string theme, string palette)
+        => SiteThemes.All.Single(t => t.Key == theme).Palettes.Single(p => p.Key == palette);
+
+    private static string PaletteBlock(string theme, string palette, string? color = null)
+        => $"<style>{SitePaletteCss.Css(SitePaletteCss.Tokens(PaletteOf(theme, palette), color))}</style>";
 
     private static string? RobotsHeader(HttpResponseMessage r)
         => r.Headers.TryGetValues("X-Robots-Tag", out var v) ? string.Join(",", v) : null;
 
     /// <summary>
-    /// <c>?palet=</c> ve <c>?renk=</c> önizlemesi <c>?tema=</c> ile aynı desen: geçerli değer o istekte basılır ve
-    /// noindex yazar; geçersiz değer yok sayılır (kayıtlı görünüm, noindex yok); 404 sayfası geçerli önizlemeyi taşır.
-    /// Beklenen renkler setlerin elle yazılmış zeminleri (#fbf8f3 anahtar/zumrut varsayılan, #f7f8fa ve gece #0f131b
-    /// anahtar/lacivert, #f2f2ec paket/zeytin, #f3f2ee paket/kiremit).
+    /// The <c>?palet=</c> and <c>?renk=</c> previews follow <c>?tema=</c>: a valid value is printed for that request and
+    /// writes noindex; an invalid one is ignored (the stored look, no noindex); the 404 page carries a valid preview.
+    /// Which palette is expected is written by hand; its colours are read from the theme, so a design can change them
+    /// (how a block is built from colours is locked in SitePaletteCssTests).
     /// </summary>
     [Fact]
-    public async Task Palet_ve_renk_onizlemesi_noindex_yazar_gecersiz_deger_yok_sayilir_404_tasir()
+    public async Task Palette_and_colour_preview_write_noindex_and_ignore_invalid_values()
     {
-        var tenant = await SeedTenantAsync(null); // kayıt yok → anahtar, varsayılan set (zumrut)
+        var tenant = await SeedTenantAsync(null); // nothing stored: ufuk with its default palette (ege)
         using var factory = new PublicSiteFactory(fx, tenant);
         var client = factory.Client();
 
-        using (var r = await client.GetAsync("/?palet=lacivert"))
+        using (var r = await client.GetAsync("/?palet=kapadokya"))
         {
             var html = await r.Content.ReadAsStringAsync();
-            Assert.Contains("<style>:root{--bg:#f7f8fa;", html);
-            Assert.Contains("<meta name=\"theme-color\" content=\"#f7f8fa\" media=\"(prefers-color-scheme: light)\" />", html);
-            Assert.Contains("<meta name=\"theme-color\" content=\"#0f131b\" media=\"(prefers-color-scheme: dark)\" />", html);
+            Assert.Contains(PaletteBlock("ufuk", "kapadokya"), html);
+            var chosen = PaletteOf("ufuk", "kapadokya");
+            Assert.Contains($"<meta name=\"theme-color\" content=\"{chosen.Light.Bg}\" media=\"(prefers-color-scheme: light)\" />", html);
+            Assert.Contains($"<meta name=\"theme-color\" content=\"{chosen.Dark.Bg}\" media=\"(prefers-color-scheme: dark)\" />", html);
             Assert.Equal("noindex, follow", RobotsHeader(r));
         }
-        // Başka temanın seti: önizleme parametresi biçimce geçerli (noindex) ama bu temada yok → temanın varsayılan seti.
-        using (var r = await client.GetAsync("/?palet=zeytin"))
+        // Palette of another theme: a known key (noindex), but not in this theme, so the theme's default is printed.
+        using (var r = await client.GetAsync("/?palet=kobalt"))
         {
-            Assert.Contains("<style>:root{--bg:#fbf8f3;", await r.Content.ReadAsStringAsync());
+            Assert.Contains(PaletteBlock("ufuk", "ege"), await r.Content.ReadAsStringAsync());
             Assert.Equal("noindex, follow", RobotsHeader(r));
         }
-        using (var r = await client.GetAsync("/?tema=paket&palet=zeytin"))
+        using (var r = await client.GetAsync("/?tema=kadran&palet=kobalt"))
         {
             var html = await r.Content.ReadAsStringAsync();
-            Assert.Matches(@"css/tema-paket\.[a-z0-9]+\.css", html);
-            Assert.Contains("<style>:root{--bg:#f2f2ec;", html);
-            Assert.Contains("<meta name=\"theme-color\" content=\"#f2f2ec\" media=\"(prefers-color-scheme: light)\" />", html);
+            Assert.Matches(@"css/tema-kadran\.[a-z0-9]+\.css", html);
+            Assert.Contains(PaletteBlock("kadran", "kobalt"), html);
         }
-        // Özel ana renk: yalnız KESİN #rrggbb (adreste %23); küçük harfle, Rgb'den yeniden yazılarak basılır.
+        // Own brand colour: only an EXACT #rrggbb (%23 in the address), printed in lower case from the parsed value.
         using (var r = await client.GetAsync("/?renk=%23C0392B"))
         {
-            Assert.Contains("--brand:#c0392b;", await r.Content.ReadAsStringAsync());
+            Assert.Contains(PaletteBlock("ufuk", "ege", "#c0392b"), await r.Content.ReadAsStringAsync());
             Assert.Equal("noindex, follow", RobotsHeader(r));
         }
 
-        // Geçersiz değerler yok sayılır: varsayılan görünüm, noindex YOK, ham değer sayfaya sızmaz.
+        // Invalid values are ignored: default look, NO noindex, and the raw value does not reach the page.
         foreach (var bad in new[]
                  {
-                     "/?palet=olmayan", "/?palet=LACIVERT;}", "/?renk=c0392b", "/?renk=%23c0392b;}", "/?renk=red",
-                     "/?renk=%23c0392b%3C%2Fstyle%3E", "/?palet=lacivert&palet=visne",
+                     "/?palet=olmayan", "/?palet=KAPADOKYA;}", "/?renk=c0392b", "/?renk=%23c0392b;}", "/?renk=red",
+                     "/?renk=%23c0392b%3C%2Fstyle%3E", "/?palet=kapadokya&palet=karadeniz",
                  })
         {
             using var r = await client.GetAsync(bad);
             var html = await r.Content.ReadAsStringAsync();
-            Assert.Contains("<style>:root{--bg:#fbf8f3;", html);
-            Assert.Contains("--brand:#0f6e5a;", html);
+            Assert.Contains(PaletteBlock("ufuk", "ege"), html);
             Assert.DoesNotContain("c0392b", html);
             Assert.True(RobotsHeader(r) is null, $"{bad}: {RobotsHeader(r)}");
         }
 
-        // 404 sayfası geçerli tema + palet + renk'i taşır (diğer parametreler düşer); durum 404 kalır.
-        // Paket/kiremit (#f3f2ee): #c0392b o zeminde ve kartta 3:1'i tutar → aynen basılır.
-        using (var r = await client.GetAsync("/yok/boyle/bir/adres?tema=paket&palet=kiremit&renk=%23c0392b&x=1"))
+        // The 404 page keeps a valid theme + palette + colour (other parameters are dropped) and stays a 404.
+        using (var r = await client.GetAsync("/yok/boyle/bir/adres?tema=tabela&palet=havalimani&renk=%23c0392b&x=1"))
         {
             var html = await r.Content.ReadAsStringAsync();
             Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
-            Assert.Matches(@"css/tema-paket\.[a-z0-9]+\.css", html);
-            Assert.Contains("<style>:root{--bg:#f3f2ee;", html);
-            Assert.Contains("--brand:#c0392b;", html);
+            Assert.Matches(@"css/tema-tabela\.[a-z0-9]+\.css", html);
+            Assert.Contains(PaletteBlock("tabela", "havalimani", "#c0392b"), html);
             Assert.Equal("noindex, follow", RobotsHeader(r));
         }
     }
 
-    /// <summary>Kayıtlı set ve özel ana renk basılır; önizleme kaydı ezer; kayıtlı set temaya ait değilse (tema sonradan
-    /// değişti — servis yalnız biçimi doğrular) temanın varsayılan seti basılır.</summary>
+    /// <summary>The stored palette and brand colour are printed and a preview overrides them; a stored palette that does not
+    /// belong to the theme (the theme was changed later) falls back to the theme's default.</summary>
     [Fact]
-    public async Task Kayitli_set_ve_ozel_renk_basilir_temaya_ait_olmayan_set_varsayilana_duser()
+    public async Task Stored_palette_and_colour_are_printed_and_a_foreign_palette_falls_back()
     {
-        var tenant = await SeedTenantAsync("kiyas", "kiremit", "#c0392b");
+        var tenant = await SeedTenantAsync("tabela", "havalimani", "#c0392b");
         using (var factory = new PublicSiteFactory(fx, tenant))
         {
             var client = factory.Client();
             var html = await client.GetStringAsync("/");
-            Assert.Matches(@"css/tema-kiyas\.[a-z0-9]+\.css", html);
-            Assert.Contains("<style>:root{--bg:#f7f5f2;", html);
-            Assert.Contains("--brand:#c0392b;", html); // #c0392b zeminde 3:1'i tutuyor → aynen
-            using var r = await client.GetAsync("/?palet=turkuaz&renk=%230b1f3a");
+            Assert.Matches(@"css/tema-tabela\.[a-z0-9]+\.css", html);
+            Assert.Contains(PaletteBlock("tabela", "havalimani", "#c0392b"), html);
+            using var r = await client.GetAsync("/?palet=devlet&renk=%230b1f3a");
             var preview = await r.Content.ReadAsStringAsync();
-            Assert.Contains("<style>:root{--bg:#f2f6f6;", preview);
-            Assert.Contains("--brand:#0b1f3a;", preview);
+            Assert.Contains(PaletteBlock("tabela", "devlet", "#0b1f3a"), preview);
         }
 
-        // Kayıtlı set başka temanın ("mavi" kıyas'ın) → anahtar'ın varsayılan seti.
-        var stale = await SeedTenantAsync("anahtar", "mavi");
+        var stale = await SeedTenantAsync("ufuk", "devlet"); // a palette of tabela
         using (var factory = new PublicSiteFactory(fx, stale))
-            Assert.Contains("<style>:root{--bg:#fbf8f3;", await factory.Client().GetStringAsync("/"));
+            Assert.Contains(PaletteBlock("ufuk", "ege"), await factory.Client().GetStringAsync("/"));
     }
 
-    // Eski önizleme bağlantıları KALICI çalışır: sökülen temalar ve daha eski takma adlar bugünkü karşılığına
-    // (tarife/pazar → anahtar, kontuar/rota → kiyas, vitrin → paket); yine önizleme sayılır (noindex), 404 sayfası da
-    // eşlenen temayla basılır. Kayıtlı tema paket: eşleme gerçekten temayı değiştiriyor.
+    // Preview links of removed themes keep working (still a preview: noindex; the 404 page too). The stored theme is
+    // kadran, so the alias really changes the theme.
     [Fact]
-    public async Task Eski_anahtarli_onizleme_yeni_temayla_basilir_ve_noindex()
+    public async Task Preview_with_an_old_key_shows_todays_theme_and_noindex()
     {
-        var tenant = await SeedTenantAsync("paket");
+        var tenant = await SeedTenantAsync("kadran");
         using var factory = new PublicSiteFactory(fx, tenant);
         var client = factory.Client();
 
-        foreach (var (legacy, current) in new[] { ("tarife", "anahtar"), ("pazar", "anahtar"), ("KONTUAR", "kiyas"), ("rota", "kiyas") })
+        foreach (var (legacy, current) in new[] { ("anahtar", "ufuk"), ("tarife", "ufuk"), ("KONTUAR", "tabela"), ("kiyas", "tabela") })
         {
             using (var r = await client.GetAsync($"/?tema={legacy}"))
             {
                 var html = await r.Content.ReadAsStringAsync();
                 Assert.Equal(HttpStatusCode.OK, r.StatusCode);
                 Assert.Contains($"data-tema=\"{current}\"", html);
-                Assert.Matches($@"css/{Path.GetFileNameWithoutExtension(SiteThemes.Resolve(current).CssPath)}\.[a-z0-9]+\.css", html);
-                Assert.Equal("noindex, follow", string.Join(",", r.Headers.GetValues("X-Robots-Tag")));
+                Assert.Matches($@"css/tema-{current}\.[a-z0-9]+\.css", html);
+                Assert.Equal("noindex, follow", RobotsHeader(r));
             }
             using (var r = await client.GetAsync($"/yok/boyle/bir/adres?tema={legacy}"))
             {
@@ -528,23 +525,20 @@ public sealed partial class PublicSiteThemeContractTests
                 Assert.Contains($"data-tema=\"{current}\"", await r.Content.ReadAsStringAsync());
             }
         }
-        using (var r = await client.GetAsync("/?tema=vitrin"))
-            Assert.Contains("data-tema=\"paket\"", await r.Content.ReadAsStringAsync());
-        using (var r = await client.GetAsync("/"))
-            Assert.Contains("data-tema=\"paket\"", await r.Content.ReadAsStringAsync());
+        foreach (var path in new[] { "/?tema=vitrin", "/?tema=paket", "/" })
+            Assert.Contains("data-tema=\"kadran\"", await client.GetStringAsync(path));
     }
 
-    // Migration'dan önce okunmuş / elle yazılmış eski değer de doğru temayı basar (site ham değeri normalize eder).
+    // A stored old value (read before the migration, or written by hand) still shows the right theme.
     [Fact]
-    public async Task Kayitli_eski_anahtar_yeni_temayla_basilir()
+    public async Task Stored_old_key_shows_todays_theme()
     {
         var tenant = await SeedTenantAsync(null);
-        await SeedSettingsRowAsync(tenant);           // ayar satırı tembel oluşur
-        await WriteRawThemeAsync(tenant, "vitrin");
+        await SeedSettingsRowAsync(tenant);           // the settings row is created lazily
+        await WriteRawThemeAsync(tenant, "kiyas");
 
         using var factory = new PublicSiteFactory(fx, tenant);
-        var html = await factory.Client().GetStringAsync("/");
-        Assert.Contains("data-tema=\"paket\"", html);
+        Assert.Contains("data-tema=\"tabela\"", await factory.Client().GetStringAsync("/"));
     }
 
     private async Task SeedSettingsRowAsync(Guid tenant)

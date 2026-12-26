@@ -1,0 +1,651 @@
+/* PRIMITIVES: raw values. Colour literals ONLY in this first :root block (structural test). They are the fallback for
+   the palette block that App.razor prints after this file, so they equal the default palette (UfukPalettes.cs). */
+:root {
+  --p-bg: #ffffff; --p-surface: #ffffff; --p-ink: #0b1b3a; --p-primary: #0052e0; --p-on-primary: #ffffff; --p-accent: #ffd400; --p-on-accent: #0b1b3a;
+  --p-night-bg: #071029; --p-night-surface: #0f1b3d; --p-night-ink: #eaf2ff; --p-night-primary: #2f69ff; --p-on-night-primary: #ffffff; --p-night-accent: #ffd400; --p-on-night-accent: #0b1b3a;
+  --p-scene-sky: #ff9ec4; --p-scene-sky-ink: #0b1b3a; --p-scene-glow: #ffc3db; --p-scene-sun: #ffd400; --p-scene-sun-ink: #0b1b3a;
+  --p-scene-dawn: #ffd400; --p-scene-dawn-ink: #0b1b3a; --p-scene-noon: #6fd6ff; --p-scene-noon-ink: #0b1b3a; --p-scene-sunset: #ff6a4d;
+  --p-scene-sunset-ink: #0b1b3a; --p-scene-late: #ff5c9d; --p-scene-late-ink: #0b1b3a; --p-scene-dusk: #5a2fd0; --p-scene-dusk-ink: #ffffff;
+  --p-scene-night: #2a1c8c; --p-scene-night-ink: #ffffff; --p-scene-deep: #0d1147; --p-scene-deep-ink: #ffffff; --p-scene-road: #1b2440;
+  --p-scene-road-ink: #ffffff; --p-scene-sea: #00a3d9; --p-scene-peak: #5a2fd0; --p-scene-far: #a98bff; --p-scene-line: #ffffff;
+  --p-scene-lamp: #ffd400;
+  --p-night-scene-sky: #241a86; --p-night-scene-sky-ink: #eaf2ff; --p-night-scene-glow: #3a2cb0; --p-night-scene-sun: #ffffff; --p-night-scene-sun-ink: #0b1b3a;
+  --p-night-scene-dawn: #006f87; --p-night-scene-dawn-ink: #eaf2ff; --p-night-scene-noon: #0a4fa8; --p-night-scene-noon-ink: #eaf2ff; --p-night-scene-sunset: #b3195f;
+  --p-night-scene-sunset-ink: #eaf2ff; --p-night-scene-late: #8a1782; --p-night-scene-late-ink: #eaf2ff; --p-night-scene-dusk: #5a2fd0; --p-night-scene-dusk-ink: #eaf2ff;
+  --p-night-scene-night: #24187a; --p-night-scene-night-ink: #eaf2ff; --p-night-scene-deep: #080a2b; --p-night-scene-deep-ink: #eaf2ff; --p-night-scene-road: #040718;
+  --p-night-scene-road-ink: #eaf2ff; --p-night-scene-sea: #006a9e; --p-night-scene-peak: #7a4dff; --p-night-scene-far: #4a35c4; --p-night-scene-line: #dbe4ff;
+  --p-night-scene-lamp: #ffd400;
+  --p-white: #ffffff;
+  --p-wa: #0b7a3e;             /* WhatsApp button: white text on #25d366 is only 1.98:1, on this green 5.4:1 */
+  --p-red-700: #b42318; --p-red-300: #ffb3a8; --p-green-700: #1c6b3f; --p-green-300: #a5dfba;
+  --p-shadow: rgb(0 0 0 / 70%);
+}
+
+/* =============================================================================
+   Theme "ufuk": one uninterrupted drive from first light to night.
+     - The home page is ONE road. It leaves the welcome area at the bottom right and changes sides in the strip of landscape
+       (.uf-band) at the top of every section (.uf-leg), then runs along that side (.uf-run). Every joint lies --lane from
+       the edge and is vertical, so any order and any number of sections fit together.
+     - The leg number, not the kind of section, gives the ground: --g0 (welcome) to --g10 (night).
+     - Photos are seen through a windscreen (.uf-view); prices lie on the dashboard below it.
+     - The company's own colour is the mountain of the first screen, the third leg, the hills above every other page, the
+       closing band, the car and the booking button.
+   Every class of this theme starts with `uf-`; shared classes live in base.css.
+   ============================================================================= */
+
+@font-face { font-family: "Ufuk Display Fallback"; src: local("Arial Bold"), local("Arial"); size-adjust: 103%; ascent-override: 108%; descent-override: 27%; line-gap-override: 0%; }
+@font-face { font-family: "Mulish Fallback"; src: local("Arial"); size-adjust: 104%; ascent-override: 97%; descent-override: 24%; line-gap-override: 0%; }
+
+/* SEMANTIC + COMPONENT (light scheme). The palette block overrides the colour tokens. */
+:root {
+  color-scheme: light;
+  --bg: var(--p-bg); --surface: var(--p-surface); --ink: var(--p-ink);
+  --brand: var(--p-primary); --on-brand: var(--p-on-primary);
+  --accent: var(--p-accent); --accent-ink: var(--p-on-accent);
+  --day-bg: var(--p-bg); --day-ink: var(--p-ink); --night-bg: var(--p-night-bg); --night-ink: var(--p-night-ink);
+  --scene-sky: var(--p-scene-sky); --scene-sky-ink: var(--p-scene-sky-ink); --scene-glow: var(--p-scene-glow); --scene-sun: var(--p-scene-sun); --scene-sun-ink: var(--p-scene-sun-ink);
+  --scene-dawn: var(--p-scene-dawn); --scene-dawn-ink: var(--p-scene-dawn-ink); --scene-noon: var(--p-scene-noon); --scene-noon-ink: var(--p-scene-noon-ink); --scene-sunset: var(--p-scene-sunset);
+  --scene-sunset-ink: var(--p-scene-sunset-ink); --scene-late: var(--p-scene-late); --scene-late-ink: var(--p-scene-late-ink); --scene-dusk: var(--p-scene-dusk); --scene-dusk-ink: var(--p-scene-dusk-ink);
+  --scene-night: var(--p-scene-night); --scene-night-ink: var(--p-scene-night-ink); --scene-deep: var(--p-scene-deep); --scene-deep-ink: var(--p-scene-deep-ink); --scene-road: var(--p-scene-road);
+  --scene-road-ink: var(--p-scene-road-ink); --scene-sea: var(--p-scene-sea); --scene-peak: var(--p-scene-peak); --scene-far: var(--p-scene-far); --scene-line: var(--p-scene-line);
+  --scene-lamp: var(--p-scene-lamp);
+  /* Same formulas in both schemes: they follow --bg and --ink. */
+  --bg-alt: color-mix(in srgb, var(--ink) 5%, var(--bg));
+  --surface-raised: var(--surface);
+  --ink-muted: color-mix(in srgb, var(--ink) 75%, var(--bg));
+  --ink-subtle: color-mix(in srgb, var(--ink) 66%, var(--bg));
+  --line: color-mix(in srgb, var(--ink) 16%, var(--bg));
+  --line-strong: color-mix(in srgb, var(--ink) 45%, var(--bg));
+  --brand-text: var(--brand);
+  --brand-soft: color-mix(in srgb, var(--brand) 14%, var(--bg));
+  --brand-fill: var(--brand);
+  --on-brand-fill: var(--on-brand);
+  --brand-ink: var(--on-brand);
+  --focus: var(--ink);
+  --danger: var(--p-red-700); --ok: var(--p-green-700);
+  --wa-bg: var(--p-wa); --wa-ink: var(--p-white);
+
+  --font-display: "Ufuk Display", "Ufuk Display Fallback", "Arial Black", Arial, sans-serif;
+  --font-body: "Mulish", "Mulish Fallback", system-ui, sans-serif;
+  /* Body 17px: iOS does not zoom into form fields. */
+  --step--1: .9375rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.375rem;
+  --step-2: clamp(1.625rem, 1.4rem + 1vw, 2.25rem);
+  --step-3: clamp(1.4375rem, .9rem + 2.4vw, 3.25rem);
+  --step-4: clamp(2.125rem, 1.35rem + 3.4vw, 4.5rem);
+  --step-5: clamp(2.75rem, 1.2rem + 6vw, 6.5rem);
+  --space-1: .5rem; --space-2: 1rem; --space-3: 1.5rem; --space-4: 2.5rem;
+  --space-5: 4rem; --space-6: 5rem; --space-7: 6.5rem; --space-8: 8rem;
+  --radius-s: 4px; --radius-m: 6px; --radius-l: 26px;
+  --shadow-1: 0 -8px 24px -18px var(--p-shadow);
+  --shadow-2: none;
+  --measure: 64ch;
+
+  /* One booking button on every page and every ground: the company's exact colour, edged with the ink that lies on it. */
+  --btn-bg: var(--brand-fill); --btn-ink: var(--on-brand-fill); --btn-edge: var(--on-brand-fill); --btn-radius: 6px;
+  --card-bg: var(--scene-road); --card-radius: 26px 26px 6px 6px; --card-border: transparent;
+  --field-bg: var(--surface); --field-border: var(--line-strong);
+  --price-ink: var(--ink); --price-mark: transparent;
+  --logo-plate: transparent;
+
+  /* Shaded side of a slope in the company's colour. The hue moves with the shade, or a yellow would turn brown. */
+  --brand-shade: color-mix(in oklab, var(--brand-fill) 80%, var(--scene-road));
+
+  /* The day, leg by leg. */
+  --g0: var(--brand-fill); --g1: var(--scene-dawn); --g2: var(--bg); --g3: var(--brand-fill); --g4: var(--scene-noon); --g5: var(--bg);
+  --g6: var(--scene-sunset); --g7: var(--scene-late); --g8: var(--scene-dusk); --g9: var(--scene-night); --g10: var(--scene-deep);
+
+  /* The page's own inks, for boards that stand on a coloured ground (a ground overrides --ink and its relatives). */
+  --page-ink: var(--ink); --page-muted: var(--ink-muted); --page-subtle: var(--ink-subtle); --page-line: var(--line);
+  --page-line-strong: var(--line-strong); --page-link: var(--brand-text); --page-focus: var(--focus);
+
+  /* Road width, distance of its middle line from the edge of the screen, height of a strip of landscape. */
+  --road: 40px; --lane: 24px; --band: 150px;
+  --side: 16px; --side-road: 62px;
+}
+@supports (color: oklch(from red l c h)) {
+  :root { --brand-shade: oklch(from var(--brand-fill) calc(l * .84) c calc(h - 16)); }
+}
+@media (min-width: 900px) {
+  :root {
+    --road: 84px; --lane: max(58px, (100% - 1160px) / 4); --band: max(290px, 20.2vw);
+    --side: max(24px, (100% - 1160px) / 2); --side-road: max(var(--lane) + 72px, var(--side));
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: var(--p-night-bg); --surface: var(--p-night-surface); --ink: var(--p-night-ink);
+    --brand: var(--p-night-primary); --on-brand: var(--p-on-night-primary);
+    --accent: var(--p-night-accent); --accent-ink: var(--p-on-night-accent);
+    --scene-sky: var(--p-night-scene-sky);   --scene-sky-ink: var(--p-night-scene-sky-ink);   --scene-glow: var(--p-night-scene-glow);   --scene-sun: var(--p-night-scene-sun);   --scene-sun-ink: var(--p-night-scene-sun-ink);
+    --scene-dawn: var(--p-night-scene-dawn);   --scene-dawn-ink: var(--p-night-scene-dawn-ink);   --scene-noon: var(--p-night-scene-noon);   --scene-noon-ink: var(--p-night-scene-noon-ink);   --scene-sunset: var(--p-night-scene-sunset);
+    --scene-sunset-ink: var(--p-night-scene-sunset-ink);   --scene-late: var(--p-night-scene-late);   --scene-late-ink: var(--p-night-scene-late-ink);   --scene-dusk: var(--p-night-scene-dusk);   --scene-dusk-ink: var(--p-night-scene-dusk-ink);
+    --scene-night: var(--p-night-scene-night);   --scene-night-ink: var(--p-night-scene-night-ink);   --scene-deep: var(--p-night-scene-deep);   --scene-deep-ink: var(--p-night-scene-deep-ink);   --scene-road: var(--p-night-scene-road);
+    --scene-road-ink: var(--p-night-scene-road-ink);   --scene-sea: var(--p-night-scene-sea);   --scene-peak: var(--p-night-scene-peak);   --scene-far: var(--p-night-scene-far);   --scene-line: var(--p-night-scene-line);
+    --scene-lamp: var(--p-night-scene-lamp);
+    --danger: var(--p-red-300); --ok: var(--p-green-300);
+    /* Most logos are dark lettering on transparent: in the dark they stand on the light scheme's ground. */
+    --logo-plate: var(--day-bg);
+    --beam: .4;
+  }
+}
+
+/* ---- Ground rules ---- */
+main { overflow-x: clip; }
+.page { position: relative; font-synthesis: none; } /* the display face has one weight; a faked bold smears it */
+h1, h2, h3 { font-weight: 400; line-height: 1.02; letter-spacing: -.01em; overflow-wrap: break-word; }
+h3 { line-height: 1.12; }
+.btn { font: 800 1.0625rem/1.1 var(--font-body); border-width: 2px; padding-inline: 1.25rem; }
+.btn-brand:hover { background: var(--btn-bg); box-shadow: inset 0 0 0 2px var(--btn-ink); }
+.btn-wa { background: var(--wa-bg); color: var(--wa-ink); }
+.uf-btn-line { border-color: currentColor; color: inherit; }
+.uf-btn-line:hover { box-shadow: inset 0 0 0 1px currentColor; color: inherit; }
+/* Room for a thumb: vertical padding of an inline link enlarges the target and moves nothing. */
+main :is(p, li, dd) > a:only-child:not(.btn, .uf-link) { padding-block: .75rem; }
+.uf-link + span { margin-left: .5rem; }
+.uf-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 800; color: inherit; text-decoration-thickness: 2px; }
+.altbar .btn { padding-inline: .75rem; }
+.stay-total strong, .tutar, .sonuc-ozet strong { font-weight: 400; }
+
+/* ---- Colours of the drawings ---- */
+.uf-symbols { position: absolute; }
+.uf-c-ground { fill: var(--ground); }
+.uf-c-peak { fill: var(--peak, var(--scene-peak)); }
+.uf-c-shade { fill: var(--shade, var(--scene-road)); opacity: var(--shade-alpha, .28); }
+.uf-c-far { fill: var(--scene-far); }
+.uf-c-pine { fill: var(--peak, var(--scene-peak)); }
+.uf-c-line { fill: var(--scene-line); }
+.uf-c-road { fill: var(--scene-road); }
+.uf-c-sea { fill: var(--scene-sea); }
+.uf-c-sun { fill: var(--scene-sun); }
+.uf-c-glow { fill: var(--scene-glow); }
+.uf-c-lamp { fill: var(--scene-lamp); }
+.uf-c-night { fill: var(--scene-night); }
+.uf-c-brand { fill: var(--brand-fill); }
+.uf-stroke { fill: none; stroke: var(--peak, var(--scene-peak)); stroke-width: 6; }
+.uf-thin { stroke-width: 2; }
+.uf-cone { fill: var(--scene-lamp); opacity: .3; }
+.uf-car-paint { fill: var(--brand-fill); stroke: var(--scene-line); stroke-width: 2.5; }
+.uf-car-glass { fill: var(--scene-road); }
+.uf-car-bag { fill: var(--scene-lamp); stroke: var(--scene-road); stroke-width: 2; }
+.uf-car-light { fill: var(--scene-line); }
+.uf-beam { fill: color-mix(in oklab, var(--scene-lamp) 45%, var(--scene-line)); opacity: var(--beam, 0); }
+
+/* ---- Road ---- */
+.uf-band { position: relative; height: var(--band); margin-top: -1px; background: var(--from); }
+.uf-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.uf-front { z-index: 4; }
+.uf-lane { position: absolute; inset: 0 var(--lane); }
+.uf-road { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; }
+.uf-road path { vector-effect: non-scaling-stroke; }
+.uf-road-edge { stroke: var(--scene-line); stroke-width: var(--road); }
+.uf-road-tar { stroke: var(--scene-road); stroke-width: calc(var(--road) - 6px); }
+.uf-road-dash { stroke: var(--scene-line); stroke-width: 4px; stroke-dasharray: 22 22; }
+.uf-run, .page[data-page="inner"] main::after {
+  position: absolute; z-index: 1; box-sizing: border-box; right: calc(var(--lane) - var(--road) / 2); width: var(--road); border-inline: 3px solid var(--scene-line);
+  background: linear-gradient(var(--scene-line) 50%, transparent 0) 50% 11px / 4px 44px repeat-y, var(--scene-road);
+}
+.uf-run { top: calc(var(--band) - 2px); bottom: 0; }
+.uf-left > .uf-run { right: auto; left: calc(var(--lane) - var(--road) / 2); }
+.uf-leg:not(.uf-left) > .uf-band .uf-road { transform: scaleX(-1); }
+.uf-car { position: absolute; z-index: 3; width: 48px; height: 24px; }
+.uf-car svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.uf-lit { --beam: .4; }
+
+/* ---- A section of the home page ---- */
+.uf-leg, .uf-footer { position: relative; overflow-x: clip; background-color: var(--ground); color: var(--ground-ink); }
+.uf-g1 { --ground: var(--g1); --ground-ink: var(--scene-dawn-ink); }
+.uf-g2 { --ground: var(--g2); --ground-ink: var(--page-ink); }
+.uf-g3 { --ground: var(--g3); --ground-ink: var(--on-brand-fill); }
+.uf-g4 { --ground: var(--g4); --ground-ink: var(--scene-noon-ink); }
+.uf-g5 { --ground: var(--g5); --ground-ink: var(--page-ink); }
+.uf-g6 { --ground: var(--g6); --ground-ink: var(--scene-sunset-ink); }
+.uf-g7 { --ground: var(--g7); --ground-ink: var(--scene-late-ink); }
+.uf-g8 { --ground: var(--g8); --ground-ink: var(--scene-dusk-ink); }
+.uf-g9 { --ground: var(--g9); --ground-ink: var(--scene-night-ink); }
+.uf-g10, .uf-footer { --ground: var(--g10); --ground-ink: var(--scene-deep-ink); }
+/* Stars stay in the drawings: behind text they read as specks on the letters. */
+.uf-g10 > .uf-band, .uf-footer > .uf-band {
+  background-image:
+    radial-gradient(circle 1.6px at 70px 40px, var(--scene-line) 96%, transparent),
+    radial-gradient(circle 1.2px at 260px 150px, var(--scene-line) 96%, transparent),
+    radial-gradient(circle 2px at 390px 70px, var(--scene-line) 96%, transparent),
+    radial-gradient(circle 1.2px at 160px 230px, var(--scene-line) 96%, transparent);
+  background-size: 470px 290px;
+}
+.uf-leg, .uf-hero, .uf-footer, .cta-bant {
+  --ink: var(--ground-ink); --ink-muted: var(--ground-ink); --ink-subtle: var(--ground-ink); --brand-text: var(--ground-ink); --focus: var(--ground-ink);
+  --line: color-mix(in srgb, var(--ground-ink) 30%, transparent); --line-strong: color-mix(in srgb, var(--ground-ink) 55%, transparent);
+}
+.uf-hero .arama, .uf-houses li, .uf-menu ul {
+  --ink: var(--page-ink); --ink-muted: var(--page-muted); --ink-subtle: var(--page-subtle); --line: var(--page-line);
+  --line-strong: var(--page-line-strong); --brand-text: var(--page-link); --focus: var(--page-focus);
+  background: var(--surface); color: var(--page-ink);
+}
+.uf-stop { position: relative; padding: 2.25rem var(--side-road) 3.5rem var(--side); }
+.uf-left > .uf-stop { padding-left: var(--side-road); padding-right: var(--side); }
+.uf-stop h2 { margin-bottom: 1.25rem; font-size: var(--step-4); }
+.uf-stop .giris { max-width: 58ch; color: inherit; }
+.uf-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem 4rem; align-items: center; }
+@media (min-width: 900px) {
+  .uf-stop { padding-block: 3.5rem 5.5rem; }
+  .uf-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .uf-split-wide { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+}
+
+/* ---- Welcome area ---- */
+.uf-hero { --ground-ink: var(--on-brand-fill); position: relative; overflow-x: clip; background: var(--scene-sky); color: var(--on-brand-fill); }
+.uf-sun {
+  position: absolute; top: 62px; left: calc(76% - 78px); display: grid; justify-items: center; align-content: start; width: 156px; height: 156px; padding-top: 8px;
+  border-radius: 50%; background: var(--scene-sun); box-shadow: 0 0 0 20px var(--scene-glow); color: var(--scene-sun-ink); text-align: center;
+}
+.uf-sun a, .uf-sun p { display: grid; justify-items: center; margin: 0; color: inherit; text-decoration: none; }
+.uf-sun a:hover span { text-decoration: underline; }
+.uf-sun strong { font: 400 2.5rem/1.25 var(--font-display); }
+.uf-sun span { max-width: 13ch; font-size: .8125rem; font-weight: 700; line-height: 1.15; }
+.uf-sun p strong { font-size: 1.625rem; }
+.uf-land { position: absolute; inset: 104px 0 0; pointer-events: none; }
+.uf-land i { position: absolute; inset: 0; }
+.uf-land-far { background: var(--scene-far); clip-path: polygon(50% 60px, 60% 24px, 70% 84px, 88% 92px, 96% 62px, 100% 74px, 100% 150px, 50% 150px); }
+.uf-land-near { background: var(--brand-fill); clip-path: polygon(0 88px, 13% 56px, 22% 70px, 46% 0, 56% 34px, 62% 28px, 80% 84px, 90% 78px, 100% 96px, 100% 100%, 0 100%); }
+.uf-land-shade { background: var(--brand-shade); clip-path: polygon(46% 0, 56% 34px, 62% 28px, 80% 84px, 90% 78px, 100% 96px, 100% 74%, 87% 160px, 74% 104px, 58% 66px, 50% 40px); }
+.uf-land-snow { background: var(--scene-line); clip-path: polygon(46% 0, 56% 34px, 53% 30px, 50% 42px, 46% 25px, 42% 40px, 39% 28px, 35% 33px); }
+.uf-hairpin { position: absolute; }
+.uf-hairpin-wide { display: none; }
+.uf-hairpin-tall { top: 78px; right: calc(var(--lane) - 22px); width: 100px; height: 72px; }
+.uf-land > .uf-run { top: 148px; }
+.uf-land .uf-car { --start: 12%; top: var(--start); left: 50%; margin: -12px 0 0 -24px; transform: rotate(90deg); }
+/* Its empty top lies over the sun, which is a link. */
+.uf-start { padding-top: 212px; padding-bottom: 2rem; pointer-events: none; }
+.uf-start > * { pointer-events: auto; }
+.uf-start h1 { margin-bottom: .75rem; font-size: var(--step-5); line-height: .98; }
+.uf-start .uf-title-l { font-size: calc(var(--step-5) * .78); }
+.uf-start .uf-title-xl { font-size: calc(var(--step-5) * .56); }
+.uf-lead { font-size: 1.0625rem; line-height: 1.4; max-width: 46ch; }
+.uf-hero .arama { gap: .625rem; padding: .75rem; border: 0; border-radius: 6px; }
+.uf-hero .alan input, .uf-hero .alan select { font-size: 1rem; padding-inline: .5rem; }
+.uf-trust { display: flex; flex-wrap: wrap; gap: .25rem 1.75rem; margin: 1rem 0 0; padding: 0; list-style: none; font-weight: 700; }
+.uf-hero .uf-view { margin-top: 1.5rem; }
+@media (min-width: 600px) and (max-width: 899px) {
+  .uf-hero .uf-view { max-width: 460px; }
+  .uf-hero .arama-satir { grid-template-columns: minmax(0, 1fr) auto; }
+  .uf-hero .arama-satir .arama-tarihler { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  .uf-hero { min-height: 890px; }
+  .uf-sun { top: 118px; left: calc(82% - 205px); width: 410px; height: 410px; padding-top: 34px; box-shadow: 0 0 0 48px var(--scene-glow), 0 0 0 49px var(--scene-glow); }
+  .uf-sun strong { font-size: 8.5rem; line-height: 1.22; }
+  .uf-sun p strong { margin-top: 1.5rem; font-size: 4.5rem; }
+  .uf-sun span { max-width: 20ch; font-size: 1.125rem; }
+  .uf-land { inset: 96px 0 0; }
+  .uf-land-far { clip-path: polygon(55% 280px, 64% 176px, 72% 330px, 90% 330px, 97% 238px, 100% 262px, 100% 420px, 55% 420px); }
+  .uf-land-near { clip-path: polygon(0 176px, 9% 120px, 16% 152px, 40% 0, 47% 60px, 52% 44px, 79% 330px, 88% 304px, 100% 352px, 100% 100%, 0 100%); }
+  .uf-land-shade { clip-path: polygon(40% 0, 47% 60px, 52% 44px, 79% 330px, 88% 304px, 100% 352px, 100% 84%, 72% 480px, 63% 250px, 51% 140px, 43% 70px); }
+  .uf-land-snow { clip-path: polygon(40% 0, 47% 60px, 45.4% 62px, 43.6% 42px, 42% 80px, 39.6% 52px, 37.2% 88px, 35% 62px, 32.6% 46px); }
+  .uf-hairpin-wide { display: block; top: 322px; right: calc(var(--lane) - 70px); width: 480px; height: 440px; }
+  .uf-hairpin-tall { display: none; }
+  .uf-land > .uf-run { top: 757px; }
+  .uf-car { width: 84px; height: 42px; }
+  .uf-land .uf-car { --start: -86px; margin: -21px 0 0 -42px; }
+  .uf-hero-photo .uf-land .uf-car { --start: 24%; }
+  .uf-start { padding-top: 268px; padding-bottom: 3rem; }
+  .uf-words { max-width: min(47rem, 60%); }
+  .uf-lead { font-size: 1.25rem; }
+  .uf-start .arama { max-width: 900px; margin-top: 1.75rem; padding: 1rem; }
+  .uf-hero-photo .uf-start { display: grid; grid-template-columns: minmax(0, 1fr) min(36%, 460px); gap: 0 2.5rem; align-content: start; }
+  .uf-hero-photo .uf-words { max-width: none; }
+  .uf-hero-photo .uf-start > * { grid-column: 1; }
+  .uf-hero-photo .uf-view { grid-area: 1 / 2 / 5; align-self: end; margin: 210px 0 0; }
+  .uf-hero-photo .uf-start h1:not([class]) { font-size: min(var(--step-5), 5.75rem); }
+  .uf-hero-photo .uf-hairpin-wide { display: none; }
+  .uf-hero-photo .uf-hairpin-tall { display: block; top: 322px; right: calc(var(--lane) - 46px); width: 210px; height: 151px; }
+  .uf-hero-photo .uf-land > .uf-run { top: 470px; }
+}
+@media (min-width: 1000px) {
+  .arama-satir { grid-template-columns: minmax(0, 7fr) minmax(0, 2fr) auto; }
+  .arama-satir:not(:has(select)) { grid-template-columns: minmax(0, 1fr) auto; }
+  .arama-satir .arama-tarihler { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .uf-hero-photo .arama-satir { grid-template-columns: minmax(0, 1fr) auto; }
+  .uf-hero-photo .arama-satir .arama-tarihler { grid-column: 1 / -1; }
+}
+
+/* ---- Windscreen: pillars at the sides, mirror at the top, edge of the dashboard below. Only the corners of the photo are
+   cut, so the car stays whole. ---- */
+.uf-view { position: relative; overflow: hidden; aspect-ratio: 3 / 2; padding: 8px 8px 0; border-radius: 26px 26px 0 0; background: var(--scene-road); }
+.uf-view img, .uf-view .siluet { display: block; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; object-fit: cover; clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%); background: var(--scene-noon); }
+.uf-view .siluet { padding: 12% 16% 4%; color: var(--brand-fill); }
+.uf-view::before { content: ""; position: absolute; z-index: 1; top: 0; left: 38%; width: 24%; height: 11%; border-radius: 0 0 12px 12px; background: var(--scene-road); }
+.uf-view::after { content: ""; position: absolute; right: 0; bottom: -1px; left: 0; height: 7%; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: var(--scene-road); }
+.uf-stop > .uf-view, .uf-split > .uf-view { border-radius: 30px 30px 8px 8px; }
+
+/* ---- Cars on the home page, similar cars, 404 ---- */
+.uf-rides { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 1.5rem; margin: 1.75rem 0 0; padding: 0; list-style: none; }
+.uf-rides li { min-width: 0; }
+.uf-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; }
+.uf-rides .uf-card { --focus: var(--scene-road-ink); grid-template-rows: auto 1fr auto auto; border-radius: var(--card-radius); background: var(--card-bg); color: var(--scene-road-ink); }
+.uf-rides .uf-card > :not(.uf-view, .uf-badge) { padding-inline: 1.125rem; }
+.uf-name h3 { margin: 0 0 .25rem; font-size: 1.25rem; }
+.uf-name h3 a { color: inherit; text-decoration: none; }
+.uf-name h3 a::after { content: ""; position: absolute; inset: 0; }
+.uf-card:hover h3 a { text-decoration: underline; }
+.uf-name p { margin: 0; font-size: .875rem; line-height: 1.35; }
+.uf-rides .uf-name { padding-top: .5rem; }
+.uf-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .4rem; margin: 0; font-weight: 700; }
+.uf-price strong { font: 400 2.125rem/1.1 var(--font-display); white-space: nowrap; }
+.uf-rides .uf-price strong, .uf-board .uf-price strong, .uf-board .stay-total strong { color: var(--scene-lamp); }
+.uf-per { margin: 0; font-size: .875rem; }
+.uf-rides .uf-pay { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; padding-top: .5rem; }
+.uf-go { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
+.uf-go > a { position: relative; z-index: 1; }
+.uf-rides .uf-go { gap: 0 .875rem; padding-block: .75rem 1rem; }
+.uf-rides .uf-go .btn { padding-inline: .875rem; font-size: 1rem; }
+.uf-badge { position: absolute; z-index: 1; top: 14px; left: 0; margin: 0; padding: .3rem .7rem; background: var(--scene-sun); color: var(--scene-sun-ink); font-size: .8125rem; font-weight: 800; }
+.uf-all { margin: 1.25rem 0 0; font-size: 1.25rem; }
+@media screen and (max-width: 719px) {
+  .uf-fleet .uf-rides li:nth-child(n + 5) { display: none; }
+  .uf-fleet .uf-rides { gap: 1.125rem; }
+}
+
+@media (min-width: 1240px) { .uf-rides:has(> li:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; } }
+
+/* A company with one car: that car gets the width of three. */
+@media (min-width: 900px) {
+  .uf-rides:has(> li:only-child) { grid-template-columns: minmax(0, 860px); }
+  .uf-rides > li:only-child .uf-card { grid-template: "view name" 1fr "view pay" auto "view go" auto / minmax(0, 11fr) minmax(0, 9fr); }
+  .uf-rides > li:only-child .uf-view { grid-area: view; }
+  .uf-rides > li:only-child .uf-name { grid-area: name; padding-top: 2rem; }
+  .uf-rides > li:only-child .uf-name h3 { font-size: 2rem; }
+  .uf-rides > li:only-child .uf-pay { grid-area: pay; }
+  .uf-rides > li:only-child .uf-price strong { font-size: 3rem; }
+  .uf-rides > li:only-child .uf-go { grid-area: go; padding-bottom: 1.75rem; }
+}
+
+/* ---- Results: two or three cars on a phone screen, the total first ---- */
+.uf-results { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+.uf-results li { min-width: 0; padding-block: .75rem 1rem; content-visibility: auto; contain-intrinsic-size: auto 180px; background: linear-gradient(90deg, var(--brand-fill) 60%, transparent 0) 0 100% / 30px 4px repeat-x; }
+.uf-results li:last-child { background: none; }
+.uf-results .uf-card { grid-template: "view name name" auto "pay pay go" auto / 124px minmax(0, 1fr) auto; gap: .5rem .75rem; align-items: center; height: auto; }
+.uf-results .uf-view { grid-area: view; padding: 5px 5px 0; border-radius: 16px 16px 4px 4px; }
+.uf-results .uf-name { grid-area: name; align-self: start; }
+.uf-results .uf-name h3 { font-size: 1.1875rem; }
+.uf-results .uf-name p { color: var(--ink-muted); }
+.uf-results .uf-pay { grid-area: pay; }
+.uf-results .uf-price strong { font-size: 1.75rem; }
+.uf-results .uf-per { font-size: .8125rem; line-height: 1.3; letter-spacing: -.01em; }
+.uf-results .uf-go { grid-area: go; justify-content: flex-end; }
+.uf-results .uf-go .btn { padding-inline: .75rem; font-size: 1rem; }
+.uf-results .uf-badge { top: .5rem; }
+@media (max-width: 351px) { .uf-results .uf-card { grid-template: "view name" auto "pay pay" auto "go go" auto / 110px minmax(0, 1fr); } .uf-results .uf-go .btn { flex: 1; } }
+@media screen and (max-width: 719px) { .uf-results .uf-go .uf-link { display: none; } } /* WhatsApp is in the bar below */
+@media (min-width: 720px) {
+  .uf-results .uf-card { grid-template: "view name" 1fr "view pay" auto "view go" auto / 240px minmax(0, 1fr); gap: .5rem 1.25rem; }
+  .uf-results .uf-go { justify-content: flex-start; }
+  .uf-results .uf-price strong { font-size: 2.125rem; }
+}
+@media (min-width: 1100px) {
+  .uf-results { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; }
+  .uf-results li:nth-last-child(2):nth-child(odd) { background: none; }
+}
+.uf-chips { display: flex; flex-wrap: wrap; gap: .25rem 1.75rem; margin: 1.5rem 0 0; padding: 0; list-style: none; font-weight: 700; }
+.uf-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin: .5rem 0; }
+.uf-tools .sonuc-ozet { flex: 1 1 12rem; margin: 0; }
+.uf-tools .fleet-filter { margin: 0; border: 2px solid currentColor; }
+.uf-tools .fleet-filter[open] { flex-basis: 100%; }
+.uf-tools .fleet-filter > summary { min-height: 44px; font-weight: 800; }
+.not-kutu { background: var(--scene-sun); color: var(--scene-sun-ink); border-left: 0; border-radius: var(--radius-m); font-weight: 700; }
+.not-kutu.hata { background: var(--surface); color: var(--ink); border: 3px solid var(--danger); }
+.alan, .not-kutu { scroll-margin-top: 1.5rem; }
+/* What went wrong comes directly below the heading: under the form it would lie behind the bar of a phone. */
+.sayfa-ust:has(> .not-kutu) { display: flex; flex-direction: column; }
+.sayfa-ust:has(> .not-kutu) > h1 { order: -2; }
+.sayfa-ust > .not-kutu { order: -1; margin: 0 0 1rem; }
+/* No car: the answer fits on the first screen, the explanation of the search makes room for it. */
+.sayfa-ust:has(+ .wrap > .bos-durum) > .giris { display: none; }
+.sayfa-ust:has(+ .wrap > .bos-durum) { padding-bottom: 0; }
+.bos-durum { margin: 1rem 0 2rem; padding: 1.25rem; border: 0; border-radius: var(--radius-m); background: var(--scene-sun); color: var(--scene-sun-ink); --ink: var(--scene-sun-ink); --ink-muted: var(--scene-sun-ink); --brand-text: var(--scene-sun-ink); --focus: var(--scene-sun-ink); }
+.bos-durum h2 { margin-bottom: .5rem; color: inherit; }
+.bos-durum p { color: inherit; }
+@media screen and (max-width: 719px) {
+  main:has(.search-again) .yol { display: none; }
+  main:has(.search-again) .sayfa-ust { padding-block: .75rem 0; }
+  main:has(.search-again) h1 { margin: 0; }
+  .sonuc-ozet strong { font-size: 1.25rem; }
+  .sonuc-ozet .muted { font-size: .8125rem; line-height: 1.3; }
+}
+
+/* ---- Other sections of the home page ---- */
+.uf-steps { display: grid; gap: 1.75rem; margin: 0; padding: 0; list-style: none; }
+.uf-steps h3 { margin-bottom: .4rem; font-size: 1.625rem; }
+.uf-steps p { margin: 0; max-width: 36ch; }
+.uf-steps li { padding-left: 1.25rem; border-left: 5px solid currentColor; }
+@media (min-width: 900px) {
+  .uf-steps { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0; }
+  /* A piece of road under the steps, with a stop at each of them. */
+  .uf-steps li { position: relative; padding: 4.5rem 2rem 0 0; border: 0; }
+  .uf-steps li::before { content: ""; position: absolute; inset: 0 0 auto; height: 34px; border-block: 3px solid var(--scene-line); background: linear-gradient(90deg, var(--scene-line) 50%, transparent 0) 0 50% / 44px 4px repeat-x, var(--scene-road); }
+  .uf-steps li::after { content: ""; position: absolute; top: -9px; left: 0; width: 52px; height: 52px; border: 10px solid var(--scene-line); border-radius: 50%; background: var(--scene-sunset); }
+}
+.uf-facts { margin: 0; }
+.uf-facts > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: .15rem 1.5rem; padding: .8rem 0; border-top: 2px solid var(--line-strong); }
+.uf-facts > div:last-child { border-bottom: 2px solid var(--line-strong); }
+.uf-facts dt { font: 400 1.25rem/1.2 var(--font-display); }
+.uf-facts dd { margin: 0; }
+@media (min-width: 560px) { .uf-facts > div { grid-template-columns: 9rem minmax(0, 1fr); align-items: baseline; } }
+.uf-disc { display: grid; justify-items: center; align-content: center; justify-self: center; width: clamp(240px, 36vw, 380px); max-width: 100%; aspect-ratio: 1; margin: 0; border-radius: 50%; background: var(--scene-sun); color: var(--scene-sun-ink); text-align: center; }
+.uf-g1 .uf-disc { background: var(--scene-sunset); color: var(--scene-sunset-ink); }
+.uf-disc strong { font: 400 clamp(5rem, 3.5rem + 6vw, 9rem)/1.24 var(--font-display); }
+.uf-disc span { font-size: 1.125rem; font-weight: 800; }
+.uf-houses { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 1.25rem; margin: 1.75rem 0 0; padding: 0; list-style: none; }
+.uf-houses li { min-width: 0; max-width: 480px; padding: 3.75rem 1.25rem .5rem; clip-path: polygon(0 3rem, 50% 0, 100% 3rem, 100% 100%, 0 100%); }
+.uf-g2 .uf-houses li, .uf-g5 .uf-houses li { /* the ground is already the page colour here */
+  --ink: var(--scene-noon-ink); --ink-muted: var(--scene-noon-ink); --ink-subtle: var(--scene-noon-ink); --brand-text: var(--scene-noon-ink); --focus: var(--scene-noon-ink);
+  background: var(--scene-noon); color: var(--scene-noon-ink);
+}
+.uf-houses h3 { font-size: 1.5rem; }
+.uf-houses p { margin-bottom: .5rem; }
+.uf-hours span { display: block; }
+.uf-hours span:first-child { font-size: .875rem; color: var(--ink-muted); }
+.uf-door { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.uf-posts { display: grid; margin: 0; padding: 0; list-style: none; }
+.uf-posts li { position: relative; padding: 1.25rem 0; border-top: 2px solid var(--line-strong); }
+.uf-posts h3 { margin-bottom: .4rem; font-size: var(--step-2); }
+.uf-posts a { color: inherit; text-decoration: none; }
+.uf-posts a::after { content: ""; position: absolute; inset: 0; }
+.uf-posts li:hover a { text-decoration: underline; }
+.uf-posts p { margin: 0; max-width: 60ch; }
+.sss-liste { border-top: 2px solid var(--line-strong); }
+.sss { border-bottom: 2px solid var(--line-strong); }
+.sss > summary { font: 800 1.125rem/1.3 var(--font-body); }
+.uf-calls, .cta-dugmeler { display: flex; flex-wrap: wrap; gap: .75rem; }
+.uf-contact h2 { font-size: var(--step-5); }
+
+/* ---- Bar ---- */
+.uf-top { --sky: var(--scene-sky); --sky-ink: var(--scene-sky-ink); position: relative; z-index: 20; background: var(--sky); color: var(--sky-ink); --focus: var(--sky-ink); }
+.uf-at-home { position: absolute; inset: 0 0 auto; background: none; }
+.uf-bar { position: relative; z-index: 6; display: flex; align-items: center; gap: 1.5rem; min-height: 56px; padding-inline: var(--side); }
+.uf-brand { display: inline-flex; align-items: center; min-width: 0; min-height: 44px; margin-right: auto; color: inherit; text-decoration: none; }
+.uf-brand img { display: block; width: auto; height: 38px; max-width: 170px; object-fit: contain; object-position: left center; background: var(--logo-plate); border-radius: var(--radius-s); }
+.uf-brand .marka-ad { font: 400 1.375rem/1.05 var(--font-display); overflow-wrap: anywhere; }
+.uf-nav a, .uf-bar-tel, .uf-bar-wa { white-space: nowrap; }
+.uf-nav a, .uf-bar-tel { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 700; text-decoration: none; }
+.uf-nav a:hover, .uf-bar-tel:hover { text-decoration: underline; }
+.uf-nav, .uf-bar-tel, .uf-bar-wa { display: none; } /* phones: the bar at the bottom of the screen has them */
+.uf-menu { position: relative; }
+.uf-menu > summary { display: flex; align-items: center; min-height: 44px; padding-inline: 1rem; border: 2px solid currentColor; border-radius: 6px; font-weight: 800; list-style: none; cursor: pointer; }
+.uf-menu > summary::-webkit-details-marker { display: none; }
+.uf-menu ul { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; min-width: 240px; margin: 0; padding: .5rem 0; border: 2px solid var(--page-ink); border-radius: 6px; list-style: none; }
+.uf-menu ul a { display: flex; align-items: center; min-height: 48px; padding-inline: 1.125rem; color: inherit; font-weight: 700; text-decoration: none; }
+@media (prefers-color-scheme: dark) { .uf-brand img { padding: .3rem .5rem; } }
+@media (min-width: 900px) {
+  .uf-bar { min-height: 84px; }
+  .uf-brand img { height: 46px; max-width: 220px; }
+  .uf-brand .marka-ad { font-size: 1.625rem; }
+  .uf-bar-wa { display: inline-flex; }
+  .uf-nav { display: flex; flex: none; gap: 1.5rem; }
+  .uf-menu { display: none; }
+}
+@media (min-width: 1100px) { .uf-bar-tel { display: inline-flex; } }
+
+/* ---- Strip of the drive above every page but the home page ---- */
+.uf-vista { --from: var(--sky); --ground: var(--bg); --peak: var(--brand-fill); --shade: var(--brand-shade); --shade-alpha: 1; --at: 30%; --road: 22px; --band: 72px; overflow: clip; background: linear-gradient(var(--from) 55%, var(--ground) 0); }
+.uf-at-search { --at: 20%; }
+.uf-at-car { --sky: var(--scene-noon); --sky-ink: var(--scene-noon-ink); }
+.uf-at-form { --sky: var(--scene-sunset); --sky-ink: var(--scene-sunset-ink); }
+.uf-at-done { --sky: var(--scene-night); --sky-ink: var(--scene-night-ink); --beam: .4; --logo-plate: var(--day-bg); }
+.uf-at-done .uf-brand img { padding: .3rem .5rem; }
+.uf-at-search .uf-vista { --at: 22%; }
+.uf-at-car .uf-vista { --at: 42%; }
+.uf-at-form .uf-vista { --at: 64%; }
+.uf-at-done .uf-vista { --at: 84%; }
+.uf-vista-sun { position: absolute; top: 50%; left: 72%; width: 66px; height: 66px; margin-top: -33px; border-radius: 50%; background: var(--scene-sun); clip-path: inset(0 0 50%); }
+.uf-at-form .uf-vista-sun, .uf-at-done .uf-vista-sun { display: none; }
+.uf-vista .uf-road:first-child { display: none; }
+.uf-vista .uf-road-edge { stroke-width: 22px; }
+.uf-vista .uf-road-tar { stroke-width: 18px; }
+.uf-vista .uf-road-dash { stroke-width: 2px; stroke-dasharray: 11 11; }
+.uf-vista .uf-car { top: 50%; left: var(--at); width: 38px; height: 19px; margin: -9.5px 0 0 -19px; }
+@media (min-width: 900px) {
+  .uf-vista { --road: 60px; --band: 190px; }
+  .uf-vista .uf-art { transform: scaleY(.64); }
+  .uf-vista-sun { width: 184px; height: 184px; margin-top: -92px; }
+  .uf-vista .uf-road-edge { stroke-width: 60px; }
+  .uf-vista .uf-road-tar { stroke-width: 54px; }
+  .uf-vista .uf-road-dash { stroke-width: 4px; stroke-dasharray: 22 22; }
+  .uf-vista .uf-car { width: 84px; height: 42px; margin: -21px 0 0 -42px; }
+}
+@media (min-width: 1700px) { .uf-vista .uf-art { transform: scaleY(.48); } }
+@media (min-width: 2200px) { .uf-vista .uf-art { transform: scaleY(.35); } }
+/* Wide enough for the road to turn down into the margin and run to the footer. */
+.page[data-page="inner"] main { position: relative; }
+@media (min-width: 1400px) {
+  .page[data-page="inner"] { --road: 60px; }
+  .page[data-page="inner"] main::after { content: ""; top: -4px; bottom: 0; }
+  .uf-vista .uf-road:first-child { display: block; }
+  .uf-vista .uf-road:nth-child(2) { display: none; }
+}
+
+/* ---- Listing page: at the wheel ---- */
+.uf-cockpit { display: grid; grid-template-columns: minmax(0, 1fr); padding-top: .75rem; }
+.uf-cockpit-name h1 { margin-bottom: .25rem; }
+.uf-cockpit-name p { margin-bottom: .75rem; color: var(--ink-muted); }
+.uf-board { --focus: var(--scene-road-ink); padding: .5rem 1.125rem 1.25rem; border-radius: 0 0 8px 8px; background: var(--scene-road); color: var(--scene-road-ink); }
+.uf-board .stay-total { padding-block: .25rem; font-weight: 700; }
+.uf-board .stay-total strong { font-size: 2.5rem; }
+.uf-board .uf-price strong { font-size: 2.5rem; }
+.uf-board .uf-price.uf-price-day strong { font-size: 1.375rem; color: inherit; }
+.uf-board .uf-go { margin-top: .75rem; }
+.uf-board .uf-go .btn { flex: 1 1 auto; min-height: 52px; }
+.uf-rates { width: 100%; margin-top: 1rem; border-collapse: collapse; }
+.uf-rates th, .uf-rates td { padding: .6rem 0; border-top: 1px solid color-mix(in srgb, var(--scene-road-ink) 35%, transparent); text-align: left; vertical-align: baseline; font-weight: 600; }
+.uf-rates td { text-align: right; font-size: 1.125rem; font-weight: 800; }
+.uf-rates small { display: block; font-size: .8125rem; font-weight: 600; }
+.uf-cockpit-more { margin-top: 1.5rem; }
+.uf-cockpit-more h2 { margin-top: 2.25rem; }
+.uf-cockpit-more .arama { box-shadow: none; }
+@media (min-width: 960px) {
+  .uf-cockpit { grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr); column-gap: 2.5rem; }
+  .uf-cockpit-name { grid-column: 1 / -1; }
+  .uf-cockpit > .uf-view { border-radius: 44px 44px 8px 8px; padding: 14px 14px 0; }
+  .uf-board { position: sticky; top: 1.5rem; grid-area: 2 / 2 / 4; align-self: start; padding: 1.5rem; border-radius: 8px; }
+  .uf-board .stay-total { display: grid; }
+  .uf-board .stay-total strong, .uf-board .uf-price strong { font-size: 3.5rem; line-height: 1.05; }
+  .uf-board .uf-go .btn { flex-basis: 100%; }
+}
+
+/* ---- Request form: two stops on a road, the button is the destination ---- */
+.talep-form { position: relative; gap: 2rem; padding-left: 46px; }
+.talep-form::before { content: ""; box-sizing: border-box; position: absolute; inset: 8px auto 24px 0; width: 28px; border-inline: 2px solid var(--scene-line); outline: 1px solid var(--line); background: linear-gradient(var(--scene-line) 50%, transparent 0) 50% 0 / 3px 30px repeat-y, var(--scene-road); }
+.talep-form fieldset { padding: 0; border: 0; background: none; }
+.talep-form legend::before { content: ""; position: absolute; top: -4px; left: -50px; box-sizing: border-box; width: 36px; height: 36px; border: 7px solid var(--brand-fill); border-radius: 50%; outline: 2px solid var(--on-brand-fill); background: var(--on-brand-fill); }
+.talep-form legend { position: relative; margin: 0 0 .75rem; padding: 0; font: 400 1.75rem/1.1 var(--font-display); }
+.talep-form > .btn { min-height: 58px; font-size: 1.1875rem; }
+.alan input, .alan select, .alan textarea { border-width: 2px; }
+.ozet-kart {
+  --ink: var(--scene-road-ink); --ink-muted: var(--scene-road-ink); --ink-subtle: var(--scene-road-ink); --brand-text: var(--scene-road-ink); --focus: var(--scene-road-ink); --price-ink: var(--scene-lamp); --line-strong: var(--scene-road-ink);
+  padding: 8px 8px 0; border: 0; border-radius: var(--card-radius); background: var(--scene-road); color: var(--scene-road-ink);
+}
+.ozet-kart img { clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%); }
+.ozet-kart .stay-total { display: grid; }
+.ozet-kart .stay-total strong { color: var(--scene-lamp); font-size: 2.25rem; }
+.ozet-kart a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 959px) {
+  .talep { gap: 1.5rem; }
+  .ozet-kart { grid-template-columns: 128px minmax(0, 1fr); align-items: center; padding: 6px 0 0 6px; border-radius: 18px 6px 6px 6px; }
+  .ozet-kart img { aspect-ratio: 4 / 3; }
+  .ozet-kart .stay-total strong { font-size: 1.75rem; }
+}
+
+/* ---- Other shared pages ---- */
+.onay-isaret { width: 96px; height: 96px; border: 0; background: var(--scene-sun); box-shadow: 0 0 0 12px var(--scene-glow); margin: 12px 0 2.25rem 12px; }
+.onay-isaret::after { left: 37px; top: 22px; width: 20px; height: 38px; border-width: 0 8px 8px 0; border-color: var(--scene-sun-ink); }
+.adimlar li { padding-top: 1rem; border-top: 0; background: linear-gradient(90deg, var(--brand-fill) 60%, transparent 0) 0 0 / 30px 4px repeat-x; }
+.adimlar li::before { content: none; }
+@media (min-width: 900px) { .adimlar { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.hata-kod { font-weight: 400; font-size: clamp(7rem, 4rem + 14vw, 15rem); line-height: .85; color: var(--brand); }
+.kanallar li { border-top: 4px solid var(--brand); }
+.yazi { background: none; border: 0; border-radius: 0; }
+.yazi-ic { padding: .75rem 0 0; }
+.cta-bant { --ground-ink: var(--on-brand-fill); padding-block: 5.5rem 3.5rem; background: var(--brand-fill); color: var(--on-brand-fill); clip-path: polygon(0 40px, 11% 14px, 20% 34px, 41% 0, 58% 44px, 72% 16px, 86% 48px, 100% 22px, 100% 100%, 0 100%); }
+.cta-bant h2 { color: inherit; font-size: var(--step-4); }
+.cta-bant p { color: inherit; }
+.cta-bant .btn-ters, .cta-bant .btn-ters:hover { background: var(--on-brand-fill); color: var(--brand-fill); }
+.cta-bant .btn-ters-cizgi, .cta-bant .btn-ters-cizgi:hover { border-color: currentColor; color: inherit; }
+.cta-bant :focus-visible { outline-color: var(--on-brand-fill); }
+
+/* ---- Footer: the road ends at a lit house ---- */
+.uf-footer > .uf-run { top: 0; bottom: calc(var(--band) + 54px); }
+.uf-footer-inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 2rem 3rem; padding-top: 3rem; padding-bottom: 2rem; }
+.uf-footer ul { margin: 0; padding: 0; list-style: none; }
+.uf-footer a { color: inherit; }
+.uf-footer li a { display: inline-flex; align-items: center; min-height: 44px; }
+.uf-footer-title { margin: 0 0 .25rem; font: 400 1.25rem/1.2 var(--font-display); }
+.uf-footer li .uf-footer-tel { font: 400 1.625rem/1.1 var(--font-display); text-decoration: none; white-space: nowrap; }
+.uf-footer .uf-brand img { --logo-plate: var(--day-bg); padding: .3rem .5rem; }
+.uf-footer > .uf-band { --from: var(--scene-deep); }
+.uf-footer > .uf-car { --park: calc(52% + var(--lane) * .28); bottom: calc(54px + var(--band) / 2); left: var(--park); margin: 0 0 -12px -24px; transform: rotate(180deg); }
+.uf-home { position: absolute; bottom: calc(50% - var(--road) / 2); left: calc(24% - 84px); width: 84px; overflow: visible; }
+.uf-footer-end { height: 54px; padding-block: 14px; background: var(--scene-night); color: var(--scene-night-ink); font-size: .875rem; }
+@media (min-width: 900px) {
+  .uf-footer-inner { padding-top: 4.5rem; }
+  .uf-footer > .uf-car { --park: calc(36% + var(--lane) * .28); margin: 0 0 -21px -42px; }
+  .uf-home { left: calc(24% - 170px); width: 170px; }
+}
+.page:has(main > .uf-left:last-child) .uf-footer > .uf-run { right: auto; left: calc(var(--lane) - var(--road) / 2); }
+.page:has(main > .uf-left:last-child) .uf-footer .uf-lane { transform: scaleX(-1); }
+.page:has(main > .uf-left:last-child) .uf-footer > .uf-stop { padding-left: var(--side-road); padding-right: var(--side); }
+.page:has(main > .uf-left:last-child) .uf-footer > .uf-car { left: calc(100% - var(--park)); transform: none; }
+main:has(> .uf-leg:last-child) { padding-bottom: 0; }
+
+/* ---- Movement. Everything above is complete without it. ---- */
+@keyframes uf-drive { from { offset-distance: 0%; opacity: 1; } to { offset-distance: 99.9%; opacity: 1; } } /* at exactly 100% Chrome puts a finished car back at the start of the path */
+@keyframes uf-turn { to { transform: rotate(360deg); } }
+@keyframes uf-rise { from { transform: translateY(18%); } }
+@keyframes uf-arrive { from { transform: translateX(-20vw); } }
+.uf-leg .uf-car { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .uf-blades { animation: uf-turn 11s linear var(--d, 0s) infinite; }
+  .uf-sun { animation: uf-rise 1.2s cubic-bezier(.2, .7, .2, 1); }
+  .uf-vista .uf-car { animation: uf-arrive 1.4s cubic-bezier(.2, .7, .2, 1); }
+  @supports (animation-timeline: view()) and (offset-path: shape(from 0% 0%, line to 100% 100%)) {
+    .uf-hero { view-timeline: --uf-hero; }
+    .uf-land .uf-car { inset: 0 auto auto 0; margin: 0; transform: none; opacity: 0; offset-path: shape(from 50% var(--start), line to 50% 100%); animation: uf-drive linear backwards; animation-timeline: --uf-hero; animation-range: cover 100vh cover calc(100% - 62vh); }
+    /* Crossing: from the moment its top is 62% down the screen until its bottom is 38% down. Run: from there on until the
+       next crossing takes over at 62%. */
+    .uf-leg > .uf-band { view-timeline: --uf-cross; }
+    .uf-leg > .uf-run { view-timeline: --uf-run; }
+    .uf-leg .uf-car { display: block; opacity: 0; animation: uf-drive linear; }
+    .uf-leg > .uf-band .uf-car { offset-path: shape(from 0% 0%, curve to 12% 50% with 0% 36% / 3% 50%, hline to 88%, curve to 100% 100% with 97% 50% / 100% 64%); animation-timeline: --uf-cross; animation-range: cover 38vh cover calc(100% - 38vh); }
+    .uf-left > .uf-band .uf-car { offset-path: shape(from 100% 0%, curve to 88% 50% with 100% 36% / 97% 50%, hline to 12%, curve to 0% 100% with 3% 50% / 0% 64%); }
+    .uf-leg > .uf-run .uf-car { offset-path: shape(from 50% 0%, line to 50% 100%); animation-timeline: --uf-run; animation-range: cover 62vh cover calc(100% - 62vh); }
+    /* The last stretch: down the edge, round the bend and up to the house exactly when the page ends. */
+    .uf-footer { view-timeline: --uf-end; }
+    .uf-footer > .uf-car, .page:has(main > .uf-left:last-child) .uf-footer > .uf-car { --y: calc(100% - 54px - var(--band)); inset: 0 auto auto 0; margin: 0; transform: none; opacity: 0; animation: uf-drive linear forwards; animation-timeline: --uf-end; animation-range: cover 38vh cover calc(100% - 100vh); }
+    .uf-footer > .uf-car { offset-path: shape(from calc(100% - var(--lane)) 0%, vline to var(--y), curve to calc(88% - var(--lane) * .76) calc(var(--y) + var(--band) * .5) with calc(100% - var(--lane)) calc(var(--y) + var(--band) * .36) / calc(97% - var(--lane) * .94) calc(var(--y) + var(--band) * .5), hline to var(--park)); }
+    .page:has(main > .uf-left:last-child) .uf-footer > .uf-car { offset-path: shape(from var(--lane) 0%, vline to var(--y), curve to calc(12% + var(--lane) * .76) calc(var(--y) + var(--band) * .5) with var(--lane) calc(var(--y) + var(--band) * .36) / calc(3% + var(--lane) * .94) calc(var(--y) + var(--band) * .5), hline to calc(100% - var(--park))); }
+  }
+}
+@media (prefers-color-scheme: dark) { .uf-rides .uf-card, .uf-board, .ozet-kart { box-shadow: 0 0 0 2px var(--page-line); } }
+@media print { .uf-band, .uf-run, .uf-land { display: none; } }

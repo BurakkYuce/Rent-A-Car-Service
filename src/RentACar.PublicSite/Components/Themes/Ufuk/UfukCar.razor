@@ -1,0 +1,8 @@
+@* Theme "ufuk": the company's car, seen from above, driving to the right (its symbol is printed once per page by
+   UfukHeader). Painted with the exact colour the company chose; the two beams show after dusk (`--beam`). The box
+   around the drawing matters: on an svg element `offset-path` measures against the element itself, not against the road. *@
+<span class="uf-car @Class" aria-hidden="true"><svg viewBox="0 0 104 52" focusable="false"><use href="#uf-car" /></svg></span>
+
+@code {
+    [Parameter] public string? Class { get; set; }
+}

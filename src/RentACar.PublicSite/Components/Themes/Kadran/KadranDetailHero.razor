@@ -1,0 +1,105 @@
+@* Theme "kadran": DetailHero slot. FIXED signature (Components/Themes/README.md): Model (DetailHeroModel).
+
+   The cluster of this one car. Phone: photo, name, price counter and the buttons in the first screen, then the rates, the date
+   form, the other photos and the conditions. Wide screens: screen on the left, the counter beside it. The rates stand on
+   the big dial of the home page and the needle points at the one the chosen days come closest to. Rates come from the page;
+   a theme calculates nothing. The cover is the LCP candidate: not lazy, high priority, its space reserved. *@
+
+<div class="wrap kd-one">
+    <div class="kd-one-photo">
+        <div class="kd-screen">
+            @if (Photos.Count > 0)
+            {
+                <img src="@VehiclePhotoUrls.Medium(Photos[0])" srcset="@VehiclePhotoUrls.SrcSet(Photos[0])"
+                     sizes="(min-width: 960px) 680px, 100vw" alt="@Model.Listing.Baslik" fetchpriority="high" decoding="async" />
+            }
+            else
+            {
+                <VehicleSilhouette />
+            }
+        </div>
+        @if (Photos.Count > 1)
+        {
+            <ul aria-label="Diğer fotoğraflar">
+                @for (var i = 1; i < Photos.Count; i++)
+                {
+                    <li>
+                        <a class="kd-screen" href="@VehiclePhotoUrls.Medium(Photos[i])">
+                            <img src="@VehiclePhotoUrls.Thumb(Photos[i])" alt="@($"{Model.Listing.Baslik}, fotoğraf {i + 1}")" loading="lazy" decoding="async" />
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+
+    <div class="kd-one-head">
+        <h1>@_name@if (_rest is not null) { <small>@($" {_rest}")</small> }</h1>
+        @if (Model.MetaLine is { Length: > 0 } meta) { <p>@meta</p> }
+        <p class="kd-car-price">
+            <KadranOdometer Amount="@(Model.Stay?.Total ?? Model.Listing.GunlukFiyat)" />
+            @if (Model.Stay is { } stay)
+            {
+                <span><b>@PriceText.Count(stay.Dates.Days) gün toplam</b> <span>@PriceText.ShortDate(stay.Dates.Start) – @PriceText.ShortDate(stay.Dates.End), @Model.VatText</span></span>
+            }
+            else
+            {
+                <span><b>günlük</b> <span>@Model.VatText</span></span>
+            }
+        </p>
+        <div class="kd-one-actions">
+            <a class="btn btn-brand" href="@Model.QuoteUrl">Rezervasyon talebi</a>
+            @if (Model.WhatsAppLink is not null)
+            {
+                <a class="btn btn-cizgi" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
+            }
+        </div>
+        <KadranLamps Features="Model.Listing.Features" />
+    </div>
+
+    <section class="kd-one-rates" aria-labelledby="rates-title">
+        <h2 id="rates-title">Günlük fiyat</h2>
+        <div class="kd-one-dial @(Model.Rates.Any(r => PriceText.Tl(r.Amount).Length > 7) ? "kd-one-dial-long" : null)">
+            <KadranDial At="_needle">
+                <ul class="kd-stops">
+                    @for (var i = 0; i < Model.Rates.Count; i++)
+                    {
+                        var rate = Model.Rates[i];
+                        <li style="@KadranScale.Place(KadranScale.Angle(i, Model.Rates.Count))">
+                            <strong>@PriceText.Tl(rate.Amount)</strong>
+                            <span>@rate.Label</span>
+                        </li>
+                    }
+                </ul>
+            </KadranDial>
+        </div>
+        <SearchForm Action="/musaitlik" Stay="Model.Search" Listing="@Model.Listing.Slug" Branches="Model.BranchNames"
+                    ButtonText="Tarihlerime göre fiyatı gör" AriaLabel="Bu araç için tarih seç" />
+    </section>
+
+    @if (SiteFactsText.Lines(Model.Branding?.Facts).Count > 0)
+    {
+        <section class="kd-one-terms" aria-labelledby="terms-title">
+            <h2 id="terms-title">Kiralama koşulları</h2>
+            <KadranFacts Facts="Model.Branding?.Facts" />
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DetailHeroModel Model { get; set; } = default!;
+
+    private string _name = "";
+    private string? _rest;
+    private double _needle;
+
+    private IReadOnlyList<Guid> Photos => Model.Listing.PhotoIds;
+
+    protected override void OnParametersSet()
+    {
+        (_name, _rest) = ListingTitle.Split(Model.Listing.Baslik, Model.Listing.Features);
+        var daily = Model.Stay is { } s ? s.Total / s.Dates.Days : Model.Listing.GunlukFiyat;
+        var nearest = Model.Rates.Select((r, i) => (Gap: Math.Abs(r.Amount - daily), i)).DefaultIfEmpty().MinBy(x => x.Gap).i;
+        _needle = KadranScale.Angle(nearest, Model.Rates.Count);
+    }
+}

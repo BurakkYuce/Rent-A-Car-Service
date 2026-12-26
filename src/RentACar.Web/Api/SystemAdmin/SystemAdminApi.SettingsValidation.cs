@@ -15,7 +15,6 @@ public static partial class SystemAdminApi
         ("RenkBugunCikacaklar", "renkBugunCikacaklar"), ("RenkOpsiyonlu", "renkOpsiyonlu"),
         ("RenkLimitBakiye", "renkLimitBakiye"), ("RenkAlacakli", "renkAlacakli"),
         ("RenkRezAtananPlaka", "renkRezAtananPlaka"), ("RenkKiralanmayan", "renkKiralanmayan"),
-        ("Site vurgu rengi", "siteVurguRengi"), ("Site teması", "siteTemasi"), ("Site paleti", "sitePaleti"),
         ("SMTP şifresi", "smtpSifre"), ("e-Fatura şifresi", "eFaturaSifre"), ("POS API anahtarı", "posApiKey"),
         ("e-Fatura entegratörü", "eFaturaEntegrator"), ("Gönderici birim etiketi", "eFaturaGondericiEtiket"),
         ("Posta kutusu etiketi", "eFaturaPostaKutusuEtiket"), ("e-Fatura senaryosu", "eFaturaSenaryo"),
@@ -63,33 +62,17 @@ public static partial class SystemAdminApi
         RentalLimits.Text(i.EFaturaSeriKodu, 3, "eFaturaSeriKodu", "e-Fatura seri kodu");
         RentalLimits.Text(i.EArsivSeriKodu, 3, "eArsivSeriKodu", "e-Arşiv seri kodu");
         RentalLimits.Text(i.WhatsAppNumarasi, 32, "whatsAppNumarasi", "WhatsApp numarası");
-        RentalLimits.Text(i.SiteTemasi, 20, "siteTemasi", "Site teması");
         // Halka açık site bilgileri (V0): kolon sınırları; aralık/biçim kuralları serviste (SiteInfoRules).
         RentalLimits.Text(i.SiteDepozitoAciklama, 256, "siteDepozitoAciklama", "Depozito açıklaması");
         RentalLimits.Text(i.SiteSigortaOzeti, 512, "siteSigortaOzeti", "Sigorta özeti");
         RentalLimits.Text(i.SiteIptalKosulu, 256, "siteIptalKosulu", "İptal koşulu");
         RentalLimits.Text(i.SiteGoogleProfilUrl, 512, "siteGoogleProfilUrl", "Google profil bağlantısı");
-        // Tema anahtarı listesi: servis de reddeder, ama alansız mesaj öneki eşlemesine güvenmeden uçta
-        // AÇIKÇA alana bağlanır (errors.siteTemasi) — mesaj metni değişse de alan hatası kaybolmaz.
-        if (!string.IsNullOrWhiteSpace(i.SiteTemasi) && Application.TenantSettings.SiteThemeKeys.Normalize(i.SiteTemasi) is null)
-            throw new ValidationException("Site teması geçersiz. Geçerli değerler: "
-                                          + string.Join(", ", Application.TenantSettings.SiteThemeKeys.All) + ".", "siteTemasi");
-        // Palet seti: AYNI istekteki temanın (boş = varsayılan tema) setlerinden biri olmalı. Tam değiştirme PUT'unda
-        // tema ile palet birlikte gelir; tema değişip palet eski temada kalırsa kayıt reddedilir (ekran seçimi
-        // temizler). Biçim kuralı serviste de var; burada alan eşlemesi açık ve mesaj geçerli setleri sayar.
-        RentalLimits.Text(i.SitePaleti, Application.TenantSettings.SitePaletteKeys.MaxLength, "sitePaleti", "Site paleti");
-        if (!string.IsNullOrWhiteSpace(i.SitePaleti)
-            && !Application.TenantSettings.SitePaletteKeys.BelongsTo(i.SiteTemasi, i.SitePaleti))
-            throw new ValidationException("Site paleti bu temaya ait değil. Geçerli değerler: "
-                                          + string.Join(", ", Application.TenantSettings.SitePaletteKeys.For(i.SiteTemasi).Select(p => p.Key))
-                                          + ".", "sitePaleti");
         foreach (var (value, field) in new[]
                  {
                      (i.RenkGecikenler, "renkGecikenler"), (i.RenkBugunDonecekler, "renkBugunDonecekler"),
                      (i.RenkBugunCikacaklar, "renkBugunCikacaklar"), (i.RenkOpsiyonlu, "renkOpsiyonlu"),
                      (i.RenkLimitBakiye, "renkLimitBakiye"), (i.RenkAlacakli, "renkAlacakli"),
                      (i.RenkRezAtananPlaka, "renkRezAtananPlaka"), (i.RenkKiralanmayan, "renkKiralanmayan"),
-                     (i.SiteVurguRengi, "siteVurguRengi"),
                  })
             RentalLimits.Text(value, 7, field, "Renk kodu");
 

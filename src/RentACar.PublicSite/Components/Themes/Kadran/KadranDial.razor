@@ -1,0 +1,62 @@
+@* The big dial: rim, ticks, red zone, needle and numbers. The parent sets the radius (--r); the centre lies on the lower edge
+   of what can be seen. Without numbers it is a plain rev counter. Decoration is hidden from screen readers. *@
+<div class="kd-dial">
+    <svg class="kd-face" viewBox="-100 -100 200 200" aria-hidden="true" focusable="false">
+        <circle class="kd-disc" r="99" />
+        <path class="kd-red" d="@RedZone" />
+        <circle class="kd-tick" r="94.4" pathLength="360" transform="rotate(-216)" />
+        <circle class="kd-tick kd-tick-long" r="93.2" pathLength="360" transform="rotate(-216)" />
+        <circle class="kd-rim" r="99.4" />
+    </svg>
+    <svg class="kd-needle" style="--at:@(KadranScale.Css(At))deg" viewBox="0 0 24 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d="M12 0 21 1000H3Z" />
+    </svg>
+    @if (Stops.Count > 0)
+    {
+        var dropped = Stops.Count > KadranScale.PhoneStops ? Stops.Count - 2 : -1;
+        <p class="kd-unit">@Label</p>
+        <nav aria-label="@Label">
+            <ul class="kd-stops">
+                @for (var i = 0; i < Stops.Count; i++)
+                {
+                    var s = Stops[i];
+                    <li class="@(i == dropped ? "kd-wide" : null)" style="@KadranScale.Place(KadranScale.Angle(i, Stops.Count), PhoneAngle(i))">
+                        <a href="@s.Href" aria-label="@s.Spoken"><strong>@s.Price</strong><span>@s.Label</span></a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+    else if (ChildContent is null)
+    {
+        <ul class="kd-stops" aria-hidden="true">
+            @for (var i = 0; i < 5; i++)
+            {
+                <li style="@KadranScale.Place(KadranScale.Angle(i, 5))"><strong>@(i * 2)</strong></li>
+            }
+        </ul>
+    }
+    @ChildContent
+</div>
+
+@code {
+    /// <summary>The scale's upper end, from 28 to 70 degrees, on the radius of the ticks.</summary>
+    private static readonly string RedZone = FormattableString.Invariant(
+        $"M{94.4 * Sin(28):0.##} {-94.4 * Cos(28):0.##}A94.4 94.4 0 0 1 {94.4 * Sin(70):0.##} {-94.4 * Cos(70):0.##}");
+
+    [Parameter] public IReadOnlyList<KadranStop> Stops { get; set; } = [];
+    /// <summary>What the numbers are, printed on the face like the unit of an instrument.</summary>
+    [Parameter] public string? Label { get; set; }
+    /// <summary>Angle at which the needle rests.</summary>
+    [Parameter] public double At { get; set; } = -KadranScale.End;
+    /// <summary>Own numbers instead of <see cref="Stops"/> (rates of one car).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>A phone has room for four numbers: the last but one goes, the others spread over the same arc.</summary>
+    private double PhoneAngle(int i)
+        => Stops.Count <= KadranScale.PhoneStops ? KadranScale.Angle(i, Stops.Count)
+            : KadranScale.Angle(Math.Min(i, KadranScale.PhoneStops - 1), KadranScale.PhoneStops);
+
+    private static double Sin(double degrees) => Math.Sin(degrees * Math.PI / 180);
+    private static double Cos(double degrees) => Math.Cos(degrees * Math.PI / 180);
+}

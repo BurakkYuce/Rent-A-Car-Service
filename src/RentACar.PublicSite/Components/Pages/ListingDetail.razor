@@ -5,6 +5,7 @@
 @using RentACar.PublicSite.Components.Shared
 @inject FleetShowcaseService Showcase
 @inject BranchService BranchSvc
+@inject RentACar.Application.SiteDesign.SiteDesignService Design
 
 @* PR-20 — araç detayı: arama motorundan gelen ziyaretçinin İNDİĞİ sayfa; karar noktası.
 
@@ -61,7 +62,7 @@
 
     @* Ana sayfayla AYNI bileşenler — anlatı tek yerde, iki sayfada kopyalanmıyor. *@
     <TrustSection />
-    <CtaSection Phone="@_branding?.Phone" WhatsApp="@_branding?.WhatsApp" />
+    @if (_cta is not null) { <CtaSection Section="_cta" Branding="_branding" /> }
 }
 
 @code {
@@ -77,9 +78,11 @@
     [SupplyParameterFromQuery(Name = "bit")] public string? End { get; set; }
     [SupplyParameterFromQuery(Name = "basSaat")] public string? StartTime { get; set; }
     [SupplyParameterFromQuery(Name = "bitSaat")] public string? EndTime { get; set; }
+    [SupplyParameterFromQuery(Name = "sube")] public string? Branch { get; set; }
 
     private FleetShowcaseDetail? _detail;
     private FleetBranding? _branding;
+    private HomeSection? _cta;
     private string? _canonicalRoot;
     private DetailHeroModel? _hero;
     private IReadOnlyList<FleetShowcaseCard> _similar = [];
@@ -88,8 +91,11 @@
         [new("Ana sayfa", "/"), new("Araçlar ve fiyatlar", "/musaitlik"), new(d.Baslik, $"/araclar/{d.Slug}")];
 
     private FleetModel SimilarFleet => new(
-        [.. _similar.Select(c => ListingCard.From(c, QuoteLink.Build(c.Slug, Start, End, null, c.GunlukFiyat, StartTime, EndTime)))],
+        [.. _similar.Select(c => ListingCard.From(c, QuoteLink.Build(c.Slug, Start, End, Branch, c.GunlukFiyat, StartTime, EndTime))
+            with { DetailUrl = QuoteLink.Detail(c.Slug, Start, End, Branch, StartTime, EndTime) })],
         FleetPlacement.Similar);
+
+    private static DateOnly? Day(DateTimeOffset? at) => at is { } t ? DateOnly.FromDateTime(t.Date) : null;
 
     private static string? MetaLine(FleetShowcaseDetail d)
     {
@@ -100,13 +106,18 @@
         return parts.Count == 0 ? null : string.Join(", ", parts);
     }
 
-    /// <summary>Tarife satırları: günlük + (varsa) haftalık/aylık toplam ve gün başı karşılığı (tam TL'ye yuvarlı).</summary>
+    /// <summary>
+    /// The DAILY price per length of stay, exactly as <see cref="FleetShowcaseService.PriceOfStay"/> charges it. The weekly
+    /// total starts to count at 8 days, so printing it as "7 days" would contradict the total of a seven-day stay.
+    /// </summary>
     private static IReadOnlyList<DetailRate> Rates(FleetShowcaseDetail d)
     {
-        var rows = new List<DetailRate>(3) { new("Günlük", d.GunlukFiyat, null) };
-        if (d.HaftalikToplam is { } week && week > 0) rows.Add(new("Haftalık, 7 gün", week, Math.Round(week / 7m, 0)));
-        if (d.AylikToplam is { } month && month > 0) rows.Add(new("Aylık, 30 gün", month, Math.Round(month / 30m, 0)));
-        return rows;
+        var starts = new List<int> { 1 };
+        if (d.HaftalikToplam > 0) starts.Add(8);
+        if (d.AylikToplam > 0) starts.Add(30);
+        return [.. starts.Select((from, i) => new DetailRate(
+            starts.Count == 1 ? "Günlük" : i == starts.Count - 1 ? $"{from} gün ve üzeri, günlük" : $"{from}–{starts[i + 1] - 1} gün, günlük",
+            FleetShowcaseService.DailyPrice(d, from)))];
     }
 
     /// <summary>Araç açıklaması — ilan verisinden; sabit pazarlama cümlesi YAZILMAZ (her tenant farklı).</summary>
@@ -135,14 +146,20 @@
             if (Http is not null) Http.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
         }
+        _cta = (await Design.PublicSectionsAsync()).Where(s => s.Kind == SiteSectionKind.Contact)
+            .Select(HomeSection.From).FirstOrDefault(); // no band when the company hides the section
 
         if (await Showcase.GetCanonicalHostAsync() is { } host) _canonicalRoot = $"https://{host}";
         var branches = (await BranchSvc.ListActiveAsync()).Select(s => s.Ad).ToList();
-        var waLink = WhatsAppAsk.Link(_branding, _detail.Baslik);
+        var stay = StayPrice.For(_detail, Start, End, StartTime, EndTime);
+        var waLink = WhatsAppAsk.Link(_branding, _detail.Baslik, Day(stay?.Dates.Start), Day(stay?.Dates.End),
+            SiteDate.ParseTime(StartTime), SiteDate.ParseTime(EndTime));
 
         _hero = new DetailHeroModel(_detail, Rates(_detail),
-            QuoteLink.Build(_detail.Slug, Start, End, null, _detail.GunlukFiyat, StartTime, EndTime), branches)
+            QuoteLink.Build(_detail.Slug, Start, End, Branch, _detail.GunlukFiyat, StartTime, EndTime), branches)
         {
+            Stay = stay,
+            Search = new(Start, End, StartTime, EndTime, Branch),
             MetaLine = MetaLine(_detail),
             WhatsAppLink = waLink,
             Branding = _branding,

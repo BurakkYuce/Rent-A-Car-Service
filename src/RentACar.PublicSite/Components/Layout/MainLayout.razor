@@ -5,7 +5,9 @@
 @inject FleetShowcaseService Showcase
 @inject BlogService Blog
 @inject SiteContentService Content
+@inject RentACar.Application.SiteDesign.SiteDesignService Design
 @inject ThemeAccessor Themes
+@inject NavigationManager Nav
 
 @* Site kabuğu. Veri (marka, menü, sayfalar) BURADA toplanır; üst bar ve alt bilgi aktif temanın
    Header/Footer SLOTLARIYLA çizilir (Components/Themes/README.md — imzalar sabit). Alt eylem çubuğu ve
@@ -13,9 +15,10 @@
 
    MOBİL: iletişim (Ara / WhatsApp) ekranın altındaki sabit çubukta; kanal yoksa çubuk basılmaz (T2).
    `data-slot` sarmalayıcıları `display: contents` (base.css) — temanın yapışkan barı bozulmaz.
-   `data-tema`: çözülen temanın KANONİK anahtarı (eski `?tema=pazar` → "anahtar"); kayıt sabitinden, kullanıcı
-   girdisi basılmaz. Testler ve tema css'i buna bakabilir. *@
-<div class="page @(_altbar ? "altbar-acik" : null)" data-tema="@_theme?.Key">
+   `data-tema`: çözülen temanın KANONİK anahtarı (eski `?tema=pazar` → "ufuk"); kayıt sabitinden, kullanıcı
+   girdisi basılmaz. Testler ve tema css'i buna bakabilir.
+   `data-page="home|inner"`: lets a theme lay the header over the welcome image on the home page ONLY. *@
+<div class="page @(_altbar ? "altbar-acik" : null)" data-tema="@_theme?.Key" data-page="@(IsHome ? "home" : "inner")">
     <a class="gorunmez atla" href="#icerik">İçeriğe geç</a>
     <div data-slot="header">
         @if (_theme is not null)
@@ -38,7 +41,7 @@
     @if (_altbar)
     {
         <nav class="altbar" aria-label="Hızlı iletişim">
-            @if (_contact.TelLink is not null) { <a class="btn btn-brand" href="@_contact.TelLink">Ara</a> }
+            @if (_contact.TelLink is not null) { <a class="btn btn-brand" href="@_contact.TelLink">Telefon et</a> }
             @if (_contact.WaLink is not null) { <a class="btn btn-cizgi" href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp</a> }
         </nav>
     }
@@ -47,6 +50,9 @@
 </div>
 
 @code {
+    /// <summary>Whether the path is "/" (query ignored). On a 404 the middleware re-executes and the address is not the root.</summary>
+    private bool IsHome => Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Length == 0;
+
     private SiteTheme? _theme;
     private FleetBranding? _branding;
     private ContactLinks _contact = ContactLinks.From(null);
@@ -80,17 +86,24 @@
             _contact = ContactLinks.From(_branding, string.IsNullOrWhiteSpace(_branding.BrandName) ? "RentPro" : _branding.BrandName);
             _altbar = _contact.TelLink is not null || _contact.WaLink is not null;
 
-            var nav = new List<SiteLink> { new("/musaitlik", "Araçlar ve fiyatlar") };
-            if ((await Content.PublishedFaqAsync()).Count > 0) nav.Add(new("/sss", "Sık sorulanlar"));
-            if ((await Blog.ListPublishedAsync()).Count > 0) nav.Add(new("/blog", "Blog"));
-            nav.Add(new("/iletisim", "İletişim"));
-            _nav = nav;
+            var all = new List<SiteLink> { new("/musaitlik", "Araçlar ve fiyatlar") };
+            if ((await Content.PublishedFaqAsync()).Count > 0) all.Add(new("/sss", "Sık sorulanlar"));
+            if ((await Blog.ListPublishedAsync()).Count > 0) all.Add(new("/blog", "Blog"));
+            all.Add(new("/iletisim", "İletişim"));
+            // A section the company hides also leaves the top menu; its page stays reachable from the footer.
+            var visible = (await Design.PublicSectionsAsync(Themes.Draft)).Select(s => s.Kind).ToHashSet();
+            _nav = [.. all.Where(l => l.Href switch
+            {
+                "/sss" => visible.Contains(SiteSectionKind.Faq),
+                "/blog" => visible.Contains(SiteSectionKind.Blog),
+                _ => true,
+            })];
 
             // Yayındaki içerik sayfaları İKİYE ayrılır: yasal metinler kendi sütununda (görünürlük + çerez
             // şeridinin hedefi), gerisi "Pages"te.
             var pages = await Content.PublishedPagesAsync();
             _legal = [.. pages.Where(LegalPages.Legal).Select(s => new SiteLink($"/{s.Slug}", s.Baslik))];
-            _pages = [new("/", "Ana sayfa"), .. _nav,
+            _pages = [new("/", "Ana sayfa"), .. all,
                 .. pages.Where(s => !LegalPages.Legal(s)).Select(s => new SiteLink($"/{s.Slug}", s.Baslik))];
             _cookiePolicySlug = LegalPages.CookiePolicySlug(pages);
         }

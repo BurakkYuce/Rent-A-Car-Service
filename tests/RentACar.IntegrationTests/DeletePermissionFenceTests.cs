@@ -24,6 +24,7 @@ public sealed class DeletePermissionFenceTests(WebFixture fx)
         ["/api/ui/v1/tablo-duzenleri/{tabloKodu}"] = "Kullanıcının kendi tablo düzeni (kişisel tercih, iş kaydı değil).",
         ["/api/ui/v1/kullanicilar/{id:guid}/istisnalar/{izin}"] = "ManageUsers yönetim işlemi (izin istisnası kaldırma).",
         ["/api/ui/v1/ayarlar/logo"] = "ManageUsers firma ayarı (logo kaldırma).",
+        ["/api/ui/v1/site-design/images/{kind}"] = "ManageUsers firma ayarı (site bölümünün görselini kaldırma; bölüm ve yazısı kalır).",
         ["/api/ui/v1/yetki/ekranlar/{kod}"] = "ManageUsers ekran yetkisi override'ı.",
         ["/api/ui/v1/yetki/gruplar"] = "ManageUsers yetki grubu.",
         ["/api/ui/v1/kiralar/{id:guid}/ek-hizmetler/{kalemId:guid}"] = "Açık kira kalemi düzeltmesi; kira formunun parçası (kira kilidi + durum kuralları).",

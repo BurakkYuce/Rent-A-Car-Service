@@ -1,0 +1,146 @@
+@using RentACar.Application.Fleet
+
+@* Theme "tabela": Home slot. FIXED signature (Components/Themes/README.md): Model (HomeModel).
+
+   The hero (TabelaHero), then the sections in the COMPANY'S order. Each kind uses the sign that means the same on the road: a
+   notice is a yellow roadworks board, the fleet is the road itself, terms are regulatory signs, branches are direction boards
+   on one post, a rating is a blue service sign. The steps (HowItWorks), questions, posts and the closing sign use the shared
+   markup and get their look from tema-tabela.css. No wrapper element: sections are direct children of <main>. *@
+
+<TabelaHero Model="Model" TodayHours="@_today" />
+
+@foreach (var s in Model.Sections)
+{
+    switch (s.Kind)
+    {
+        case SiteSectionKind.Announcement:
+            <section class="bolum tb-roadworks" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap"><SectionHead Section="s" /></div>
+            </section>
+            break;
+        case SiteSectionKind.Fleet:
+            <section class="bolum tb-fleet" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    <ThemedFleet Model="Model.Fleet" />
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.Terms:
+            <section class="bolum" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    <TabelaTerms Facts="Model.Branding?.Facts" />
+                    @if (Model.TermsPage is { Length: > 0 } terms)
+                    {
+                        <p class="tb-more"><a class="tb-board" href="@terms">Koşulların tamamı</a></p>
+                    }
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.About:
+            <section class="bolum tb-about" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap @(s.Image is null && Founded is null ? null : "with-image")">
+                    <div><SectionHead Section="s" /></div>
+                    @if (s.Image is not null || Founded is not null)
+                    {
+                        <div class="tb-about-scene">
+                            @if (s.Image is { } image)
+                            {
+                                <SectionImage Image="image" Class="section-image" Sizes="(min-width: 900px) 560px, 75vw" />
+                            }
+                            @if (Founded is { } year)
+                            {
+                                @* The sign at the entrance of a town: its name, and one figure about it. *@
+                                <p class="tb-sign tb-town"><strong>@Model.BrandName</strong> <span>Kuruluş @year</span></p>
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.Reviews when Model.Branding?.Facts is { } facts:
+            <section class="bolum tb-service" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <div class="tb-service-board">
+                        <p class="tb-service-face">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7.1-6.3-3.5-6.3 3.5L7 14.1 1.8 9.2l7.1-.9z" /></svg>
+                            <strong>@_rating</strong><span class="gorunmez"> puan</span>
+                        </p>
+                        <div>
+                            <SectionHead Section="s" />
+                            <p>@SiteFactsText.RatingNote(facts)@(SiteFactsText.RatingMonth(facts) is { } month ? $", {month} itibarıyla" : null)</p>
+                        </div>
+                        <a class="btn btn-brand" href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">Yorumları Google'da okuyun</a>
+                    </div>
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.Branches:
+            <section class="bolum" id="@s.Id" aria-labelledby="@s.TitleId">
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    <ul class="tb-offices">
+                        @foreach (var (office, today) in _offices)
+                        {
+                            <li>
+                                @if (office.MapLink is not null)
+                                {
+                                    @* The board points somewhere real: it opens the visitor's own map app (the CSP allows no
+                                       embedded map). *@
+                                    <h3><a class="tb-board" href="@office.MapLink" target="_blank" rel="noopener noreferrer"><span>@office.Name<span class="gorunmez">, haritada aç</span></span> @Hours(today)</a></h3>
+                                }
+                                else
+                                {
+                                    <h3><span class="tb-board tb-board-flat"><span>@office.Name</span> @Hours(today)</span></h3>
+                                }
+                                <div class="tb-office">
+                                    @if (office.Address is not null) { <p>@office.Address</p> }
+                                    @foreach (var line in office.Hours) { <p class="muted">@line</p> }
+                                    @if (office.TelLink is not null) { <p><a class="tb-office-tel" href="@office.TelLink">@office.Phone</a></p> }
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </section>
+            break;
+        default:
+            <DefaultSection Section="s" Model="Model" />
+            break;
+    }
+}
+
+@code {
+    /// <summary>Most branches shown on the home page; the contact page lists them all.</summary>
+    private const int MaxOffices = 6;
+
+    [Parameter, EditorRequired] public HomeModel Model { get; set; } = default!;
+
+    private string? _today;
+    private string? _rating;
+    private IReadOnlyList<(BranchOffice Office, string? Today)> _offices = [];
+
+    /// <summary>Founding year for the town sign; it needs a name to stand under.</summary>
+    private int? Founded => string.IsNullOrWhiteSpace(Model.BrandName) ? null : Model.Branding?.Facts?.KurulusYili;
+
+    private static RenderFragment Hours(string? today) => __builder =>
+    {
+        if (today is not null) { <span class="tb-board-hours"><small>bugün</small> @today</span> }
+    };
+
+    protected override void OnParametersSet()
+    {
+        var day = SiteDate.TodayDayOfWeek;
+        _rating = SiteFactsText.Rating(Model.Branding?.Facts);
+
+        var branches = BranchOffices.Ordered(Model.Branches).ToList();
+        _offices = [.. BranchOffices.Build(branches, Model.Branding, MaxOffices)
+            .Select(o => (o, o.Source is { } b ? BranchOffices.TodayHours(b, day) : null))];
+
+        // Hero line: the first branch whose hours are readable, named when there is more than one branch.
+        var first = branches.Select(b => (Branch: b, Hours: BranchOffices.TodayHours(b, day))).FirstOrDefault(x => x.Hours is not null);
+        _today = first.Hours is null ? null
+            : branches.Count > 1 ? $"{BranchOffices.NameOf(first.Branch)} bugün {first.Hours} açık" : $"Bugün {first.Hours} açık";
+    }
+}

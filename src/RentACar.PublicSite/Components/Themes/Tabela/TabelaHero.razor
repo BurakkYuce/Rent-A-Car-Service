@@ -1,0 +1,78 @@
+@* Theme "tabela": welcome area, printed by TabelaHome (it is not a slot of its own).
+
+   You sit at the wheel. Overhead hangs a sign so large that the left edge of the screen cuts it off: the company's title (the
+   page's only <h1>) in the largest letters that fit. The search form is a white plate under it. Then the road opens: one exit
+   sign per class with its lowest price and the arrow over its lane. While you scroll, the big sign passes over your head and
+   the lane markings run towards you (css; without support everything stands still, finished).
+   The company's image, when there is one, stands on a billboard at the roadside. Only the title and the search are always
+   there; the rest needs data (T2). *@
+
+<section class="tb-hero" aria-labelledby="welcome-title">
+    <div class="tb-sign tb-giant tb-overhead">
+        <h1 id="welcome-title" style="@TabelaSignText.Fit(Model.Welcome.Title)">@Model.Welcome.Title</h1>
+        @if (Model.Welcome.Subtitle is { } subtitle) { <p>@subtitle</p> }
+    </div>
+    <div class="wrap tb-search">
+        <div class="tb-plate">
+            <h2 class="gorunmez">Tarih seçin, fiyatı görün</h2>
+            <SearchForm Action="/musaitlik" Branches="Model.BranchNames" Inline="true" ButtonText="Araç bul" AriaLabel="Tarihe göre araç ve fiyat ara" />
+        </div>
+    </div>
+    <div class="tb-road">
+        <div class="tb-tarmac" aria-hidden="true"><i></i></div>
+        @if (_prices.Count > 0)
+        {
+            <div class="tb-exits" style="--exits:@_prices.Count">
+                <ul aria-label="@Heading">
+                    @foreach (var row in _prices)
+                    {
+                        <li><a class="tb-sign" href="@row.Href"><span>@row.Name</span> <strong>@PriceText.Tl(row.Price)</strong><i class="tb-arrow" aria-hidden="true"></i></a></li>
+                    }
+                </ul>
+                <p>@Heading, @_vat</p>
+            </div>
+        }
+        @if (_founded is not null || _rating is not null || TodayHours is not null)
+        {
+            <ul class="wrap tb-facts">
+                @if (_rating is not null && Model.Branding?.Facts is { } facts)
+                {
+                    <li><a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer"><strong>@_rating</strong> puan, @SiteFactsText.RatingNote(facts)</a></li>
+                }
+                @if (TodayHours is not null) { <li>@TodayHours</li> }
+                @if (_founded is not null) { <li>@_founded</li> }
+            </ul>
+        }
+        @if (Model.Welcome.Image is { } image)
+        {
+            <div class="wrap"><div class="tb-billboard"><SectionImage Image="image" Sizes="(min-width: 1208px) 1100px, (min-width: 700px) 90vw, 75vw" /></div></div>
+        }
+    </div>
+</section>
+
+@code {
+    /// <summary>Most exit signs; one row on a wide screen, and the rest of the fleet is one section below.</summary>
+    private const int MaxRows = 6;
+
+    [Parameter, EditorRequired] public HomeModel Model { get; set; } = default!;
+    /// <summary>"Bugün 09:00–18:00 açık" (worked out by TabelaHome); null = no line.</summary>
+    [Parameter] public string? TodayHours { get; set; }
+
+    private IReadOnlyList<PriceRow> _prices = [];
+    private string? _vat;
+    private string? _founded;
+    private string? _rating;
+
+    /// <summary>Several cars behind one sign: the price shown is their lowest, and the line below says so.</summary>
+    private string Heading => Model.Cards.Count == 1 ? "Günlük fiyat"
+        : Model.Cards.Count == _prices.Count ? "Günlük fiyatlar" : "En düşük günlük fiyatlar";
+
+    protected override void OnParametersSet()
+    {
+        var cards = Model.Fleet.Cards;
+        _prices = TabelaSignText.Prices(cards, MaxRows);
+        _vat = PriceText.Vat(cards);
+        _founded = SiteFactsText.Founded(Model.Branding?.Facts);
+        _rating = SiteFactsText.Rating(Model.Branding?.Facts);
+    }
+}

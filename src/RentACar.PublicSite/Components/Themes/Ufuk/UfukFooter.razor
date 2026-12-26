@@ -1,0 +1,74 @@
+@using RentACar.Application.Fleet
+
+@* Theme "ufuk": Footer slot. FIXED signature (Components/Themes/README.md): Branding, Pages, LegalPages.
+
+   Night, and the end of the road: it comes in where the page's last section left it and stops at a lit house. The phone
+   number is large: people look for it at the end of a page. The legal column exists only when the company has published
+   legal pages (T2). *@
+
+<footer class="uf-footer uf-lit">
+    <div class="uf-run" aria-hidden="true"></div>
+    <div class="uf-stop uf-footer-inner">
+        <div class="uf-footer-brand">
+            <a class="uf-brand" href="/"><BrandMark Name="@Name" LogoVersion="@Branding?.LogoVersion" /></a>
+            @if (SiteFactsText.Founded(Branding?.Facts) is { } founded) { <p>@founded</p> }
+            @if (!string.IsNullOrWhiteSpace(Branding?.Address)) { <p>@Branding!.Address</p> }
+        </div>
+        @if (_contact.TelLink is not null || _contact.WaLink is not null || _contact.Email is not null)
+        {
+            <div>
+                <p class="uf-footer-title">İletişim</p>
+                <ul>
+                    @if (_contact.TelLink is not null) { <li><a class="uf-footer-tel" href="@_contact.TelLink">@_contact.Phone</a></li> }
+                    @if (_contact.WaLink is not null) { <li><a href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan yazın</a></li> }
+                    @if (_contact.Email is not null) { <li><a href="@($"mailto:{_contact.Email}")">@_contact.Email</a></li> }
+                </ul>
+            </div>
+        }
+        <div>
+            <p class="uf-footer-title">Sayfalar</p>
+            <ul>
+                @foreach (var s in Pages) { <li><a href="@s.Href">@s.Label</a></li> }
+            </ul>
+        </div>
+        @if (LegalPages.Count > 0)
+        {
+            <div>
+                <p class="uf-footer-title">Yasal</p>
+                <ul>
+                    @foreach (var s in LegalPages) { <li><a href="@s.Href">@s.Label</a></li> }
+                </ul>
+            </div>
+        }
+    </div>
+    <div class="uf-band" aria-hidden="true">
+        <svg class="uf-art" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMid slice" focusable="false">
+            <path class="uf-c-peak" d="M0 150L170 60 330 132 520 40 720 150ZM700 150L900 66 1060 128 1230 52 1440 140V150Z" />
+            <path class="uf-c-shade" d="M170 60L330 132 320 150H230ZM520 40L720 150H590ZM900 66L1060 128 1050 150H960ZM1230 52L1440 140V150H1300Z" />
+            <path class="uf-c-night" d="M0 148H1440V300H0Z" />
+        </svg>
+        <div class="uf-lane">
+            <UfukRoad Path="M100 0C100 36 97 50 88 50H22" />
+            <svg class="uf-home" viewBox="0 0 160 150" focusable="false">
+                <path class="uf-c-line" d="M12 150V62L80 10 148 62V150Z" /><path class="uf-c-brand" d="M80 0L160 62 150 74 80 20 10 74 0 62Z" />
+                <path class="uf-c-road" d="M84 84H138V150H84Z" /><path class="uf-c-lamp" d="M28 82H62V112H28ZM68 40H92V58H68Z" />
+            </svg>
+        </div>
+    </div>
+    <UfukCar />
+    <div class="uf-stop uf-footer-end">© @DateTime.Now.Year @Name</div>
+</footer>
+
+@code {
+    /// <summary>Company details (name, address, logo version, contact, founding year). Null = neutral shell.</summary>
+    [Parameter] public FleetBranding? Branding { get; set; }
+    /// <summary>Home page, menu and the company's own content pages (WITHOUT the legal ones).</summary>
+    [Parameter] public IReadOnlyList<SiteLink> Pages { get; set; } = [];
+    /// <summary>Published legal pages; empty = no column.</summary>
+    [Parameter] public IReadOnlyList<SiteLink> LegalPages { get; set; } = [];
+
+    private ContactLinks _contact = ContactLinks.From(null);
+    private string Name => string.IsNullOrWhiteSpace(Branding?.BrandName) ? "RentPro" : Branding!.BrandName!;
+
+    protected override void OnParametersSet() => _contact = ContactLinks.From(Branding, Name);
+}

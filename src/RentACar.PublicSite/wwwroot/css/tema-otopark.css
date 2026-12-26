@@ -1,0 +1,747 @@
+/* PRIMITIVES: raw values. Colour literals ONLY in this first :root block (structural test). They are the fallback for
+   the palette block that App.razor prints after this file, so they equal the default palette (OtoparkPalettes.cs). */
+:root {
+  --p-white: #ffffff;
+  --p-ink: #101014;
+  --p-primary: #5b1fe0;
+  --p-accent: #ffe600;
+  --p-night-bg: #0f0826;
+  --p-night-surface: #1b1140;
+  --p-night-primary: #8a5fe9;
+  --p-car-white: #f2f5f8; --p-car-silver: #c3cbd4; --p-car-grey: #5f6875; --p-car-black: #23262e; --p-car-red: #e5232e;
+  --p-car-orange: #ff7a00; --p-car-yellow: #ffcf00; --p-car-green: #0f9d58; --p-car-blue: #1f8ae0; --p-car-navy: #1d3a8f;
+  --p-glass: #14202b; --p-lamp: #fff07a; --p-tail: #ff2f3a;
+  --p-night-car-white: #c9d0da; --p-night-car-silver: #949dab; --p-night-car-grey: #4c5562; --p-night-car-black: #1b1e25; --p-night-car-red: #c41824;
+  --p-night-car-orange: #ee6a00; --p-night-car-yellow: #f2c200; --p-night-car-green: #0c8248; --p-night-car-blue: #1a72ba; --p-night-car-navy: #1a3380;
+  --p-night-glass: #0d161f;
+  --p-wa: #0b7a3e;             /* WhatsApp button: white text on #25d366 is only 1.98:1, on this green 5.4:1 */
+  --p-red-700: #b42318;
+  --p-red-300: #ffb3a8;
+  --p-green-700: #1c6b3f;
+  --p-green-300: #a5dfba;
+}
+
+/* =============================================================================
+   Theme "otopark": the whole site is ONE painted car park seen from above. The floor has the company's own colour and runs
+   from the header to the footer; everything on it is paint (lines, prices, zebra), a car, or an object that belongs in a car
+   park and is white or dark (ticket, pay machine, board, poster). Corners are crisp, only the cars and the lane are round.
+   Every class of this theme starts with `op-`; shared classes live in base.css.
+   ============================================================================= */
+
+@font-face { font-family: "Big Shoulders Fallback"; src: local("Arial Narrow"), local("Arial"); size-adjust: 88%; ascent-override: 112%; descent-override: 24%; line-gap-override: 0%; }
+@font-face { font-family: "Hanken Grotesk Fallback"; src: local("Arial"); size-adjust: 100%; ascent-override: 100%; descent-override: 30%; line-gap-override: 0%; }
+
+/* SEMANTIC + COMPONENT (light scheme). The palette block overrides the colour tokens. */
+:root {
+  color-scheme: light;
+  --bg: var(--p-white);
+  --surface: var(--p-white);
+  --ink: var(--p-ink);
+  --brand: var(--p-primary);
+  --accent: var(--p-accent);
+  --on-brand: var(--p-white);
+  --accent-ink: var(--p-ink);
+  --brand-fill: var(--p-primary);
+  --on-brand-fill: var(--p-white);
+  --day-bg: var(--p-white);
+  --day-ink: var(--p-ink);
+  --night-bg: var(--p-night-bg);
+  --night-ink: var(--p-white);
+  --scene-car-white: var(--p-car-white); --scene-car-silver: var(--p-car-silver); --scene-car-grey: var(--p-car-grey);
+  --scene-car-black: var(--p-car-black); --scene-car-red: var(--p-car-red); --scene-car-orange: var(--p-car-orange);
+  --scene-car-yellow: var(--p-car-yellow); --scene-car-green: var(--p-car-green); --scene-car-blue: var(--p-car-blue);
+  --scene-car-navy: var(--p-car-navy); --scene-glass: var(--p-glass); --scene-lamp: var(--p-lamp); --scene-tail: var(--p-tail);
+  /* Same formulas in both schemes: they follow --bg and --ink. */
+  --bg-alt: color-mix(in srgb, var(--ink) 5%, var(--bg));
+  --surface-raised: var(--surface);
+  --ink-muted: color-mix(in srgb, var(--ink) 75%, var(--bg));
+  --ink-subtle: color-mix(in srgb, var(--ink) 66%, var(--bg));
+  --line: color-mix(in srgb, var(--ink) 16%, var(--bg));
+  --line-strong: color-mix(in srgb, var(--ink) 45%, var(--bg));
+  --brand-text: var(--brand);
+  --brand-soft: color-mix(in srgb, var(--brand) 14%, var(--bg));
+  --brand-ink: var(--on-brand);
+  --focus: var(--ink);
+  --danger: var(--p-red-700);
+  --ok: var(--p-green-700);
+  --wa-bg: var(--p-wa);
+  --wa-ink: var(--p-white);
+
+  --font-paint: "Big Shoulders Stencil", "Big Shoulders", "Big Shoulders Fallback", "Arial Narrow", sans-serif;
+  --font-display: "Big Shoulders", "Big Shoulders Fallback", "Arial Narrow", sans-serif;
+  --font-body: "Hanken Grotesk", "Hanken Grotesk Fallback", system-ui, sans-serif;
+  /* Body 17px: iOS does not zoom into form fields. */
+  --step--1: .9375rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.625rem;
+  --step-2: clamp(2rem, 1.8rem + 1vw, 2.75rem);
+  --step-3: clamp(2.75rem, 2.1rem + 2.8vw, 5rem);
+  --step-4: clamp(3rem, 2rem + 4.4vw, 6.5rem);
+  --step-5: clamp(3.5rem, 2.4rem + 5vw, 7.5rem);
+  --space-1: .5rem; --space-2: 1rem; --space-3: 1.5rem; --space-4: 2.5rem;
+  --space-5: 4.5rem; --space-6: 6rem; --space-7: 7rem; --space-8: 8rem;
+  --radius-s: 0px; --radius-m: 0px; --radius-l: 0px;
+  --shadow-1: 0 0 0 transparent;
+  --shadow-2: 0 0 0 transparent;
+  --measure: 62ch;
+
+  --btn-bg: var(--accent);
+  --btn-ink: var(--accent-ink);
+  --btn-edge: var(--accent-ink);
+  --btn-cover: transparent;
+  --btn-radius: 0px;
+  --card-bg: transparent;
+  --card-radius: 0px;
+  --card-border: transparent;
+  --field-bg: var(--surface);
+  --field-border: var(--line-strong);
+  --price-ink: var(--ink);
+  --price-mark: transparent;
+
+  /* The floor: the exact colour the company chose, and the text colour that is measured on it. --tar is the driving lane,
+     --shade the hard shadow. Without relative colours the lane is simply marked by its lines. */
+  --w: 6px;
+  --floor: var(--brand-fill);
+  --floor-ink: var(--on-brand-fill);
+  --paint: var(--floor-ink);
+  --tar: var(--floor);
+  --shade: color-mix(in srgb, var(--floor-ink) 35%, transparent);
+  --hazard: repeating-linear-gradient(-45deg, var(--accent) 0 12px, var(--accent-ink) 12px 24px);
+  --speck: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.6 -.86'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.28'/%3E%3C/svg%3E");
+
+  /* The unpainted scheme under other names: a white or dark object on the floor gets its tokens back from here. */
+  --base-bg: var(--bg);
+  --base-bg-alt: var(--bg-alt);
+  --base-surface: var(--surface);
+  --base-ink: var(--ink);
+  --base-muted: var(--ink-muted);
+  --base-subtle: var(--ink-subtle);
+  --base-line: var(--line);
+  --base-line-strong: var(--line-strong);
+  --base-brand-text: var(--brand-text);
+  --base-brand-soft: var(--brand-soft);
+  --base-danger: var(--danger);
+}
+/* One relative colour cannot ask "is this colour light?", but its channels can be calculated with: --light is 1 for a light
+   company colour (yellow, orange) and 0 for a dark one, and picks one of two results. Yellow gets a lighter lane instead of an
+   olive one, and a dark button instead of a yellow one. */
+@supports (color: oklch(from red calc(l - .1) c h)) {
+  :root {
+    --light: clamp(0, (l - .66) * 1000, 1);
+    --tar: oklch(from var(--brand-fill) calc(l - .065 + var(--light) * .125) c h);
+    --shade: oklch(from var(--brand-fill) calc((l - .17) * (1 - var(--light)) + .24 * var(--light)) calc(c * (1 - var(--light))) h);
+    --btn-cover: oklch(from var(--brand-fill) .2 0 0 / var(--light));
+    --btn-ink: oklch(from var(--brand-fill) calc(.2 + (l - .2) * var(--light)) calc(c * var(--light)) h);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: var(--p-night-bg);
+    --surface: var(--p-night-surface);
+    --ink: var(--p-white);
+    --brand: var(--p-night-primary);
+    --accent: var(--p-accent);
+    --on-brand: var(--p-ink);
+    --accent-ink: var(--p-ink);
+    --scene-car-white: var(--p-night-car-white); --scene-car-silver: var(--p-night-car-silver); --scene-car-grey: var(--p-night-car-grey);
+    --scene-car-black: var(--p-night-car-black); --scene-car-red: var(--p-night-car-red); --scene-car-orange: var(--p-night-car-orange);
+    --scene-car-yellow: var(--p-night-car-yellow); --scene-car-green: var(--p-night-car-green); --scene-car-blue: var(--p-night-car-blue);
+    --scene-car-navy: var(--p-night-car-navy); --scene-glass: var(--p-night-glass); --scene-lamp: var(--p-lamp); --scene-tail: var(--p-tail);
+    --danger: var(--p-red-300);
+    --ok: var(--p-green-300);
+    --floor: var(--night-bg);
+    --floor-ink: var(--night-ink);
+    --paint: var(--night-ink);
+    --tar: var(--floor);
+    --btn-cover: transparent;
+    --btn-ink: var(--accent-ink);
+  }
+}
+/* Lights off. A dark company colour stays the floor, deeper. A yellow or orange one would turn brown: the ground becomes bare
+   black asphalt and the company's colour moves into the paint. */
+@media (prefers-color-scheme: dark) {
+  @supports (color: oklch(from red calc(l - .1) c h)) {
+    :root {
+      --bare: min(1, clamp(0, (l - .66) * 1000, 1) + clamp(0, (39 - max(h - 73, 73 - h)) * 1000, 1));
+      --floor: oklch(from var(--brand-fill) calc(min(l, .35) * (1 - var(--bare)) + .2 * var(--bare)) calc(min(c, .2) * (1 - var(--bare))) h);
+      --tar: oklch(from var(--brand-fill) calc(min(l, .35) * (1 - var(--bare)) + .2 * var(--bare) + .055) calc(min(c, .22) * (1 - var(--bare))) h);
+      --shade: oklch(from var(--brand-fill) calc(.17 - .06 * var(--bare)) calc(min(c, .12) * (1 - var(--bare))) h);
+      --paint: oklch(from var(--brand-fill) calc(max(l, .8) * var(--bare) + 1 - var(--bare)) calc(c * var(--bare)) h);
+      --base-bg: oklch(from var(--brand-fill) calc(.19 + .1 * var(--bare)) calc(min(c, .07) * (1 - var(--bare))) h);
+      --base-surface: var(--base-bg);
+      --base-brand-text: var(--night-ink);
+    }
+  }
+}
+
+/* ---- The floor. Text on it is always --floor-ink: by day the pair --on-brand-fill / --brand-fill, measured for every colour
+   a company can choose; at night white on a floor of at most 35 % lightness. ---- */
+body { background: var(--floor); }
+.page {
+  --bg: var(--floor); --bg-alt: var(--tar); --surface: var(--floor); --surface-raised: var(--tar);
+  --ink: var(--floor-ink); --ink-muted: var(--floor-ink); --ink-subtle: var(--floor-ink);
+  --line: color-mix(in srgb, var(--paint) 45%, var(--floor)); --line-strong: var(--paint);
+  --brand-text: var(--floor-ink); --brand-soft: var(--tar); --focus: var(--floor-ink);
+  --danger: var(--floor-ink); --ok: var(--floor-ink); --price-ink: var(--paint);
+  background: var(--speck) var(--floor); color: var(--ink);
+}
+/* An object standing on the floor: paper or a machine, with the tokens of the unpainted scheme. */
+.arama .alan, .op-machine, .op-menu ul, .ozet-kart, .yazi, .metin, .not-kutu, .cerez-serit, .talep-form .alan :is(input, select, textarea), .fleet-filter form {
+  --bg: var(--base-bg); --bg-alt: var(--base-bg-alt); --surface: var(--base-surface); --surface-raised: var(--base-surface);
+  --ink: var(--base-ink); --ink-muted: var(--base-muted); --ink-subtle: var(--base-subtle);
+  --line: var(--base-line); --line-strong: var(--base-line-strong);
+  --brand-text: var(--base-brand-text); --brand-soft: var(--base-brand-soft); --focus: var(--base-ink);
+  --danger: var(--base-danger); --price-ink: var(--base-ink); --field-bg: var(--base-surface); --field-border: var(--base-line-strong);
+  color: var(--ink);
+}
+
+/* ---- Shared elements. Headings are stencilled onto the floor; prices and names use the closed face, which reads faster. ---- */
+main { overflow-x: clip; padding-bottom: 0; }
+h1, h2, h3 { font-weight: 900; line-height: .95; overflow-wrap: anywhere; }
+h1, h2 { font-family: var(--font-paint); }
+h1 { font-size: var(--step-4); margin-bottom: .16em; }
+h3 { line-height: 1; }
+.bolum { padding-block: var(--space-5); }
+.bolum-baslik { font-size: var(--step-3); margin-bottom: var(--space-2); }
+.giris { font-size: 1.1875rem; line-height: 1.5; color: inherit; }
+.bolum-baslik ~ :not(.giris) { margin-top: var(--space-4); }
+.btn { font: 900 1.375rem/1 var(--font-display); min-height: 52px; padding: .5rem 1.25rem; border-width: 3px; }
+/* The booking button: one look on every page. */
+.btn-brand, .btn-brand:hover { background: linear-gradient(var(--btn-cover), var(--btn-cover)) var(--btn-bg); color: var(--btn-ink); border-color: var(--btn-edge); }
+.btn-cizgi, .btn-cizgi:hover { background: transparent; border-color: currentColor; color: inherit; }
+.btn:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .2em; }
+.altbar { background: var(--floor); border-top: 4px solid var(--paint); }
+.altbar .btn { min-height: 48px; }
+.altbar a[href^="https://wa.me/"] { background: var(--wa-bg); color: var(--wa-ink); border-color: var(--wa-bg); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 0; }
+.op-more { margin: var(--space-4) 0 0; }
+.op-amount { font: 900 4.5rem/.86 var(--font-display); font-variant-numeric: tabular-nums; color: var(--price-ink); white-space: nowrap; }
+.not-kutu { border-left: 12px solid var(--accent); background: var(--surface); border-radius: 0; }
+.not-kutu.hata { border-left-color: var(--danger); background: var(--surface); font-weight: 600; }
+/* The barrier stays on top of the screen: nothing that is jumped to or reached by keyboard may end under it. */
+html { scroll-padding-top: 100px; }
+input, select, textarea, [id] { scroll-margin-top: 10px; }
+
+/* ---- The car from above (OtoparkCarShapes). One centimetre of a real car is --u wide. The white outline keeps every paint
+   apart from every floor. ---- */
+.op-car { display: block; width: calc(240 * var(--u, .5px)); height: calc(var(--l) * var(--u, .5px)); overflow: visible; }
+.op-c-line { fill: none; stroke: var(--day-bg); stroke-width: 15; stroke-linejoin: round; }
+.op-c-body { fill: var(--car); stroke: color-mix(in oklab, var(--car) 68%, var(--day-ink)); stroke-width: 4; }
+.op-c-lite { fill: color-mix(in oklab, var(--car) 84%, var(--day-bg)); }
+.op-c-roof { fill: color-mix(in oklab, var(--car) 93%, var(--day-bg)); }
+.op-c-glass { fill: var(--scene-glass); }
+.op-c-sun { fill: var(--sun, transparent); }
+.op-c-dark { fill: var(--day-ink); }
+.op-c-post, .op-c-crease, .op-c-rail, .op-c-wheel { fill: none; stroke: var(--car); stroke-width: 7; }
+.op-c-crease { stroke: color-mix(in oklab, var(--car) 72%, var(--day-ink)); stroke-width: 3; }
+.op-c-rail { stroke: var(--day-ink); stroke-linecap: round; }
+.op-c-wheel { stroke: var(--scene-car-silver); stroke-width: 4; }
+.op-c-lamp { fill: var(--scene-lamp); }
+.op-c-tail { fill: var(--scene-tail); }
+.op-c-seat { fill: var(--scene-car-white); }
+.op-c-seat2 { fill: var(--scene-car-silver); }
+.op-c-soft { fill: color-mix(in oklab, var(--day-ink) 82%, var(--day-bg)); }
+
+@property --turned { syntax: "<number>"; inherits: true; initial-value: 0; }
+/* The roof that turns over (OtoparkRoof): drawing and photo back to back, the photo in front. */
+.op-roof { position: relative; display: grid; justify-items: end; align-items: center; perspective: 900px; }
+.op-roof > * { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.op-roof img { display: block; width: auto; height: var(--ph); aspect-ratio: 4 / 3; object-fit: cover; border: 4px solid var(--day-bg); background: var(--tar); box-shadow: 6px 7px 0 var(--shade); }
+.op-roof-car { position: relative; display: block; width: calc(486 * var(--u)); height: calc(236 * var(--u)); visibility: hidden; filter: drop-shadow(5px 7px 0 var(--shade)); }
+.op-roof-car .op-car { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-90deg); }
+.op-roof-bare .op-roof-car { visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .op-roof-auto :is(img, .op-roof-car) { animation: op-roof-photo .6s .35s cubic-bezier(.6, 0, .4, 1) backwards; }
+  .op-roof-auto .op-roof-car { visibility: visible; animation-name: op-roof-car; animation-fill-mode: both; }
+  .op-bay:nth-child(2) .op-roof-auto > * { animation-delay: .75s; }
+  .op-bay:nth-child(3) .op-roof-auto > * { animation-delay: 1.15s; }
+  .op-bay .op-roof { animation: op-park .9s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .op-bay:nth-child(2) .op-roof { animation-delay: .12s; }
+  .op-bay:nth-child(3) .op-roof { animation-delay: .24s; }
+  @keyframes op-park { from { transform: translateX(-80px) rotate(-6deg); } }
+  /* The easing is symmetric, so half the time is the moment both sides stand on edge: there they also swap by opacity,
+     because WebKit does not always hide the back of a side that is turning. */
+  @keyframes op-roof-photo { from { transform: rotateX(180deg); opacity: 0; } 49.9% { opacity: 0; } 50% { opacity: 1; } to { transform: rotateX(0deg); } }
+  @keyframes op-roof-car { from { transform: rotateX(0deg); } 49.9% { opacity: 1; } 50% { opacity: 0; } to { transform: rotateX(-180deg); opacity: 0; } }
+  /* --turned: 1 shows the drawing, 0 the photo. Scrolling only switches it, the turn itself is a transition: a roof never
+     rests half way. */
+  .op-roof-scroll > * { transition: transform .65s cubic-bezier(.6, 0, .4, 1), opacity 0s .325s; }
+  .op-roof-scroll img { transform: rotateX(calc(var(--turned) * 180deg)); opacity: calc(1 - var(--turned)); }
+  .op-roof-scroll .op-roof-car { visibility: visible; transform: rotateX(calc((var(--turned) - 1) * 180deg)); opacity: var(--turned); }
+  @supports (animation-timeline: view()) {
+    .op-card .op-roof-scroll { animation: op-turn steps(1) both; animation-timeline: view(); animation-range: cover 26% cover 27%; }
+  }
+  @keyframes op-turn { from { --turned: 1; } to { --turned: 0; } }
+}
+
+/* ---- Header: the height bar ---- */
+.op-bar { position: sticky; top: 0; z-index: 30; background: var(--floor); border-bottom: 10px solid var(--accent); border-image: var(--hazard) 10; }
+.op-bar-inner { display: flex; align-items: center; gap: var(--space-2); min-height: 60px; padding-block: .35rem; }
+.op-brand { display: inline-flex; align-items: center; min-height: 44px; min-width: 0; margin-right: auto; color: var(--ink); text-decoration: none; }
+/* Most logos are dark lettering on transparent: they always stand on a light plate. */
+.op-brand img { display: block; height: 44px; width: auto; max-width: 190px; object-fit: contain; object-position: left center; padding: 5px 9px; background: var(--day-bg); }
+.op-brand .marka-ad { font: 900 clamp(1.5rem, 1.3rem + .8vw, 1.875rem)/1 var(--font-display); overflow-wrap: anywhere; }
+.op-nav, .op-bar-tel, .op-bar-wa { display: none; }
+.op-nav a, .op-bar-tel { align-items: center; min-height: 44px; color: var(--ink); text-decoration: none; }
+.op-nav a { display: inline-flex; font-weight: 600; white-space: nowrap; }
+.op-nav a:hover, .op-bar-tel:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .35em; }
+.op-bar-tel { font: 900 1.5rem/1 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.op-bar-wa { min-height: 44px; }
+.op-menu { position: relative; }
+.op-menu > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; list-style: none; cursor: pointer; border: 3px solid var(--ink); font: 900 1.375rem/1 var(--font-display); }
+.op-menu > summary::-webkit-details-marker { display: none; }
+.op-menu ul { position: absolute; right: 0; top: calc(100% + .5rem); z-index: 40; min-width: 250px; margin: 0; padding: .5rem 0; list-style: none; background: var(--surface); border: 3px solid var(--ink); }
+.op-menu li a { display: flex; align-items: center; min-height: 50px; padding: 0 1.1rem; color: var(--ink); text-decoration: none; font: 900 1.5rem/1 var(--font-display); }
+.op-menu li a:hover { background: var(--bg-alt); text-decoration: underline; }
+@media (min-width: 900px) {
+  .op-bar-inner { gap: var(--space-3); min-height: 70px; }
+  .op-nav { display: flex; gap: 1.75rem; }
+  .op-bar-tel, .op-bar-wa { display: inline-flex; }
+  .op-menu { display: none; }
+}
+
+/* ---- Search form: a row of white fields on the floor; the floor shows between them like bay lines. ---- */
+.arama { gap: var(--w); padding: 0; background: none; border: 0; }
+.arama-tarihler { gap: var(--w); }
+.arama .alan { gap: 0; padding: .55rem .8rem .3rem; background: var(--surface); line-height: 1.3; }
+.arama .alan input, .arama .alan select { min-height: 34px; padding: 0; border: 0; background-color: transparent; font-weight: 700; }
+.arama .alan:focus-within { outline: 4px solid var(--accent); box-shadow: 0 0 0 7px var(--accent-ink); z-index: 1; }
+.arama .alan :focus-visible { outline: 0; }
+.arama .btn { min-height: 58px; font-size: 1.75rem; }
+
+/* ---- The entrance (welcome area) ----
+   --bh: height of a bay, --u: pixels per centimetre of car, --ph: height of the photo. Phones first. */
+.op-lot { --bh: 150px; --u: min(.36px, .088vw); --ph: min(128px, 29vw); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.op-welcome { padding: var(--space-2) var(--gutter) var(--space-2); }
+.op-welcome h1 { margin: 0; line-height: .9; }
+.op-title-l { font-size: clamp(3.4rem, 17vw, 7rem); }
+.op-title-m { font-size: clamp(2.9rem, 14vw, 5.75rem); }
+.op-title-s { font-size: clamp(2.4rem, 11.5vw, 4.5rem); }
+.op-title-xs { font-size: clamp(1.9rem, 8.5vw, 3.5rem); }
+.op-sub { margin: .6rem 0 0; line-height: 1.4; max-width: 56ch; overflow-wrap: anywhere; }
+.op-welcome .arama { margin-top: var(--space-2); }
+
+/* A bay: its lines run on into the next one, the side towards the lane is open. */
+.op-bays { margin: 0; padding: 0; list-style: none; border-bottom: var(--w) solid var(--paint); }
+.op-lot { counter-reset: bay; }
+.op-bay { position: relative; min-height: var(--bh); border-top: var(--w) solid var(--paint); }
+.op-bay > a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .85rem; min-height: inherit; height: 100%; padding: .4rem var(--gutter); color: inherit; text-decoration: none; }
+.op-bay-text { display: grid; justify-items: start; line-height: 1.3; font-size: .9375rem; }
+.op-bay-name { font: 900 1.5rem/1 var(--font-display); overflow-wrap: anywhere; }
+.op-bay-price { font: 900 min(4.25rem, 98vw / var(--digits))/.95 var(--font-display); font-variant-numeric: tabular-nums; color: var(--paint); white-space: nowrap; }
+.op-bay > a:is(:hover, :focus-visible) .op-bay-name { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .12em; }
+.op-bays-empty .op-bay { display: grid; place-items: center; color: var(--paint); font: 900 calc(var(--bh) * 1.2)/.8 var(--font-paint); }
+.op-notes { display: flex; flex-wrap: wrap; gap: .25rem 1.75rem; margin: 0; padding: var(--space-2) var(--gutter); list-style: none; font-weight: 600; }
+.op-notes li { display: flex; align-items: center; min-height: 36px; }
+.op-notes a { display: inline-flex; gap: .35em; align-items: center; min-height: 44px; color: inherit; }
+/* Phones: 76 % of the width, so a 3x screen gets by with the small image file. */
+.op-billboard { border-top: var(--w) solid var(--paint); padding: var(--space-2) 0 0 24vw; }
+.op-billboard img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-left: var(--w) solid var(--paint); }
+
+@media (min-width: 900px) {
+  .op-lot {
+    /* Height left below the header, and the room beside the content that the lane needs. */
+    --view: clamp(560px, 100svh - 80px, 860px);
+    --bh: calc(var(--view) / 3); --ph: min(var(--bh) - 40px, 14.4vw); --u: min(var(--bh) / 262, 19vw / 486);
+    --price: min(7.25rem, 12.5svh, 44vw / var(--digits));
+    grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); grid-template-rows: minmax(0, 1fr) auto; column-gap: var(--space-4);
+    padding-left: max(var(--gutter), 50% - 556px);
+  }
+  .op-welcome { align-self: center; padding: var(--space-3) 0 0; }
+  .op-title-l { font-size: min(8.25rem, 8.6vw, 16svh); }
+  .op-title-m { font-size: min(6.5rem, 6.9vw, 13svh); }
+  .op-title-s { font-size: min(5rem, 5.2vw, 10svh); }
+  .op-title-xs { font-size: min(3.75rem, 4vw, 7.6svh); }
+  .op-sub { font-size: 1.1875rem; margin-top: 1rem; }
+  .op-welcome .arama { margin-top: var(--space-3); grid-template-columns: minmax(0, 1fr) minmax(0, .6fr); }
+  .op-welcome .arama-tarihler { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr); }
+  .op-welcome .arama > .btn:nth-child(2) { grid-column: 1 / -1; }
+  .op-notes { grid-column: 1; padding: var(--space-1) 0 var(--space-2); }
+  .op-bays { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-auto-rows: minmax(var(--bh), 1fr); border-bottom: 0; border-right: calc(3 * var(--w)) solid var(--paint); }
+  .op-bay:first-child { border-top: 0; }
+  .op-bay > a { gap: 1rem; padding: 0 var(--space-3) 0 1.75rem; }
+  .op-bay-text { font-size: 1rem; }
+  .op-bay-name { font-size: 1.875rem; }
+  .op-bay-price { font-size: var(--price); line-height: .92; }
+  .op-lot-1 { --bh: var(--view); --ph: min(46vh, 34vw); --u: 34vw / 486; --price: min(11rem, 22svh, 78vw / var(--digits)); }
+  .op-lot-2 { --bh: calc(var(--view) / 2); --ph: calc(var(--bh) - 110px); }
+  .op-lot-1 .op-bay > a { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 2rem; }
+  .op-lot-1 .op-roof { justify-items: start; }
+  .op-billboard { grid-column: 1 / -1; margin-left: calc(-1 * max(var(--gutter), 50% - 556px)); }
+  .op-billboard { padding: 0; } .op-billboard img { width: 100%; aspect-ratio: 5 / 2; }
+}
+
+/* ---- The lane (OtoparkLane): a crossing with arrows at the head of every section, every second one the other way. ---- */
+.page { --lane: 78px; }
+.op-zone { position: relative; isolation: isolate; padding-top: calc(var(--lane) + var(--space-4)); }
+.op-road { position: absolute; z-index: -1; inset: 0 0 auto; height: var(--lane); background: var(--tar); border-block: var(--w) solid var(--paint); pointer-events: none; }
+.op-road-back { transform: scaleX(-1); }
+.op-road-arrows { position: absolute; inset: 0 var(--gutter); background: var(--paint); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 40'%3E%3Cpath d='M60 16h96V6l44 14-44 14V24H60z'/%3E%3C/svg%3E") 0 50% / auto 30px space no-repeat; mask-repeat: space no-repeat; }
+@media (min-width: 900px) { .page { --lane: 100px; } .op-zone { padding-block: calc(var(--lane) + 4.5rem) 5.5rem; } .op-road-arrows { mask-size: auto 40px; } }
+
+.hata-kod + h1 { font-size: min(var(--step-4), 11vw); overflow-wrap: normal; }
+@media (min-width: 900px) { .hata-kod + h1 { font-size: min(5rem, 5.4vw); } .sayfa-ust:has(.hata-kod) .giris { max-width: 24rem; } }
+
+/* ---- Bays side by side (home, similar cars, 404): neighbours share their line. ---- */
+.op-cards { display: grid; margin: 0; padding: 0; list-style: none; }
+.op-cards > li { min-width: 0; }
+.op-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; }
+.op-card:has(h3 a:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+.op-card h3 a:focus-visible { outline: none; }
+.op-card h3 a { color: inherit; text-decoration: none; }
+.op-card h3 a::after { content: ""; position: absolute; inset: 0; }
+.op-card:hover h3 a { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .12em; }
+.op-card h3 { margin: 0 0 .3rem; font-size: 1.625rem; }
+.op-card p { margin: 0; }
+.op-card-body p { font-size: var(--step--1); line-height: 1.4; }
+.op-card-price p + p { margin-top: .35rem; font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+.op-card-photo > img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 4px solid var(--day-bg); background: var(--tar); }
+.op-card-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: .5rem; }
+.op-card .op-badge { width: fit-content; margin-bottom: .5rem; padding: .3rem .6rem; background: var(--accent); color: var(--accent-ink); font-weight: 700; line-height: 1.2; }
+.op-card .op-roof { width: 100%; aspect-ratio: 4 / 3; justify-items: center; }
+.op-card .op-roof img { width: 100%; height: 100%; }
+.op-grid { --u: .6px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: var(--space-4) 0; padding-left: var(--w); }
+.op-grid > li { margin-left: calc(-1 * var(--w)); }
+.op-grid .op-card { grid-template-rows: auto auto minmax(0, 1fr) auto; row-gap: .9rem; padding: 20px 20px var(--space-3); border: solid var(--paint); border-width: calc(2 * var(--w)) var(--w) 0; }
+.op-grid .op-amount { font-size: clamp(5rem, 7vw, 6.5rem); }
+.op-grid .btn { flex: 1 1 auto; padding-inline: .8rem; font-size: 1.25rem; }
+@media (max-width: 639px) {
+  /* Not drawn, and photos not fetched, until they come near. */
+  .op-grid > li { content-visibility: auto; contain-intrinsic-size: auto 230px; }
+  .op-grid { --u: .33px; row-gap: 0; padding: 0; margin-inline: calc(-1 * var(--gutter)); border-bottom: var(--w) solid var(--paint); }
+  .op-grid > li { margin: 0; }
+  .op-grid .op-card { grid-template-columns: minmax(0, 1fr) min(10rem, 40vw); grid-template-rows: auto auto auto; gap: .5rem .9rem; align-content: start; padding: .9rem var(--gutter) 1.1rem; border-width: var(--w) 0 0; }
+  .op-grid .op-card-photo { grid-area: 1 / 2 / 3 / 3; }
+  .op-grid .op-amount { font-size: min(4rem, 14.5vw); }
+  .op-grid .op-card h3 { font-size: 1.5rem; }
+  .op-grid .op-card-actions { grid-column: 1 / -1; }
+  .op-grid .op-card-actions .btn { flex: 1 1 auto; }
+}
+
+/* ---- Results: one car per row, photo, name, total and button on one line of sight. ---- */
+.op-list-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin-bottom: var(--space-2); }
+.op-list-head .fleet-filter { order: 1; margin: 0 0 0 auto; }
+.op-list-head .fleet-filter[open] { flex-basis: 100%; }
+.sonuc-ozet { display: grid; gap: .1rem; margin: 0; min-width: 0; }
+.sonuc-ozet strong { font: 900 2rem/1 var(--font-display); }
+.op-chips { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; order: 2; margin: 0; padding: 0; list-style: none; font-weight: 600; }
+.fleet-filter { background: none; border: 0; }
+.fleet-filter > summary { width: fit-content; min-height: 46px; padding: 0 1rem; border: 3px solid var(--ink); font: 900 1.375rem/1 var(--font-display); list-style: none; }
+.fleet-filter > summary::-webkit-details-marker { display: none; }
+.fleet-filter > summary::after { content: ""; width: .6rem; height: .6rem; margin: -.3rem 0 0 .75rem; border: solid var(--ink); border-width: 0 3px 3px 0; rotate: 45deg; }
+.fleet-filter[open] > summary::after { margin-top: .3rem; rotate: 225deg; }
+.fleet-filter form { margin-top: var(--space-1); padding: var(--space-3); background: var(--surface); }
+.fleet-filter legend { font: 900 1.375rem/1.2 var(--font-display); color: var(--ink); }
+/* The bays stand along a wall on the left and open towards the lane on the right; numbered like every bay. */
+.op-rows { --u: .28px; --lane-w: 12px; position: relative; margin-inline: calc(-1 * var(--gutter)); border-left: 8px solid var(--paint); border-bottom: var(--w) solid var(--paint); counter-reset: bay; }
+.op-rows::after { content: ""; position: absolute; inset: 0 0 calc(-1 * var(--w)) auto; width: var(--lane-w); background: var(--tar); border-left: 3px solid var(--paint); }
+/* Cars further down are not drawn and their photos not fetched until they come near. */
+.op-rows > li:nth-child(n + 4) { content-visibility: auto; contain-intrinsic-size: auto 240px; }
+.op-rows .op-card { grid-template-columns: min(9.25rem, 38vw) minmax(0, 1fr); gap: .4rem .85rem; padding: .85rem calc(var(--gutter) + 6px) .9rem 10px; border-top: var(--w) solid var(--paint); }
+.op-rows .op-card-photo { position: relative; grid-row: 1 / 3; }
+.op-rows .op-card h3 { font-size: 1.375rem; }
+.op-rows .op-amount { font-size: min(3.25rem, 13vw); }
+.op-rows .op-card-price { align-self: end; }
+.op-rows .op-card-actions { grid-column: 1 / -1; }
+.op-rows .op-card-actions .btn { flex: 1 1 auto; min-height: 46px; font-size: 1.25rem; }
+/* The number painted into the corner of a bay. */
+.op-bays, .op-cards { list-style: none; }
+.op-rows > li, .op-bay, .op-grid > li { counter-increment: bay; }
+.op-recount { counter-reset: bay; }
+.op-rows .op-card-photo::before, .op-bay > a::before, .op-grid .op-card::before {
+  content: counter(bay); content: counter(bay) / ""; position: absolute; z-index: 1; left: 0; top: 0; min-width: 2.1rem; padding: .3rem .4rem .35rem;
+  background: var(--paint); color: var(--floor); font: 900 1.375rem/1 var(--font-display); text-align: center;
+}
+@media (max-width: 639px) { .op-grid .op-card::before { left: auto; right: 0; } }
+/* A narrow bay has its number in front of the name. */
+@media (max-width: 899px) {
+  .op-bay > a { align-items: start; padding-block: .75rem .4rem; }
+  .op-bay > a::before { left: var(--gutter); top: .75rem; min-width: 1.75rem; padding: .22rem .3rem .26rem; font-size: 1.125rem; }
+  .op-bay-name { padding-left: 2.8rem; font-size: min(1.5rem, 6vw); }
+}
+@media (min-width: 900px) and (max-height: 820px) { .op-bay > a::before { min-width: 1.75rem; padding: .15rem .3rem .2rem; font-size: 1.125rem; } }
+@media (min-width: 720px) {
+  .op-rows { --u: .5px; margin-inline: 0; border-left-width: 12px; }
+  .op-rows::after { display: none; }
+  .op-rows .op-card { grid-template-columns: 17.5rem minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; gap: 0 var(--space-3); padding: 14px 24px 14px 14px; }
+  .op-rows .op-card-photo::before { min-width: 3.4rem; padding: .4rem .5rem .45rem; font-size: 2.25rem; }
+  .op-rows .op-card-photo { grid-row: 1 / 3; }
+  .op-rows .op-card h3 { font-size: 2.25rem; }
+  .op-rows .op-card-body { align-self: start; padding-top: .35rem; }
+  .op-rows .op-card-body p { font-size: 1rem; }
+  .op-rows .op-card-price { grid-area: 1 / 3 / 2 / 4; justify-self: end; align-self: start; text-align: right; }
+  .op-rows .op-amount { font-size: 6rem; }
+  .op-rows .op-card-actions { grid-area: 2 / 2 / 3 / 4; justify-content: flex-end; }
+  .op-rows .op-card-actions .btn { flex: 0 0 auto; min-height: 52px; font-size: 1.375rem; }
+}
+@media (min-width: 1100px) {
+  .op-rows { --lane-w: 100px; margin-right: max(0px, 124px - (100vw - 1160px) / 2); }
+  .op-rows::after { display: block; right: calc(-1 * var(--lane-w)); box-sizing: border-box; border: solid var(--paint); border-width: 0 var(--w); }
+  .op-rows::before { content: ""; position: absolute; z-index: 1; inset: 40px -70px 40px auto; width: 40px; background: var(--paint); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 420'%3E%3Cpath d='M16 60v96H6l14 44 14-44H24V60z'/%3E%3C/svg%3E") 0 0 / 40px 420px repeat-y; }
+}
+
+/* ---- Places on the home page ---- */
+/* Announcement: a barrier board across the way. */
+.op-notice { padding: var(--space-3); border: solid var(--accent); border-width: 16px 0; border-image: var(--hazard) 16; background: var(--night-bg); color: var(--night-ink); }
+.op-notice .bolum-baslik { font-size: var(--step-2); }
+.op-notice .giris:last-of-type { margin-bottom: 0; }
+@media (min-width: 900px) {
+  .op-notice { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 0 var(--space-4); align-items: center; }
+  .op-notice .bolum-baslik { grid-row: 1 / span 9; margin: 0; font-size: var(--step-3); }
+}
+
+/* Steps on the bars of a zebra crossing. The bars are paint, the lettering is floor showing through. */
+.op-zebra, .adimlar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; margin: 0; padding: 0; list-style: none; }
+.op-zebra li, .adimlar li { padding: 1.1rem 1.25rem 1.2rem; border: 0; background: var(--paint); color: var(--floor); }
+.adimlar li::before { content: none; }
+.op-zebra h3, .adimlar h3 { margin: 0; font: 900 var(--step-2)/1 var(--font-paint); }
+.op-zebra p, .adimlar p { margin: .35rem 0 0; color: inherit; font-size: 1.125rem; font-weight: 500; }
+@media (min-width: 900px) {
+  .op-zebra { gap: 34px; }
+  .op-zebra li, .adimlar li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: var(--space-4); min-height: 118px; padding: 1rem 2rem; }
+  .op-zebra h3 { font-size: 4rem; }
+  .op-zebra p, .adimlar p { margin: 0; }
+}
+
+/* Terms: round signs. */
+.op-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: var(--space-3); margin: 0; }
+.op-rules dt { display: grid; gap: .8rem; font: 900 1.875rem/1 var(--font-display); }
+.op-rules svg { width: 108px; height: 108px; padding: 20px; border: 13px solid var(--scene-tail); border-radius: 50%; background: var(--day-bg); outline: 3px solid var(--day-bg); fill: var(--day-ink); }
+.op-rules text { font: 900 38px/1 var(--font-display); text-anchor: middle; }
+.op-rules dd { margin: .4rem 0 0; line-height: 1.45; overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  .op-rules > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 1rem; align-items: start; }
+  .op-rules dt { display: contents; }
+  .op-rules svg { grid-row: 1 / span 2; width: 76px; height: 76px; padding: 13px; border-width: 9px; }
+  .op-rules dd { grid-column: 2; margin: 0; }
+}
+
+.op-about .giris:last-of-type { margin-bottom: 0; }
+.op-print { margin-top: var(--space-3); border: solid var(--paint); border-width: calc(2 * var(--w)) var(--w) 0; padding: 16px 16px 0; }
+.section-image { aspect-ratio: 3 / 2; }
+@media (min-width: 900px) {
+  .op-about > div:first-child { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 var(--space-4); }
+  .op-about .bolum-baslik { grid-row: 1 / span 9; }
+  .op-about-photo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--space-4); align-items: center; }
+  .op-about-photo > div:first-child { display: block; }
+  .op-print { margin-top: 0; }
+}
+
+/* The rating is painted as large as the floor allows. */
+.op-reviews { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2) var(--space-4); align-items: end; }
+.op-rating { margin: 0; padding-bottom: .14em; font: 900 clamp(13rem, 58vw, 34rem)/.78 var(--font-paint); font-variant-numeric: tabular-nums; color: var(--paint); }
+.op-rating-count { font: 900 var(--step-1)/1.1 var(--font-display); }
+.op-reviews p:last-child { margin: 0; }
+@media (min-width: 900px) { .op-reviews { grid-template-columns: auto minmax(0, 1fr); } .op-rating { font-size: min(34rem, 36vw); } }
+
+/* Offices: the directory board. */
+.op-board { margin: 0; padding: 0; list-style: none; background: var(--night-bg); color: var(--night-ink); border: 4px solid var(--night-ink); }
+.op-board > li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: .6rem 1.1rem; padding: 1.25rem; }
+.op-board > li + li { border-top: 4px solid var(--night-ink); }
+.op-board > li::before { content: "P"; grid-row: 1 / span 3; display: grid; place-items: center; width: 74px; height: 74px; background: var(--accent); color: var(--accent-ink); font: 900 3.75rem/1 var(--font-display); }
+.op-board > li > * { grid-column: 2; }
+.op-board h3 { margin: 0; font-size: 2.25rem; }
+.op-board p { margin: 0; }
+.op-open { margin-top: .25rem !important; font-weight: 700; }
+.op-board-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+@media (max-width: 359px) { .op-board > li { grid-template-columns: 52px minmax(0, 1fr); column-gap: .8rem; padding: 1rem; } .op-board > li::before { width: 52px; height: 52px; font-size: 2.6rem; } }
+.op-board-actions a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
+@media (min-width: 900px) {
+  .op-board > li { grid-template-columns: 112px minmax(0, 4fr) minmax(0, 5fr) auto; align-items: center; gap: var(--space-3); padding: 1.5rem 1.75rem; }
+  .op-board > li::before { grid-row: auto; width: 112px; height: 112px; font-size: 5.75rem; }
+  .op-board > li > * { grid-column: auto; }
+  .op-board h3 { font-size: 3rem; }
+}
+
+/* Posts: posters on concrete columns. */
+.yazilar { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: var(--space-4); }
+.yazilar > li { max-width: 560px; padding: 34px 26px 0; background: linear-gradient(var(--paint) 0 0) 50% 0 / calc(100% - 90px) 100% no-repeat; }
+.yazi { background: var(--surface); border: 4px solid var(--night-bg); overflow: hidden; }
+.yazi .foto-yok { background: var(--night-bg); }
+.yazi h2, .yazi h3 { font: 900 1.75rem/1 var(--font-display); }
+.yazi:hover :is(h2, h3) a { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .12em; }
+.yazilar > li::after { content: ""; display: block; height: 64px; margin: 18px 19px 0; background: var(--hazard); }
+.yazilar > li { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+
+/* Questions: every line is a barrier arm that goes up when the answer opens. */
+.sss-liste { max-width: 860px; border-top: var(--w) solid var(--paint); }
+.sss { border-bottom: var(--w) solid var(--paint); }
+.sss > summary { min-height: 74px; font: 900 1.75rem/1.05 var(--font-display); }
+.sss > summary::after, .sss[open] > summary::after { content: ""; flex: none; width: 74px; height: 14px; background: var(--hazard); box-shadow: 0 0 0 3px var(--accent-ink); transform-origin: 100% 50%; transition: transform .35s cubic-bezier(.3, .1, .2, 1); }
+.sss[open] > summary::after { transform: rotate(62deg); }
+.sss p { color: inherit; font-size: 1.125rem; padding-right: 5.5rem; }
+.op-pillar { display: none; }
+@media (min-width: 900px) {
+  .op-info { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 0 var(--space-4); }
+  .op-info > div:first-child { grid-column: 1 / -1; }
+  .op-pillar { display: grid; justify-items: center; align-content: start; min-height: 440px; padding-top: 1rem; border-bottom: 74px solid var(--accent); border-image: var(--hazard) 0 0 74 0; background: var(--night-bg); color: var(--accent); font: 900 21rem/.95 var(--font-display); }
+}
+
+/* Closing call: the exit. The barrier opens while it comes into view. */
+.cta-bant { margin-top: 0; padding-block: 190px var(--space-6); background: none; color: var(--ink); isolation: isolate; border-top: var(--w) solid var(--paint); }
+.cta-bant::before, .cta-bant::after { content: ""; position: absolute; }
+.cta-bant { --post: max(var(--gutter), 50% - 556px); }
+.cta-bant::before { left: var(--post); top: 52px; width: 66px; height: 108px; background: var(--night-bg); border: 4px solid var(--day-bg); }
+.cta-bant::after { --open: -8deg; left: calc(var(--post) + 33px); right: 16px; top: 78px; height: 28px; background: var(--hazard); border: 4px solid var(--accent-ink); transform-origin: 0 50%; transform: rotate(var(--open)); }
+.op-zone:has(> .op-road-back) + .cta-bant::before { left: auto; right: var(--post); }
+.op-zone:has(> .op-road-back) + .cta-bant::after { --open: 8deg; left: 16px; right: calc(var(--post) + 33px); transform-origin: 100% 50%; }
+.cta-bant h2 { color: inherit; font-size: var(--step-5); line-height: 1.05; margin-bottom: .5rem; }
+.cta-bant p { color: inherit; font-size: 1.1875rem; }
+.cta-bant .btn-ters, .cta-bant .btn-ters:hover { background: linear-gradient(var(--btn-cover), var(--btn-cover)) var(--btn-bg); color: var(--btn-ink); border-color: var(--btn-edge); }
+.cta-bant .btn-ters-cizgi, .cta-bant .btn-ters-cizgi:hover { border-color: currentColor; color: inherit; }
+.cta-bant :focus-visible { outline-color: var(--focus); }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .cta-bant::after { animation: op-barrier linear both; animation-timeline: view(); animation-range: entry 60% cover 45%; }
+  }
+}
+@keyframes op-barrier { from { transform: rotate(0deg); } to { transform: rotate(var(--open)); } }
+
+/* ---- Inner pages ---- */
+.yol { padding-top: .6rem; }
+.yol li + li::before { color: inherit; }
+.sayfa-ust { padding-block: var(--space-2) var(--space-3); }
+.sayfa-ust h1 { font-size: var(--step-4); }
+.sayfa-ust h2 { font-size: var(--step-3); margin-block: var(--space-4) var(--space-3); }
+.page[data-page="inner"] main > :last-child:not(.cta-bant) { padding-bottom: var(--space-5); }
+.search-again > summary { font-size: 1.125rem; }
+@media (min-width: 900px) {
+  .sayfa-ust .arama { display: flex; align-items: stretch; }
+  .sayfa-ust .arama-tarihler { flex: 4 1 0; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr); }
+  .sayfa-ust .arama > .alan { flex: 1.25 1 0; }
+  .sayfa-ust .arama .btn { min-width: 9.5rem; }
+}
+/* Phones, answered search: the first car with its total and button belongs on the first screen. */
+@media (max-width: 719px) {
+  .yol { padding-top: .25rem; }
+  .sayfa-ust:has(.search-again) { padding-block: 0; }
+  .sayfa-ust:has(.search-again) h1 { font: 900 min(2.125rem, 8.4vw)/1 var(--font-display); margin: 0; }
+  .search-again > summary { min-height: 44px; font-size: var(--step-0); }
+  .op-list-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .op-list-head .sonuc-ozet { grid-column: 1; }
+  .op-list-head :is(.fleet-filter[open], .op-chips) { grid-column: 1 / -1; }
+  .op-list-head .sonuc-ozet .muted, .op-list-head .op-chips { font-size: .875rem; line-height: 1.3; }
+  .op-list-head .op-chips { gap: .2rem 1rem; }
+}
+
+.ilkeler, .kanallar { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 0; padding-left: var(--w); }
+.ilkeler li, .kanallar li { margin-left: calc(-1 * var(--w)); padding: 1.25rem 1.25rem 2rem; border: solid var(--paint); border-width: calc(2 * var(--w)) var(--w) 0; }
+.ilkeler li::before { content: none; }
+.ilkeler strong, .kanallar :is(h2, h3) { margin-bottom: .6rem; font: 900 2rem/1 var(--font-display); }
+.ilkeler span { color: inherit; }
+.buyuk-baglanti { font: 900 1.75rem/1.1 var(--font-display); color: inherit; }
+.kanallar a[href^="mailto"] { font-size: min(1.25rem, 5.5vw); }
+.kanallar a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
+@media (max-width: 559px) { .ilkeler li, .kanallar li { padding-bottom: 1.25rem; border-width: var(--w) 0 0; padding-inline: 0; margin-left: 0; } .ilkeler, .kanallar { padding: 0; } }
+.bolum-kontrast { background: none; border: 0; }
+
+/* An article is a printed sheet lying on the floor. */
+.sayfa-ust + .metin, h1 + .metin { margin-top: var(--space-3); }
+.metin { max-width: 800px; padding: clamp(1.25rem, 4vw, 3rem); background: var(--surface); font-size: 1.125rem; line-height: 1.65; }
+.metin h2, .metin h3 { font-family: var(--font-display); }
+.metin h2 { font-size: var(--step-2); }
+.alt-baslik, .kunye { color: inherit; }
+.blog-kapak { max-width: 800px; margin-bottom: 0; }
+.yazi-cta { max-width: 800px; margin-top: 0; padding: var(--space-3); background: var(--night-bg); color: var(--night-ink); }
+.yazi-cta strong { font: 900 2rem/1 var(--font-display); }
+.yazi-cta p { color: inherit; }
+
+/* ---- Request form: painted bays with white fields; the ticket carries car, dates and total. ---- */
+.talep-form fieldset { padding: var(--space-3) 0 var(--space-3) 1.5rem; background: none; border: solid var(--paint); border-width: calc(2 * var(--w)) 0 0 var(--w); }
+.talep-form legend { float: left; margin: 0; padding: 0; font: 900 var(--step-2)/1 var(--font-paint); }
+.talep-form legend + * { clear: both; }
+.talep-form .alan { color: inherit; font-weight: 600; }
+.talep-form .alan :is(input, select, textarea) { min-height: 54px; border: 0; background-color: var(--surface); font-weight: 600; }
+.talep-form .alan :focus-visible { outline: 4px solid var(--accent); outline-offset: 0; box-shadow: 0 0 0 7px var(--accent-ink); }
+.talep-form .zorunlu, .talep-form .alan-ipucu { color: inherit; font-weight: 400; }
+.talep-form > .btn { min-height: 66px; font-size: 1.875rem; }
+/* The ticket: perforated at both ends, the stub with a bar code at the foot. */
+.ozet-kart {
+  position: relative; padding: 14px 0; overflow: visible; background: var(--surface); border: 0;
+  mask: radial-gradient(circle 7px at 11px 0, transparent 98%, currentColor) 0 0 / 22px 51% repeat-x, radial-gradient(circle 7px at 11px 100%, transparent 98%, currentColor) 0 100% / 22px 51% repeat-x;
+}
+.ozet-kart img { padding: 12px 18px 0; }
+.ozet-kart-ic { padding: 1rem 18px 0; }
+.ozet-kart h2 { font: 900 2.25rem/1 var(--font-display); }
+.ozet-kart .stay-total { margin-top: .35rem; padding-top: .75rem; border-top: 4px dashed var(--ink); }
+.ozet-kart .stay-total strong, .ozet-kart .tutar { font: 900 4rem/.9 var(--font-display); text-decoration: none; }
+.ozet-kart::after { content: ""; display: block; height: 46px; margin: 1rem 18px 8px; background: repeating-linear-gradient(90deg, var(--ink) 0 3px, transparent 3px 5px, var(--ink) 5px 6px, transparent 6px 10px, var(--ink) 10px 15px, transparent 15px 17px, var(--ink) 17px 19px, transparent 19px 24px); }
+@media (min-width: 960px) { .talep .ozet-kart { position: sticky; top: 104px; } }
+@media (max-width: 959px) {
+  .ozet-kart { grid-template-columns: 8.25rem minmax(0, 1fr); gap: 0 .9rem; padding-block: 18px; }
+  .ozet-kart img { grid-row: 1; padding: 0 0 0 14px; aspect-ratio: 1; }
+  .ozet-kart-ic { padding: 0 14px 0 0; }
+  .ozet-kart:not(:has(img)) .ozet-kart-ic { grid-column: 1 / -1; padding-left: 14px; }
+  .ozet-kart h2 { font-size: 1.5rem; }
+  .ozet-kart .stay-total { margin: 0; padding-top: .35rem; border-width: 3px; }
+  .ozet-kart .stay-total strong, .ozet-kart .tutar { font-size: 3rem; }
+  .ozet-kart::after { display: none; }
+  .talep { gap: var(--space-3); }
+}
+@media (max-width: 719px) { .page:has(.talep) .sayfa-ust h1 { font-size: 2.75rem; } .page:has(.talep) .sayfa-ust { padding-block: .25rem .5rem; } .page:has(.talep) .giris { font-size: 1rem; line-height: 1.4; } }
+
+/* Request received: the barrier is open. */
+.onay-isaret { width: 60px; height: 112px; margin: 150px 0 var(--space-3); border: 4px solid var(--day-bg); border-radius: 0; background: var(--night-bg); }
+.onay-isaret::after { left: 26px; top: 20px; width: min(420px, 62vw); height: 26px; background: var(--hazard); border: 4px solid var(--accent-ink); transform-origin: 0 50%; transform: rotate(-38deg); animation: op-open 1.1s .25s cubic-bezier(.3, .1, .2, 1) backwards; }
+@keyframes op-open { from { transform: rotate(0deg); } }
+@media (min-width: 720px) { .onay-isaret::after { width: 520px; transform: rotate(-15deg); } }
+.wrap-dar.sayfa-ust { max-width: 1160px; }
+
+/* The missing page: the wrong level. */
+.hata-kod { width: fit-content; margin: 0 0 var(--space-2); padding: .02em .12em .06em; background: var(--night-bg); border: 4px solid var(--day-bg); color: var(--accent); font: 900 clamp(9rem, 40vw, 24rem)/.86 var(--font-display); }
+@media (min-width: 900px) { .hata-kod { float: right; margin-left: var(--space-4); } }
+
+/* ---- Listing ---- */
+.op-detail { padding-block: var(--space-1) var(--space-5); }
+.op-detail .detay { grid-template-columns: minmax(0, 1fr); grid-template-areas: "bas" "kapak" "panel" "galeri" "rules"; }
+.op-detail .detay-bas { display: grid; gap: .75rem; }
+.op-detail h1 { font-size: clamp(2.5rem, 1.6rem + 4vw, 5.5rem); margin: 0; }
+.op-detail .detay-bas p { color: inherit; margin: 0; }
+.op-detail .detay-bas .op-amount { font-size: 5.25rem; color: var(--price-ink); }
+.op-quick .btn { padding-inline: .4rem; font-size: 1.25rem; }
+.op-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: .5rem; }
+.op-cover { position: relative; border: solid var(--paint); border-width: calc(2 * var(--w)) var(--w) 0; padding: 14px 14px 0; }
+.op-cover img { aspect-ratio: 4 / 3; border: 4px solid var(--day-bg); }
+.op-cover-car { --u: min(.75px, .17vw); display: grid; place-items: center; min-height: calc(500 * var(--u)); }
+.op-gallery { grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); gap: var(--w); }
+.op-gallery img { aspect-ratio: 4 / 3; border: 3px solid var(--day-bg); }
+.op-detail-rules { grid-area: rules; }
+/* The pay machine. */
+.op-machine { align-self: start; padding: var(--space-3); background: var(--surface); border: 0; border-top: 20px solid var(--accent); border-image: var(--hazard) 20 0 0 0; }
+.op-machine h2 { font: 900 2.25rem/1 var(--font-display); }
+.op-machine .arama .alan { border: 2px solid var(--line-strong); }
+.op-machine .arama { gap: .5rem; } .op-machine .arama-tarihler { gap: .5rem; }
+.op-machine .arama .btn { background: transparent; color: var(--ink); border-color: var(--ink); font-size: 1.375rem; min-height: 52px; }
+.op-machine .stay-total { padding-block: .5rem; border-bottom: 4px solid var(--ink); }
+.op-machine .stay-total strong { font: 900 3.75rem/.9 var(--font-display); }
+.op-machine .tarife-tablo td strong, .op-machine .tarife-tablo tr:first-child td strong { font: 900 1.875rem/1 var(--font-display); text-decoration: none; }
+@media (max-width: 359px) { .op-machine { padding: 1rem; } .op-machine .tarife-tablo td strong, .op-machine .tarife-tablo tr:first-child td strong { font-size: 1.5rem; } }
+@media (min-width: 960px) {
+  .op-detail .detay { grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); grid-template-areas: "bas bas" "kapak panel" "galeri panel" "rules panel"; grid-template-rows: auto auto auto minmax(0, 1fr); }
+  .op-detail .detay-bas { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-4); }
+  .op-detail .detay-bas .op-amount { font-size: 8.5rem; }
+  .op-detail-price { text-align: right; }
+  .op-quick { display: none; }
+  .op-machine { top: 100px; }
+  .op-detail-rules .op-rules { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.bolum-ic > h2 { font-size: var(--step-3); }
+.ozellik-tablo { background: none; border: 0; max-width: none; }
+.ozellik-tablo tbody { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 var(--space-4); }
+.ozellik-tablo tr { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); border-bottom: 3px solid var(--paint); }
+.ozellik-tablo th, .ozellik-tablo td { width: auto; padding-inline: 0; border: 0; color: inherit; }
+.ozellik-tablo td { font-weight: 700; }
+
+/* ---- Footer: the street outside, dark in both schemes ---- */
+.op-footer { --ink: var(--night-ink); --focus: var(--night-ink); padding-top: var(--space-5); background: var(--night-bg); color: var(--night-ink); border-top: 20px solid var(--accent); border-image: var(--hazard) 20 0 0 0; }
+.op-footer-inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-4) var(--space-3); }
+.op-footer ul { display: grid; gap: .1rem; margin: 0; padding: 0; list-style: none; }
+.op-footer li { min-width: 0; overflow-wrap: anywhere; }
+.op-footer li a { display: inline-flex; align-items: center; min-height: 40px; }
+.op-footer a { color: var(--night-ink); }
+.op-footer-brand p { margin: .5rem 0 0; }
+.op-footer-title { margin: 0 0 .4rem; font: 900 1.75rem/1 var(--font-display); }
+.op-footer-tel { font: 900 2rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.op-footer-end { margin-top: var(--space-4); padding-block: var(--space-2); font-size: var(--step--1); }

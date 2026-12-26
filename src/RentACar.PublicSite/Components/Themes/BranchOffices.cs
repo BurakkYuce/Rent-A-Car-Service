@@ -97,6 +97,10 @@ public static partial class BranchOffices
     [GeneratedRegex(@"^(?<days>.*?)\s*:?\s*kapal[ıi]\.?$", RegexOptions.IgnoreCase)]
     private static partial Regex ClosedPart();
 
+    /// <summary>"Pazar günleri", "Cumartesi günü".</summary>
+    [GeneratedRegex(@"\s+gün(ü|leri)$")]
+    private static partial Regex DaySuffix();
+
     /// <summary>"7/24 açık", "7 / 24", "24 saat açık" — her gün tüm gün.</summary>
     [GeneratedRegex(@"^(7\s*/\s*24|24\s*saat)\b", RegexOptions.IgnoreCase)]
     private static partial Regex AllDay();
@@ -113,49 +117,94 @@ public static partial class BranchOffices
     /// Şubenin <paramref name="day"/> günündeki çalışma saati ("08:00–21:00") ya da null (bilinmiyor / kapalı).
     /// Okunan biçimler (satır satır; satır içinde virgülle ayrılmış birden çok kural): "09:00-18:00" (her gün),
     /// "Her gün 08:00-21:00", "Hafta içi 08:30-19:00, Cumartesi 09:00-17:00", "Mo-Sa 09:00-19:00" (schema.org),
-    /// "Pazartesi: 09:00-18:00", "Pzt-Cuma 09:00-18:00", "Pazar kapalı". Güne özel kural günsüz kuraldan önce gelir;
-    /// tanınmayan kural yok sayılır (saat uydurulmaz). Haftalık metin kısa alandan önce okunur (daha ayrıntılı).
+    /// "Pazartesi: 09:00-18:00", "Pzt-Cuma 09:00-18:00", "Pazar kapalı". Belirli günlere yazılan kural "her gün" kuralından
+    /// önce gelir; okunamayan bir kural varsa "her gün" saati de yazılmaz (o kural bugünü kapatıyor olabilir).
+    /// Haftalık metin kısa alandan önce okunur (daha ayrıntılı).
     /// </summary>
     public static string? TodayHours(Branch b, DayOfWeek day)
     {
-        var iso = ((int)day + 6) % 7;
-        string? everyDay = null;
-        foreach (var text in new[] { b.HaftalikCalismaSaatleri, b.CalismaSaatleri })
+        var rules = Rules(b).ToList();
+        var iso = Iso(day);
+        if (rules.FirstOrDefault(r => r.Days.Count is > 0 and < 7 && r.Days.Contains(iso)) is { } named) return named.Range;
+        return rules.Any(r => r.Unknown) ? null : rules.FirstOrDefault(r => r.Days.Count is 0 or 7)?.Range;
+    }
+
+    private const string RoundTheClock = "24 saat";
+    private static int Iso(DayOfWeek day) => ((int)day + 6) % 7;
+
+    /// <summary>One entered rule. No days = every day; no range = closed; <c>Unknown</c> = a part nobody could read.</summary>
+    private sealed record HoursRule(HashSet<int> Days, string? Range, bool Unknown = false);
+
+    private static readonly HoursRule Unreadable = new([], null, Unknown: true);
+
+    private static IEnumerable<HoursRule> Rules(Branch b)
+        => new[] { b.HaftalikCalismaSaatleri, b.CalismaSaatleri }
+            .SelectMany(t => (t ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .SelectMany(LineRules);
+
+    private static IEnumerable<HoursRule> LineRules(string line)
+    {
+        // "Mo,We 09:00-18:00": saatsiz parça sonraki parçanın günlerine eklenir.
+        var pending = "";
+        foreach (var part in line.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            if (string.IsNullOrWhiteSpace(text)) continue;
-            foreach (var line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            var closed = ClosedPart().Match(part);
+            var m = RangePart().Match(part);
+            if (!closed.Success && !AllDay().IsMatch(part) && !m.Success)
             {
-                // "Mo,We 09:00-18:00": saatsiz parça sonraki parçanın günlerine eklenir.
-                var pending = "";
-                foreach (var part in line.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                {
-                    if (ClosedPart().Match(part) is { Success: true } closed)
-                    {
-                        if (Days(pending + closed.Groups["days"].Value) is { Count: > 0 } off && off.Contains(iso)) return null;
-                        pending = "";
-                        continue;
-                    }
-                    if (AllDay().IsMatch(part))
-                    {
-                        everyDay ??= "24 saat";
-                        pending = "";
-                        continue;
-                    }
-                    var m = RangePart().Match(part);
-                    if (!m.Success)
-                    {
-                        pending += part + ",";
-                        continue;
-                    }
-                    var days = Days(pending + m.Groups["days"].Value);
-                    pending = "";
-                    if (Range(m) is not { } range || days is null) continue; // tanınmayan gün yazımı / saat
-                    if (days.Count == 0) everyDay ??= range;                 // günsüz kural: her gün
-                    else if (days.Contains(iso)) return range;
-                }
+                pending += part + ",";
+                continue;
             }
+            yield return closed.Success
+                ? Days(pending + closed.Groups["days"].Value) is { Count: > 0 } off ? new HoursRule(off, null) : Unreadable
+                : !m.Success ? new HoursRule([], RoundTheClock)
+                : Range(m) is { } range && Days(pending + m.Groups["days"].Value) is { } days ? new HoursRule(days, range)
+                : Unreadable; // tanınmayan gün yazımı / saat
+            pending = "";
         }
-        return everyDay;
+        if (pending.Length > 0) yield return Unreadable;
+    }
+
+    /// <summary>
+    /// "Alış saatinde (26 Ara Cmt 03:30) ofislerimiz kapalı…" when the entered opening hours say so for the chosen branch, or
+    /// for every branch when none is chosen; null when open or not known for certain.
+    /// </summary>
+    public static string? ClosedNotice(IReadOnlyList<Branch> branches, string? chosen, (DateTimeOffset Start, DateTimeOffset End, bool HasTime)? stay)
+    {
+        if (stay is not { HasTime: true } s) return null;
+        var asked = branches.Where(b => b.Ad == chosen).ToList();
+        if (asked.Count == 0) asked = [.. branches];
+        if (asked.Count == 0) return null;
+        var who = asked.Count == 1 ? NameOf(asked[0]) : "ofislerimiz";
+        var closed = new[] { ("Alış", s.Start), ("İade", s.End) }
+            .Where(t => asked.All(b => IsClosed(b, t.Item2)))
+            .Select(t => $"{t.Item1} saatinde ({t.Item2.ToString("d MMM ddd HH:mm", Tr)}) {who} kapalı.").ToList();
+        return closed.Count == 0 ? null : string.Join(" ", closed) + " Saati değiştirin ya da bize danışın.";
+    }
+
+    /// <summary>Closed for certain: every entered rule was understood and none of them covers the moment, not even the hours of
+    /// the day before that run past midnight.</summary>
+    private static bool IsClosed(Branch b, DateTimeOffset at)
+    {
+        var rules = Rules(b).ToList();
+        if (rules.Count == 0 || rules.Any(r => r.Unknown)) return false;
+        var time = at.ToString("HH:mm", CultureInfo.InvariantCulture);
+        var today = Iso(at.DayOfWeek);
+        return !IsOpen(today, afterMidnight: false) && !IsOpen((today + 6) % 7, afterMidnight: true);
+
+        bool IsOpen(int day, bool afterMidnight)
+        {
+            if (rules.Any(r => r.Range is null && r.Days.Contains(day))) return false;
+            foreach (var range in rules.Where(r => r.Days.Count == 0 || r.Days.Contains(day)).Select(r => r.Range!))
+            {
+                if (range == RoundTheClock) return true;
+                var (open, close) = (range[..5], range[^5..]);
+                var overnight = string.CompareOrdinal(close, open) <= 0;
+                var beforeClose = string.CompareOrdinal(time, close) <= 0;
+                if (afterMidnight ? overnight && beforeClose : string.CompareOrdinal(time, open) >= 0 && (overnight || beforeClose)) return true;
+            }
+            return false;
+        }
     }
 
     private static string? Range(Match m)
@@ -172,8 +221,9 @@ public static partial class BranchOffices
         var set = new HashSet<int>();
         var text = spec.Trim().TrimEnd(':').Trim().ToLower(Tr);
         if (text.Length == 0) return set;
-        foreach (var part in text.Split([',', ';', '/'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var entered in text.Split([',', ';', '/'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
+            var part = DaySuffix().Replace(entered, "");
             if (DayPhrases.TryGetValue(part, out var group))
             {
                 set.UnionWith(group);

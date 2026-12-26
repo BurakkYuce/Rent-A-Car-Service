@@ -23,9 +23,10 @@ public static class SiteDate
     /// <summary>Verilen andaki İstanbul günü.</summary>
     public static DateOnly Today(DateTimeOffset now) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, Istanbul).DateTime);
 
-    /// <summary>"yyyy-MM-dd" → gün; biçimsizse null.</summary>
+    /// <summary>"yyyy-MM-dd" → gün; biçimsizse null. Years outside 2000–2100 are not days either: their Istanbul time can fall
+    /// outside what <see cref="DateTimeOffset"/> holds.</summary>
     public static DateOnly? ParseDay(string? s)
-        => DateOnly.TryParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+        => DateOnly.TryParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) && d.Year is >= 2000 and <= 2100 ? d : null;
 
     /// <summary>"HH:mm" → saat; biçimsizse null (HTML time alanı bu biçimi gönderir).</summary>
     public static TimeOnly? ParseTime(string? s)
@@ -51,6 +52,18 @@ public static class SiteDate
         var start = ParseDay(startDay) ?? Today(now).AddDays(1);
         var end = ParseDay(endDay) ?? start.AddDays(DefaultDays);
         return (Iso(start), Iso(end));
+    }
+
+    /// <summary>
+    /// The stay in an address (<c>bas</c>, <c>bit</c>, <c>basSaat</c>, <c>bitSaat</c>), Istanbul offset; null when a day is
+    /// missing or malformed or the end is not after the start. The times count only when BOTH are valid.
+    /// </summary>
+    public static (DateTimeOffset Start, DateTimeOffset End, bool HasTime)? Stay(string? startDay, string? endDay, string? startTime, string? endTime)
+    {
+        if (ParseDay(startDay) is not { } from || ParseDay(endDay) is not { } to) return null;
+        var timed = ParseTime(startTime) is not null && ParseTime(endTime) is not null;
+        var (start, end) = (At(from, timed ? ParseTime(startTime)!.Value : default), At(to, timed ? ParseTime(endTime)!.Value : default));
+        return end > start ? (start, end, timed) : null;
     }
 
     private static string Iso(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

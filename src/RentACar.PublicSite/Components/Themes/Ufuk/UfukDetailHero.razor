@@ -1,0 +1,93 @@
+@* Theme "ufuk": DetailHero slot. FIXED signature (Components/Themes/README.md): Model (DetailHeroModel).
+
+   You sit at the wheel: the cover fills the windscreen, and the dashboard below it (beside it on wide screens, where it
+   stays in view) carries the total of the chosen days, the rates (from the page; a theme calculates nothing) and the two
+   actions. The cover is the LCP candidate: not lazy, high priority, space reserved. *@
+
+<div class="uf-detail">
+    <div class="wrap uf-cockpit">
+        <header class="uf-cockpit-name">
+            <h1>@Model.Listing.Baslik</h1>
+            @if (Model.MetaLine is { Length: > 0 } meta) { <p>@meta</p> }
+        </header>
+
+        <div class="uf-view">
+            @if (Model.Listing.PhotoIds.Count > 0)
+            {
+                var cover = Model.Listing.PhotoIds[0];
+                <img src="@VehiclePhotoUrls.Medium(cover)"
+                     srcset="@VehiclePhotoUrls.SrcSet(cover)"
+                     sizes="(min-width: 960px) 700px, 100vw"
+                     width="1200" height="900" alt="@Model.Listing.Baslik" fetchpriority="high" decoding="async" />
+            }
+            else
+            {
+                <VehicleSilhouette />
+            }
+        </div>
+
+        <aside class="uf-board" aria-labelledby="rates-title">
+            <h2 id="rates-title" class="gorunmez">Fiyatlar</h2>
+            <StayTotal Stay="Model.Stay" />
+            <p class="uf-price @(Model.Stay is null ? null : "uf-price-day")"><strong>@PriceText.Tl(Model.Listing.GunlukFiyat)</strong> <span>/ gün, @Model.VatText</span></p>
+            <div class="uf-go">
+                <a class="btn btn-brand" href="@Model.QuoteUrl">Rezervasyon talebi</a>
+                @if (Model.WhatsAppLink is not null)
+                {
+                    <a class="uf-link" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
+                }
+            </div>
+            @if (Model.Rates.Count > 1)
+            {
+                <table class="uf-rates">
+                    <caption class="gorunmez">@Model.Listing.Baslik, uzun süreli kiralama fiyatları</caption>
+                    <tbody>
+                        @foreach (var rate in Model.Rates.Skip(1))
+                        {
+                            <tr>
+                                <th scope="row">@rate.Label</th>
+                                <td>@PriceText.Tl(rate.Amount)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </aside>
+
+        <div class="uf-cockpit-more">
+            @if (Model.Listing.PhotoIds.Count > 1)
+            {
+                <ul class="galeri" aria-label="Diğer fotoğraflar">
+                    @for (var i = 1; i < Model.Listing.PhotoIds.Count; i++)
+                    {
+                        var id = Model.Listing.PhotoIds[i];
+                        <li>
+                            <a href="@VehiclePhotoUrls.Medium(id)">
+                                <img src="@VehiclePhotoUrls.Thumb(id)" alt="@($"{Model.Listing.Baslik}, fotoğraf {i + 1}")"
+                                     width="400" height="300" loading="lazy" decoding="async" />
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+            <h2>Tarihinizi seçin, toplamı görün</h2>
+            <SearchForm Action="/musaitlik" Stay="Model.Search" Listing="@Model.Listing.Slug" Branches="Model.BranchNames"
+                        ButtonText="Toplam fiyatı göster" AriaLabel="Bu araç için tarih seç" />
+            @if (_terms.Count > 0)
+            {
+                <h2>Kiralama koşulları</h2>
+                <dl class="uf-facts">
+                    @foreach (var f in _terms) { <div><dt>@f.Label</dt><dd>@f.Text</dd></div> }
+                </dl>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DetailHeroModel Model { get; set; } = default!;
+
+    private IReadOnlyList<FactLine> _terms = [];
+
+    protected override void OnParametersSet() => _terms = SiteFactsText.Lines(Model.Branding?.Facts);
+}

@@ -29,13 +29,18 @@ public sealed class TenantSettingsRepository(IDbContextFactory<AppDbContext> fac
     /// F11.1b — kilit + sürüm karşılaştırması + upsert tek işlemde (<see cref="RowVersionSql"/> deseni). Satır yokken
     /// eşzamanlı iki ilk yazımın kaybedeni unique index'e çarpar → 409 (sessizce üzerine yazmaz).
     /// </summary>
-    public async Task UpsertAsync(Action<Settings> apply, string? expectedVersion, CancellationToken ct = default)
+    public Task UpsertAsync(Action<Settings> apply, string? expectedVersion, CancellationToken ct = default)
+        => UpsertVersionedAsync(_factory, (_, s) => { apply(s); return Task.CompletedTask; }, expectedVersion, ct);
+
+    /// <summary>Same lock and version path; <paramref name="apply"/> may write other rows in the transaction (site design).</summary>
+    internal static async Task UpsertVersionedAsync(IDbContextFactory<AppDbContext> factory, Func<AppDbContext, Settings, Task> apply,
+        string? expectedVersion, CancellationToken ct)
     {
         try
         {
             await PgRetry.RunAsync(async () =>
             {
-                await using var db = await _factory.CreateDbContextAsync(ct);
+                await using var db = await factory.CreateDbContextAsync(ct);
                 await using var tx = await db.Database.BeginTransactionAsync(ct);
                 var id = await db.TenantSettings.AsNoTracking().Select(s => (Guid?)s.Id).FirstOrDefaultAsync(ct);
                 if (id is { } k)
@@ -53,7 +58,7 @@ public sealed class TenantSettingsRepository(IDbContextFactory<AppDbContext> fac
                 var s = await db.TenantSettings.FirstOrDefaultAsync(ct);
                 var isNew = s is null;
                 s ??= new Settings();
-                apply(s);
+                await apply(db, s);
                 s.UpdatedAtUtc = DateTimeOffset.UtcNow;
                 if (isNew) db.TenantSettings.Add(s);
                 await db.SaveChangesAsync(ct);

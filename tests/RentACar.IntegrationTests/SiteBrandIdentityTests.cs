@@ -36,69 +36,6 @@ public sealed class SiteBrandIdentityTests(PostgresFixture fx)
     }
 
     [Fact]
-    public async Task Vurgu_rengi_kaydedilir_normalize_edilir_ve_temizlenebilir()
-    {
-        using var host = new TestHost(fx.AppConnectionString);
-        using var s = host.ScopeFor(Guid.NewGuid());
-        var sp = s.ServiceProvider;
-        var svc = sp.GetRequiredService<TenantSettingsService>();
-
-        Assert.Null((await svc.GetAsync()).SiteVurguRengi); // seçmeyen firmada NULL (varsayılan renk)
-
-        await SaveAsync(sp, m => m.SiteVurguRengi = " #0B5D6B ");
-        Assert.Equal("#0b5d6b", (await svc.GetAsync()).SiteVurguRengi);
-
-        foreach (var bad in new[] { "petrol", "#0b5d6", "#0b5d6bb", "0b5d6b", "#0b5d6b;}" })
-        {
-            var ex = await Assert.ThrowsAsync<ValidationException>(() => SaveAsync(sp, m => m.SiteVurguRengi = bad));
-            Assert.StartsWith("Site vurgu rengi", ex.Message);
-        }
-        Assert.Equal("#0b5d6b", (await svc.GetAsync()).SiteVurguRengi); // hiçbir biçimsiz değer yazılmadı
-
-        await SaveAsync(sp, m => m.SiteVurguRengi = null);
-        Assert.Null((await svc.GetAsync()).SiteVurguRengi);
-    }
-
-    /// <summary>Servis palet anahtarının yalnız BİÇİMİNİ doğrular (<c>^[a-z0-9-]{1,30}$</c>, kırpılır, küçük harfe
-    /// çevrilir); temaya aitlik uçta. Başka temanın anahtarı serviste kabul edilir — site onu varsayılana düşürür.</summary>
-    [Fact]
-    public async Task Palet_anahtari_bicimle_dogrulanir_normalize_edilir_ve_ziyaretciye_okunur()
-    {
-        using var host = new TestHost(fx.AppConnectionString);
-        var tenant = Guid.NewGuid();
-        using (var s = host.ScopeFor(tenant))
-        {
-            var sp = s.ServiceProvider;
-            var svc = sp.GetRequiredService<TenantSettingsService>();
-            Assert.Null((await svc.GetAsync()).SitePaleti);
-
-            await SaveAsync(sp, m => m.SitePaleti = " Gece-Mavisi ");
-            Assert.Equal("gece-mavisi", (await svc.GetAsync()).SitePaleti);
-
-            foreach (var bad in new[] { "gece mavisi", "gece_mavisi", "gök", "petrol;}", "a</style>", new string('a', 31) })
-            {
-                var ex = await Assert.ThrowsAsync<ValidationException>(() => SaveAsync(sp, m => m.SitePaleti = bad));
-                Assert.StartsWith("Site paleti", ex.Message);
-            }
-            Assert.Equal("gece-mavisi", (await svc.GetAsync()).SitePaleti);
-
-            await SaveAsync(sp, m => { m.SiteTemasi = "kontuar"; m.SitePaleti = "bordo"; }); // aitlik serviste değil
-            Assert.Equal("bordo", (await svc.GetAsync()).SitePaleti);
-        }
-
-        using (var visitor = host.ScopeFor(tenant, role: null))
-            Assert.Equal("bordo", (await visitor.ServiceProvider.GetRequiredService<FleetShowcaseService>().GetBrandingAsync()).Palette);
-        using (var otherVisitor = host.ScopeFor(Guid.NewGuid(), role: null))
-            Assert.Null((await otherVisitor.ServiceProvider.GetRequiredService<FleetShowcaseService>().GetBrandingAsync()).Palette);
-
-        using (var s = host.ScopeFor(tenant))
-        {
-            await SaveAsync(s.ServiceProvider, m => m.SitePaleti = "  ");
-            Assert.Null((await s.ServiceProvider.GetRequiredService<TenantSettingsService>().GetAsync()).SitePaleti);
-        }
-    }
-
-    [Fact]
     public async Task Ziyaretci_bagliminda_renk_ve_logo_yalniz_kendi_firmasindan_okunur()
     {
         using var host = new TestHost(fx.AppConnectionString);
@@ -108,7 +45,8 @@ public sealed class SiteBrandIdentityTests(PostgresFixture fx)
 
         using (var admin = host.ScopeFor(withBrand))
         {
-            await SaveAsync(admin.ServiceProvider, m => { m.FirmaMarka = "Kıyı Oto"; m.SiteVurguRengi = "#c0392b"; });
+            await SaveAsync(admin.ServiceProvider, m => m.FirmaMarka = "Kıyı Oto");
+            await admin.ServiceProvider.GetRequiredService<ITenantSettingsRepository>().UpsertAsync(x => x.SiteVurguRengi = "#c0392b");
             await admin.ServiceProvider.GetRequiredService<TenantSettingsService>().SetLogoAsync(logo);
         }
         using (var admin = host.ScopeFor(plain))

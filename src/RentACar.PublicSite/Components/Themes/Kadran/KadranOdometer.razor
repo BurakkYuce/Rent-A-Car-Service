@@ -1,0 +1,11 @@
+@* A price as a mechanical counter: one drum per digit. The drums are css (each holds 0-9 and is turned to --d); the
+   amount itself is real text for screen readers and search engines. *@
+<span class="kd-odo"><span class="gorunmez">@_text</span><span class="kd-drums" aria-hidden="true">@foreach (var c in _text) {@if (char.IsDigit(c)) {<i style="--d:@c"></i>} else {<b>@c</b>}}</span></span>
+
+@code {
+    [Parameter, EditorRequired] public decimal Amount { get; set; }
+
+    private string _text = "";
+
+    protected override void OnParametersSet() => _text = PriceText.Tl(Amount);
+}

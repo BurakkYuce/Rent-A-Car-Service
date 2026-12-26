@@ -170,7 +170,7 @@ public sealed class BlogService(IBlogRepository repository, ICurrentUser current
             }, ct);
 
         var kind = ImageValidation.Detect(bytes);
-        if (kind == ImageKind.Unknown) throw new ValidationException("PNG, JPEG veya WebP yükleyin.");
+        if (kind == ImageKind.Unknown) throw new ValidationException(ImageValidation.UnsupportedType);
         if (bytes.Length > MaxCoverBytes) throw new ValidationException("Kapak görseli en fazla 2 MB olabilir.");
 
         var thumb = ImageProcessing.TryCreateThumbnail(bytes); // başarısızsa null — yükleme yine tamamlanır

@@ -4,9 +4,11 @@
 @using RentACar.Application.Common
 @using RentACar.Application.Fleet
 @using RentACar.Application.PublicSite
-@using RentACar.PublicSite.Components.Shared
+@using RentACar.Application.SiteDesign
+@using Microsoft.AspNetCore.WebUtilities
 @inject FleetShowcaseService Showcase
 @inject BranchService BranchSvc
+@inject SiteDesignService Design
 
 <PageTitle>Müsaitlik ve Fiyat — @(_branding?.BrandName ?? "RentPro")</PageTitle>
 
@@ -18,13 +20,26 @@
 
 <div class="wrap sayfa-ust">
     <h1>Müsait araçlar ve fiyatlar</h1>
-    <p class="giris">Alış ve iade tarihini girin; o aralıkta boşta olan araçları ve gün sayısına göre toplam
-        fiyatı gösterelim. Tarih girmeden de tüm filoya göz atabilirsiniz.</p>
+    @if (!Found)
+    {
+        <p class="giris">Alış ve iade tarihini girin; o aralıkta boşta olan araçları ve gün sayısına göre toplam
+            fiyatı gösterelim. Tarih girmeden de tüm filoya göz atabilirsiniz.</p>
+    }
 
     @* PR-19: form ORTAK bileşen (T4) — Hero ile aynı alan adları/doğrulama. GET-querystring: JS yok,
        paylaşılabilir/geri-tuşuna dost URL. `ilan` taşınır: ilan detayından gelindiyse o araç öne alınır. *@
-    <SearchForm Inline="true" Start="@Start" End="@End" StartTime="@StartTime" EndTime="@EndTime" Branch="@Branch" Listing="@Listing"
-                Branches="_branches" ButtonText="Ara" />
+    @if (Found)
+    {
+        @* The cars come first: the answered search shrinks to one line and opens on a tap. *@
+        <details class="search-again">
+            <summary><span>@StayText</span> <span class="search-again-change">Değiştir</span></summary>
+            <SearchForm Inline="true" Stay="Query" Listing="@Listing" Branches="_branches" ButtonText="Araç bul" />
+        </details>
+    }
+    else
+    {
+        <SearchForm Inline="true" Stay="Query" Listing="@Listing" Branches="_branches" ButtonText="Araç bul" />
+    }
 
     @if (!string.IsNullOrEmpty(_error))
     {
@@ -36,12 +51,16 @@
     @* Sonuç da tarihsiz filo da aynı Fleet slotuyla çizilir; kartlar, özet ve boş durum aşağıda (BuildList). *@
     @if (_list is not null)
     {
+        @if (_list.Cards.Count > 0)
+        {
+            <h2 class="gorunmez">Araç listesi</h2>
+        }
         <ThemedFleet Model="_list" />
     }
 </div>
 
 @* Ana sayfa ve detayla AYNI kapanış çağrısı — anlatı tek yerde. *@
-<CtaSection Phone="@_branding?.Phone" WhatsApp="@_branding?.WhatsApp" />
+@if (_cta is not null) { <CtaSection Section="_cta" Branding="_branding" /> }
 
 @code {
     [CascadingParameter] public HttpContext? Http { get; set; }
@@ -65,6 +84,7 @@
         [new("Ana sayfa", "/"), new("Araçlar ve fiyatlar", "/musaitlik")];
 
     private FleetBranding? _branding;
+    private HomeSection? _cta;
     private string? _canonicalRoot;
     private string? _crumbRoot;
     private IReadOnlyList<string> _branches = [];
@@ -79,6 +99,39 @@
     private TimeOnly? _fromTime, _toTime;
     /// <summary>Fleet slotunun modeli (sonuç ya da tarihsiz filo); null → liste alanı boş.</summary>
     private FleetModel? _list;
+
+    private string? _closed;
+    /// <summary>Free cars at the other branches when the chosen one has none.</summary>
+    private int _elsewhere;
+    /// <summary>The company has no listing at all: other dates would not help.</summary>
+    private bool _noListing;
+
+    private static readonly FleetEmptyState NoListing = new("Şu anda sitede yayınlanmış araç yok",
+        "Filomuz hakkında bilgi almak için bize ulaşın.", [new("/iletisim", "İletişim bilgileri")]);
+
+    private string? ChosenBranch => _branches.FirstOrDefault(b => b == Branch);
+    private string AllBranchesHref => QueryHelpers.AddQueryString("/musaitlik", new Dictionary<string, string?>
+        { ["bas"] = Start, ["bit"] = End, ["basSaat"] = StartTime, ["bitSaat"] = EndTime }.Where(q => !string.IsNullOrWhiteSpace(q.Value)));
+
+    /// <summary>Says why "8 Oca – 13 Oca" is charged as six days.</summary>
+    private string ExtraDayText => _end!.Value.Date > _start!.Value.Date && _results![0].Days > (_end.Value.Date - _start.Value.Date).Days
+        ? " İade saati alış saatinden geç olduğu için bir gün eklendi." : "";
+
+    private StayQuery Query => new(Start, End, StartTime, EndTime, Branch);
+
+    /// <summary>The search found at least one free car (before the filter).</summary>
+    private bool Found => _searched && _results is { Count: > 0 };
+
+    /// <summary>"26 Ara 10:00 – 29 Ara 10:00, Alsancak Ofis"; without times only the days.</summary>
+    private string StayText
+    {
+        get
+        {
+            string At(DateTimeOffset? day, TimeOnly? time) => PriceText.ShortDate(day!.Value) + (time is { } t ? $" {t:HH\\:mm}" : "");
+            var range = $"{At(_start, _fromTime)} – {At(_end, _toTime)}";
+            return string.IsNullOrWhiteSpace(Branch) ? range : $"{range}, {ChosenBranch ?? "Tüm şubeler"}";
+        }
+    }
 
     private string RangeText => _start is { } s && _end is { } e
         ? $"{PriceText.ShortDate(s)} – {PriceText.ShortDate(e)}" : "";
@@ -103,6 +156,7 @@
             var all = _results.Select((r, i) => ListingCard.From(r, QuoteLink.Build(r.Slug, Start, End, Branch, r.GunlukFiyat, StartTime, EndTime),
                 r.Slug == Listing ? "Baktığınız araç" : null, i == 0) with
             {
+                DetailUrl = QuoteLink.Detail(r.Slug, Start, End, Branch, StartTime, EndTime),
                 WhatsAppLink = WhatsAppAsk.Link(_branding, r.Baslik, fromDay, toDay, _fromTime, _toTime),
             }).ToList();
             var (cards, filter) = ApplyFilter(all);
@@ -113,14 +167,23 @@
                 Dates = _results.Count > 0 ? new StayDates(_start!.Value, _end!.Value, _results[0].Days) : null,
                 Summary = cards.Count > 0
                     ? new FleetSummary($"{cards.Count} araç müsait",
-                        $"{RangeText}, {_results[0].Days} gün. Fiyatlar gün sayısına göre hesaplandı.", Live: true)
+                        $"{RangeText}, {_results[0].Days} gün.{ExtraDayText} Fiyatlar gün sayısına göre hesaplandı.", Live: true)
                     : null,
-                Notice = _requestedTitle is not null && !_requestedAvailable
-                    ? $"{_requestedTitle} bu tarihlerde müsait değil. Aşağıdaki araçlar seçtiğiniz tarihlerde boşta."
-                    : null,
+                Notice = string.Join(" ", new[]
+                {
+                    _requestedTitle is not null && !_requestedAvailable
+                        ? $"{_requestedTitle} bu tarihlerde müsait değil. Aşağıdaki araçlar seçtiğiniz tarihlerde boşta."
+                        : null,
+                    _closed,
+                }.Where(n => n is not null)) is { Length: > 0 } notice ? notice : null,
                 // PR-20: sonuç yoksa bile üç çıkış yolu: tarihi değiştir (form yukarıda), tüm filoyu gör, ya da
                 // doğrudan ulaş. Metin bir vaat içermez — yalnız durumu söyler.
-                Empty = all.Count > 0 ? FilteredOut(filter, live: true) : new FleetEmptyState("Bu tarihlerde müsait araç yok",
+                Empty = all.Count > 0 ? FilteredOut(filter, live: true)
+                    : _noListing ? NoListing with { Live = true }
+                    : _elsewhere > 0 ? new FleetEmptyState($"{ChosenBranch} şubesinde bu tarihlerde müsait araç yok",
+                        $"Aynı tarihlerde diğer şubelerimizde {_elsewhere} araç müsait.",
+                        [new(AllBranchesHref, "Bütün şubelerdeki araçları göster"), new("/iletisim", "Bize ulaşın")], Live: true)
+                    : new FleetEmptyState("Bu tarihlerde müsait araç yok",
                     "Tarihleri bir iki gün esnetmek çoğu zaman sonucu değiştirir; yukarıdaki formdan yeniden deneyebilirsiniz.",
                     [new("/musaitlik", "Tüm filoyu gör"), new("/iletisim", "Bize ulaşın")], Live: true),
             };
@@ -139,8 +202,7 @@
             Filter = fleetFilter,
             Summary = new FleetSummary($"Filoda {fleet.Count} araç",
                 "Günlük fiyatlar aşağıda. Tarih girerseniz o aralıkta gerçekten boşta olanları ve toplam tutarı gösteririz."),
-            Empty = allFleet.Count > 0 ? FilteredOut(fleetFilter, live: false) : new FleetEmptyState("Şu anda sitede yayınlanmış araç yok",
-                "Filomuz hakkında bilgi almak için bize ulaşın.", [new("/iletisim", "İletişim bilgileri")]),
+            Empty = allFleet.Count > 0 ? FilteredOut(fleetFilter, live: false) : NoListing,
         };
     }
 
@@ -172,10 +234,13 @@
     private async Task LoadAsync()
     {
         _branding = await Showcase.GetBrandingAsync();
+        _cta = (await Design.PublicSectionsAsync()).Where(s => s.Kind == SiteSectionKind.Contact)
+            .Select(HomeSection.From).FirstOrDefault(); // no band when the company hides the section
         // Kök KANONİK host'tan (istek host'u DEĞİL — SEO H-3); og:url, breadcrumb ve canonical aynı kök.
         _canonicalRoot = await Showcase.GetCanonicalRootAsync();
         _crumbRoot = _canonicalRoot;
-        _branches = (await BranchSvc.ListActiveAsync()).Select(s => s.Ad).ToList();
+        var branches = await BranchSvc.ListActiveAsync();
+        _branches = branches.Select(s => s.Ad).ToList();
 
         // Dolu ama biçimsiz saat ("10.00") sessizce düşseydi fiyat saatsiz aralıktan hesaplanır, ziyaretçi farkı görmezdi:
         // hata gösterilir, form (tarihler) korunur, filo listelenir.
@@ -209,9 +274,15 @@
         _searched = true;
         try
         {
+            // An old shared link: "22 cars free" for last January would only be refused at the end of the request form.
+            DatePolicy.BookingRequest(_start.Value, _end.Value, _fromTime is not null);
             // Saatli aralık İstanbul ofsetini taşır (ekranda doğru gün); veritabanı yalnız UTC kabul eder.
             var results = await Showcase.SearchAvailabilityAsync(_start.Value.ToUniversalTime(), _end.Value.ToUniversalTime(),
                 string.IsNullOrWhiteSpace(Branch) ? null : Branch);
+            if (results.Count == 0 && ChosenBranch is not null)
+                _elsewhere = (await Showcase.SearchAvailabilityAsync(_start.Value.ToUniversalTime(), _end.Value.ToUniversalTime(), null)).Count;
+            _noListing = results.Count == 0 && _elsewhere == 0 && (await Showcase.ListShowcaseGroupsAsync()).Count == 0;
+            _closed = BranchOffices.ClosedNotice(branches, Branch, SiteDate.Stay(Start, End, StartTime, EndTime));
             _requestedAvailable = !string.IsNullOrWhiteSpace(Listing) && results.Any(r => r.Slug == Listing);
             if (!string.IsNullOrWhiteSpace(Listing) && !_requestedAvailable)
                 _requestedTitle = (await Showcase.GetListingDetailAsync(Listing))?.Baslik;
@@ -232,6 +303,5 @@
         => string.IsNullOrWhiteSpace(Listing) ? items : [.. items.OrderBy(x => slug(x) == Listing ? 0 : 1)];
 
     private static DateTimeOffset? ParseDate(string? s)
-        => DateTimeOffset.TryParse(s, System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.None, out var d) ? new DateTimeOffset(d.Date, TimeSpan.Zero) : null;
+        => SiteDate.ParseDay(s) is { } d ? new DateTimeOffset(d.ToDateTime(default), TimeSpan.Zero) : null;
 }

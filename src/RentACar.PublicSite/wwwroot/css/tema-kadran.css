@@ -1,0 +1,664 @@
+/* PRIMITIVES: raw values. Colour literals ONLY in this first :root block (structural test). They are the fallback for
+   the palette block that App.razor prints after this file, so they equal the default palette (KadranPalettes.cs). */
+:root {
+  --p-bg: #ffffff;
+  --p-surface: #ffffff;
+  --p-ink: #111114;
+  --p-primary: #ffd200;
+  --p-line-brand: #9e8200;
+  --p-text-brand: #7a6500;
+  --p-accent: #e4002b;
+  --p-on-accent: #ffffff;
+  --p-dial: #111114;
+  --p-dial-ink: #ffffff;
+  --p-night-bg: #0b0b0f;
+  --p-night-surface: #17171d;
+  --p-night-ink: #ffffff;
+  --p-night-dial: #000000;
+  --p-wa: #0b7a3e;             /* white text on WhatsApp's own green is only 1.98:1, on this one 5.4:1 */
+  --p-red-700: #b3001e;
+  --p-red-300: #ff9d9d;
+  --p-green-700: #00703c;
+  --p-green-300: #7be0a3;
+  --p-shadow-1-dark: 0 1px 2px rgb(0 0 0 / 60%);
+  --p-shadow-2-dark: 0 16px 32px -18px rgb(0 0 0 / 90%);
+}
+
+/* =============================================================================
+   Theme "kadran": the page IS the instrument cluster.
+
+   Three grounds, each sets the shared colour tokens for everything on it (section "GROUNDS"):
+     face     the page itself, flooded with the company's colour (--brand-fill); black with lit markings in the dark scheme
+     display  black instruments: search form, counters, gauges, photo screens
+     paper    white, for reading
+   One pointer colour (--accent): needles, the pointer on the rulers and the booking button. Nothing else is painted with it.
+   Classes of this theme start with `kd-`; shared classes live in base.css.
+   ============================================================================= */
+
+@font-face { font-family: "Anybody Fallback"; src: local("Arial Black"), local("Arial Bold"), local("Arial"); size-adjust: 96%; ascent-override: 92%; descent-override: 26%; line-gap-override: 0%; }
+@font-face { font-family: "Saira Fallback"; src: local("Arial"); size-adjust: 97%; ascent-override: 112%; descent-override: 44%; line-gap-override: 0%; }
+/* The gear lever moves by these numbers; unregistered (older browsers) it simply jumps. */
+@property --lift { syntax: "<number>"; inherits: false; initial-value: 1; }
+
+/* SEMANTIC + COMPONENT (light scheme). The palette block overrides the colour tokens. */
+:root {
+  color-scheme: light;
+  --bg: var(--p-bg);
+  --surface: var(--p-surface);
+  --ink: var(--p-ink);
+  --brand: var(--p-line-brand);
+  --on-brand: var(--p-ink);
+  --brand-fill: var(--p-primary);
+  --on-brand-fill: var(--p-ink);
+  --brand-text: var(--p-text-brand);
+  --accent: var(--p-accent);
+  --accent-ink: var(--p-on-accent);
+  --day-bg: var(--p-bg);
+  --day-ink: var(--p-ink);
+  --night-bg: var(--p-night-bg);
+  --night-ink: var(--p-night-ink);
+  --scene-dial: var(--p-dial);
+  --scene-dial-ink: var(--p-dial-ink);
+  --bg-alt: color-mix(in srgb, var(--ink) 4%, var(--bg));
+  --surface-raised: var(--surface);
+  --ink-muted: color-mix(in srgb, var(--ink) 80%, var(--bg));
+  --ink-subtle: color-mix(in srgb, var(--ink) 68%, var(--bg));
+  --line: color-mix(in srgb, var(--ink) 16%, var(--bg));
+  --line-strong: color-mix(in srgb, var(--ink) 50%, var(--bg));
+  --brand-soft: color-mix(in srgb, var(--brand-fill) 14%, var(--bg));
+  --brand-ink: var(--on-brand);
+  --focus: var(--ink);
+  --danger: var(--p-red-700);
+  --ok: var(--p-green-700);
+  --wa-bg: var(--p-wa);
+  --wa-ink: var(--p-bg);
+
+  /* The face: ground, text on it, and its markings (ticks, numerals, headings). */
+  --face: var(--brand-fill);
+  --face-ink: var(--on-brand-fill);
+  --face-mark: var(--on-brand-fill);
+  /* Lit figures on a black display: the company's colour, lifted until it glows. */
+  --glow: var(--scene-dial-ink);
+
+  --font-display: "Anybody", "Anybody Fallback", system-ui, sans-serif;
+  --font-body: "Saira", "Saira Fallback", system-ui, sans-serif;
+  /* Body 17px: iOS does not zoom into form fields. */
+  --step--1: .9375rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.25rem;
+  --step-2: clamp(1.625rem, 1.35rem + 1.3vw, 2.5rem);
+  --step-3: clamp(1.75rem, 1.4rem + 1.8vw, 3rem);
+  --step-4: clamp(1.75rem, 1rem + 3vw, 4rem);
+  --step-5: clamp(2.5rem, 1.6rem + 5vw, 6rem);
+  --space-1: .5rem; --space-2: 1rem; --space-3: 1.5rem; --space-4: 2.25rem;
+  --space-5: 3.5rem; --space-6: 5rem; --space-7: 6.5rem; --space-8: 8rem;
+  --radius-s: 6px; --radius-m: 10px; --radius-l: 16px;
+  --shadow-1: 0 0 0 1px var(--line);
+  --shadow-2: 0 10px 24px -14px color-mix(in srgb, var(--ink) 55%, transparent);
+  --measure: 64ch;
+
+  --btn-bg: var(--accent);
+  --btn-ink: var(--accent-ink);
+  --btn-edge: var(--accent-ink);
+  --btn-radius: 8px;
+  --card-bg: transparent;
+  --card-radius: 0px;
+  --card-border: transparent;
+  --field-bg: transparent;
+  --field-border: var(--line-strong);
+  --price-ink: var(--ink);
+  --price-mark: transparent;
+
+  --ruler: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: var(--p-night-bg);
+    --surface: var(--p-night-surface);
+    --ink: var(--p-night-ink);
+    --brand: var(--p-primary);
+    --brand-text: var(--p-primary);
+    --scene-dial: var(--p-night-dial);
+    --scene-dial-ink: var(--p-night-ink);
+    --danger: var(--p-red-300);
+    --ok: var(--p-green-300);
+    --shadow-1: var(--p-shadow-1-dark);
+    --shadow-2: var(--p-shadow-2-dark);
+    --face: var(--bg);
+    --face-ink: var(--ink);
+    --face-mark: var(--glow);
+    --glow: var(--brand-text);
+  }
+}
+@supports (color: oklch(from red l c h)) {
+  :root { --glow: oklch(from var(--brand-fill) max(l, .76) calc(c * 1.25) h); }
+}
+
+/* ---------------------------------------------------------------- GROUNDS */
+html { background: var(--face); scroll-behavior: smooth; scroll-padding-top: 1rem; }
+body { background: var(--face); }
+.page {
+  --bg: var(--face); --surface: var(--face); --ink: var(--face-ink); --ink-muted: var(--face-ink); --ink-subtle: var(--face-ink);
+  --brand-text: var(--face-mark); --mark: var(--face-mark); --focus: var(--face-ink);
+  --line: color-mix(in oklab, var(--face-mark) 28%, var(--face)); --line-strong: color-mix(in oklab, var(--face-mark) 70%, var(--face));
+  --field-border: var(--line-strong); --field-bg: var(--face);
+  background: var(--face); color: var(--ink);
+}
+.arama, .talep-form fieldset, .ozet-kart, .bos-durum, .not-kutu, .cerez-serit, .altbar, .cta-bant, .kd-bar, .kd-gate, .kd-message-screen, .kd-mini, .hata-kod, .kd-terms, .kd-hero h1 {
+  --bg: var(--scene-dial); --surface: var(--scene-dial); --ink: var(--scene-dial-ink); --brand-text: var(--glow); --mark: var(--glow); --focus: var(--glow);
+  --ink-muted: color-mix(in oklab, var(--scene-dial-ink) 84%, var(--scene-dial)); --ink-subtle: var(--ink-muted);
+  --line: color-mix(in oklab, var(--scene-dial-ink) 24%, var(--scene-dial)); --line-strong: color-mix(in oklab, var(--scene-dial-ink) 58%, var(--scene-dial));
+  --field-bg: color-mix(in oklab, var(--scene-dial-ink) 9%, var(--scene-dial)); --field-border: var(--line-strong);
+  background: var(--scene-dial); color: var(--ink); color-scheme: dark
+}
+.kd-paper, .bolum-kontrast, .metin {
+  --bg: var(--day-bg); --surface: var(--day-bg); --ink: var(--day-ink); --ink-muted: var(--day-ink); --ink-subtle: var(--day-ink); --brand-text: var(--day-ink); --mark: var(--day-ink);
+  --focus: var(--day-ink); --line: color-mix(in oklab, var(--day-ink) 20%, var(--day-bg)); --line-strong: color-mix(in oklab, var(--day-ink) 60%, var(--day-bg));
+  background: var(--bg); color: var(--ink); border: 0;
+}
+@media (prefers-color-scheme: dark) {
+  .kd-paper, .bolum-kontrast, .metin {
+    --bg: var(--scene-dial); --surface: var(--scene-dial); --ink: var(--scene-dial-ink); --ink-muted: var(--scene-dial-ink); --ink-subtle: var(--scene-dial-ink);
+    --brand-text: var(--face-mark); --mark: var(--face-mark); --focus: var(--face-mark);
+    --line: color-mix(in oklab, var(--face-mark) 30%, var(--scene-dial)); --line-strong: color-mix(in oklab, var(--face-mark) 65%, var(--scene-dial));
+  }
+}
+
+/* A ruler of ticks: the edge between two sections, between two cars and under the header. A tall tick every tenth. */
+main > .bolum::before, main > .cta-bant::before, .kd-footer::before, .kd-table > li::before, .page[data-page="inner"] main::before {
+  content: ""; display: block; height: var(--ruler); color: var(--mark);
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / 100% 2px no-repeat,
+    linear-gradient(90deg, currentColor 2px, transparent 2px) 0 0 / 100px 100% repeat-x,
+    linear-gradient(90deg, currentColor 1px, transparent 1px) 0 0 / 10px 55% repeat-x;
+}
+
+/* ------------------------------------------------------------------- TYPE */
+h1, h2, h3, .btn, .marka-ad { font-family: var(--font-display); font-weight: 700; font-variation-settings: "wdth" 104; letter-spacing: -.01em; }
+h1, h2, .bolum-baslik { color: var(--mark); overflow-wrap: break-word; }
+h1, h2 { font-weight: 800; font-variation-settings: "wdth" 112; line-height: 1.05; }
+h3 { line-height: 1.2; }
+p, li, dd { overflow-wrap: break-word; }
+a { color: var(--brand-text); text-underline-offset: .22em; }
+.giris { font-size: 1.125rem; }
+.kd-hero-sub, .giris, .metin p { text-wrap: pretty; }
+main { overflow-x: clip; padding-bottom: 0; }
+.page[data-page="inner"] main > .wrap:last-child, .page[data-page="inner"] main > .wrap-dar:last-child, .page[data-page="inner"] main > section.wrap:last-child { padding-bottom: var(--space-5); }
+.wrap { max-width: 1200px; }
+.bolum { padding-block: 0 var(--space-5); }
+main > .bolum::before { margin-bottom: var(--space-4); }
+.linkler a, .kd-more a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+
+/* ---------------------------------------------------------------- BUTTONS */
+.btn { border-width: 2px; font-size: 1rem; padding: .58rem 1rem .42rem; }
+/* The start button: a ring inside the edge, like a key you press. */
+.btn-brand { box-shadow: inset 0 0 0 2px var(--btn-bg), inset 0 0 0 3px color-mix(in oklab, var(--btn-ink) 55%, var(--btn-bg)); }
+.btn-brand:hover { background: color-mix(in oklab, var(--btn-bg) 82%, var(--scene-dial)); }
+.btn-cizgi, .btn-cizgi:hover { background: transparent; color: var(--ink); border-color: currentColor; }
+.btn-cizgi:hover, .cta-bant .btn-ters-cizgi:hover { background: color-mix(in oklab, currentColor 14%, transparent); }
+
+/* ----------------------------------------------------------------- HEADER */
+.kd-bar { position: relative; z-index: 30; }
+.kd-bar-inner { display: flex; align-items: center; gap: 1.5rem; max-width: 1360px; min-height: 52px; margin-inline: auto; padding-inline: var(--gutter); }
+.kd-symbols { position: absolute; }
+.kd-brand { display: inline-flex; align-items: center; min-width: 0; min-height: 44px; color: var(--ink); text-decoration: none; }
+.kd-brand img { display: block; width: auto; max-width: min(210px, 52vw); height: 38px; object-fit: contain; padding: 3px 8px; background: var(--day-bg); border-radius: var(--radius-s); }
+.marka-ad { font-size: 1.125rem; line-height: 1.1; font-variation-settings: "wdth" 122; font-weight: 800; }
+.kd-brand-long .marka-ad { font-size: .875rem; font-variation-settings: "wdth" 100; }
+.kd-nav { display: none; }
+.kd-bar-contact { display: none; margin: 0; }
+.kd-menu { margin-left: auto; }
+.kd-menu > summary { display: flex; align-items: center; min-height: 44px; padding: 0 .9rem; border: 2px solid var(--line-strong); border-radius: var(--btn-radius); font-weight: 600; list-style: none; cursor: pointer; }
+.kd-menu > summary::-webkit-details-marker { display: none; }
+.kd-menu ul { position: absolute; inset: 100% 0 auto; margin: 0; padding: .5rem var(--gutter) 1rem; list-style: none; background: var(--scene-dial); box-shadow: 0 18px 30px -12px color-mix(in srgb, var(--scene-dial) 70%, transparent); }
+.kd-menu li + li { border-top: 1px solid var(--line); }
+.kd-menu li a { display: flex; align-items: center; min-height: 52px; color: var(--ink); font: 700 1.125rem/1.2 var(--font-display); text-decoration: none; }
+@media (min-width: 900px) {
+  .kd-bar-inner { min-height: 72px; }
+  .marka-ad { font-size: 1.375rem; }
+  .kd-brand img { height: 48px; max-width: 260px; }
+  .kd-nav { display: flex; gap: 1.5rem; margin-left: auto; }
+  .kd-nav a, .kd-bar-contact a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 500; text-decoration: none; white-space: nowrap; }
+  .kd-nav a:hover, .kd-bar-contact a:hover { text-decoration: underline; }
+  .kd-bar-contact { display: flex; gap: 1.25rem; }
+  .kd-bar-contact a { color: var(--glow); font-weight: 600; }
+  .kd-menu { display: none; }
+}
+
+/* --------------------------------------------------------------- BIG DIAL */
+/* --r is the radius; the centre lies --r below the upper edge of .kd-dial. Below the centre the face fills the box. */
+.kd-dial { position: absolute; inset: var(--top, 0px) 0 0; z-index: -1; }
+.kd-dial::before { content: ""; position: absolute; inset: calc(var(--r) - 1px) 0 0; background: var(--face); }
+.kd-face { position: absolute; top: 0; left: calc(50% - var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r)); clip-path: inset(0 0 50% 0); }
+.kd-disc { fill: var(--face); }
+.kd-rim, .kd-tick, .kd-red { fill: none; stroke: var(--face-mark); }
+.kd-rim { stroke-width: 1.2; }
+.kd-tick { stroke-width: 5; stroke-dasharray: .3 1.1; stroke-dashoffset: .15; }
+.kd-tick-long { stroke-width: 7.6; stroke-dasharray: .62 6.38; stroke-dashoffset: .31; }
+.kd-red { stroke: var(--accent); stroke-width: 5; }
+.kd-needle { position: absolute; top: calc(var(--r) * .085); left: 50%; width: calc(var(--r) * .036); height: calc(var(--r) * .915); margin-left: calc(var(--r) * -.018); overflow: visible; rotate: var(--at); transform-origin: 50% 100%; }
+.kd-needle path { fill: var(--accent); stroke: var(--face-ink); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.kd-hero .kd-needle { animation: kd-sweep 1.5s cubic-bezier(.5, 0, .3, 1) .15s backwards; }
+@keyframes kd-sweep { 45%, 52% { rotate: 47deg; } }
+.kd-stops { margin: 0; padding: 0; list-style: none; }
+.kd-stops li { position: absolute; left: calc(50% + var(--px) * var(--rn) * .94); top: calc(var(--r) - var(--py) * var(--rn)); translate: -50% -50%; text-align: center; }
+.kd-stops a { display: grid; justify-items: center; align-content: center; min-width: 60px; min-height: 48px; color: var(--face-mark); text-decoration: none; }
+/* The needle passes behind the numbers: each clears its own patch of the face. */
+.kd-stops strong, .kd-stops span { padding-inline: .15em; background: var(--face); }
+.kd-stops .kd-wide { display: none; }
+.kd-stops strong { display: block; color: var(--face-mark); font: 800 var(--num)/1 var(--font-display); font-variation-settings: "wdth" 100; letter-spacing: -.02em; white-space: nowrap; }
+.kd-stops span { display: block; max-width: var(--lab-max, 9em); padding-top: .25em; font-size: var(--lab); font-weight: 600; line-height: 1.15; }
+.kd-stops a:hover span { text-decoration: underline; }
+.kd-unit { position: absolute; top: calc(var(--r) * .144); left: 0; right: 0; width: fit-content; margin: 0 auto; padding-inline: .3em; translate: 0 -50%; background: var(--face); font-size: var(--lab); font-weight: 500; line-height: 1.1; }
+
+/* ------------------------------------------------------------------- HERO */
+.kd-hero {
+  --r: 76vw; --rn: calc(var(--r) * .745); --top: 10px; --num: clamp(1rem, 5.6vw, 2.75rem); --lab: clamp(.75rem, 3.4vw, 1.25rem); --lab-max: 24vw;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; overflow: clip; isolation: isolate;
+  padding: calc(var(--top) + var(--r) * .56) 0 var(--space-4); background: var(--scene-dial);
+}
+.kd-hero-view { --top: 72px; }
+.kd-view { position: absolute; inset: 0 0 auto; z-index: -2; width: 100%; height: calc(var(--top) + var(--r) * .5); object-fit: cover; }
+/* Phone: the title is the first line of the black display, so the needle ends above it. The two boxes read as one. */
+.kd-hero h1 { margin: 0 var(--gutter); padding: 1.1rem 1rem .1rem; border-radius: var(--radius-l) var(--radius-l) 0 0; font-size: clamp(1.625rem, 9.2vw, 4rem); line-height: 1; }
+.kd-hero h1.kd-title-m { font-size: clamp(1.375rem, 7vw, 3rem); }
+.kd-hero h1.kd-title-s { font-size: clamp(1.125rem, 5.2vw, 2.25rem); font-variation-settings: "wdth" 100; }
+@media (max-width: 899px) {
+  .kd-hero h1 { box-shadow: 0 0 0 2px var(--face-mark); clip-path: inset(-2px -2px 0); }
+  .kd-hero .arama { margin-top: -2px; border-radius: 0 0 var(--radius-l) var(--radius-l); clip-path: inset(0 -2px -2px); }
+}
+.kd-hero-sub { order: 2; margin: 1rem var(--gutter) 0; font-size: 1.125rem; line-height: 1.45; }
+.kd-cluster { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding-inline: var(--gutter); }
+.kd-mini { display: flex; align-items: center; gap: .85rem; margin: 0; padding: .6rem .9rem .6rem .6rem; border-radius: 60px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+.kd-mini .kd-gauge { flex: none; width: 72px; }
+.kd-mini strong { color: var(--glow); font: 800 1.1875rem/1.2 var(--font-display); white-space: nowrap; }
+a.kd-mini:hover { text-decoration: underline; }
+@media (min-width: 560px) {
+  .kd-cluster:has(.kd-mini + .kd-mini) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kd-cluster .arama { grid-column: 1 / -1; }
+}
+@media (min-width: 900px) {
+  .kd-hero { --r: 58vw; --rn: calc(var(--r) * .79); --top: 20px; --num: 4.1vw; --lab: clamp(1rem, 1.25vw, 1.5rem); --lab-max: 15vw; padding-top: calc(var(--top) + var(--r) * .335); padding-bottom: var(--space-4); }
+  .kd-hero-view { --top: 88px; }
+  .kd-stops li { left: calc(50% + var(--x) * var(--rn)); top: calc(var(--r) - var(--y) * var(--rn)); }
+  .kd-stops .kd-wide { display: block; }
+  .kd-hero h1 { width: 50vw; margin: 0 auto; padding: 0; background: none; color: var(--face-mark); text-align: center; font-size: clamp(2rem, 4vw, 4.75rem); }
+  .kd-hero h1.kd-title-m { font-size: clamp(1.75rem, 3.1vw, 3.75rem); }
+  .kd-hero h1.kd-title-s { font-size: clamp(1.375rem, 2.1vw, 2.5rem); }
+  .kd-hero-sub { order: 0; width: 31vw; /* clear of the needle */ margin: .9rem auto 0; text-align: center; font-size: clamp(1.125rem, 1.3vw, 1.5rem); }
+  .kd-cluster { display: flex; align-items: center; justify-content: center; gap: 1.75rem; margin-top: 1.75rem; }
+  /* Without a subtitle the title keeps the form below the outer numbers. */
+  .kd-hero h1:not(:has(+ .kd-hero-sub)) { display: grid; place-content: center; min-height: calc(var(--r) * .15); }
+  .kd-cluster .arama { flex: 0 1 820px; }
+  .kd-mini-rating { order: -1; }
+  .kd-mini { flex: 0 0 168px; flex-direction: column; gap: .5rem; padding: 0; background: none; color: var(--face-ink); text-align: center; border-radius: 0; }
+  .kd-mini .kd-gauge { width: 150px; }
+  .kd-mini strong { color: var(--face-mark); }
+  a.kd-mini { outline-color: var(--face-ink); }
+}
+
+/* ----------------------------------------------------------- SMALL GAUGES */
+.kd-gauge { display: block; width: 100%; height: auto; aspect-ratio: 1; font: 700 9px/1 var(--font-body); }
+.kd-gauge { --gauge: var(--scene-dial); --gauge-ink: var(--scene-dial-ink); --gauge-mark: var(--glow); --gauge-edge: var(--face-mark); }
+.kd-gauge text { fill: var(--gauge-ink); text-anchor: middle; }
+.kd-gauge-face { fill: var(--gauge); stroke: var(--gauge-edge); stroke-width: 1.5; }
+.kd-gauge-ticks { fill: none; stroke: var(--gauge-mark); stroke-width: 7; stroke-dasharray: 1.8 25.2 1.8 25.2 1.8 25.2 1.8 25.2 1.8 25.2 1.8 25.2 1.8 25.2 1.8 25.2 1.8 25.2 1.8 25.2 1.8 88.2; stroke-dashoffset: .9; }
+.kd-gauge-needle { fill: var(--accent); stroke: var(--gauge-ink); stroke-width: .8; rotate: calc(-135deg + var(--v) * 270deg); }
+.kd-gauge-hub { fill: var(--gauge-ink); }
+/* On the black conditions panel the instruments carry the company's colour by day. */
+@media (prefers-color-scheme: light) { .kd-terms .kd-gauge { --gauge: var(--brand-fill); --gauge-ink: var(--on-brand-fill); --gauge-mark: var(--on-brand-fill); --gauge-edge: var(--brand-fill); } }
+.kd-clock-open, .kd-clock-ticks { fill: none; }
+.kd-clock-open { stroke: var(--glow); stroke-width: 11; }
+.kd-clock-ticks { stroke: var(--scene-dial-ink); stroke-width: 11; stroke-dasharray: .09 .91; stroke-dashoffset: .045; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .kd-facts .kd-gauge-needle, .kd-rating .kd-gauge-needle { animation: kd-rise linear backwards; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+  }
+}
+@keyframes kd-rise { from { rotate: -135deg; } }
+
+/* ----------------------------------------------------------- THE DISPLAY */
+.arama { gap: .6rem .75rem; padding: 1rem; border: 0; border-radius: var(--radius-l); box-shadow: 0 0 0 2px var(--face-mark); }
+.arama-tarihler { gap: .6rem .75rem; }
+.alan { gap: .2rem; font-weight: 500; }
+.alan input, .alan select, .alan textarea { color: var(--mark); font-family: var(--font-body); font-weight: 600; border-width: 1px; scroll-margin-top: 5rem; }
+.alan input, .alan select { min-height: 46px; padding: .4rem .6rem; }
+.alan select { background-color: var(--field-bg); }
+.alan ::placeholder { color: var(--ink-muted); opacity: 1; }
+.alan input:focus-visible, .alan select:focus-visible, .alan textarea:focus-visible { border-color: var(--mark); }
+.arama .btn { min-height: 50px; font-size: 1.125rem; }
+.arama-satir { max-width: none; margin-bottom: .75rem; }
+@media (min-width: 760px) {
+  .kd-cluster .arama, .arama-satir { grid-template-columns: minmax(0, 1fr) auto; align-items: end; padding: 1.1rem 1.25rem 1.25rem; }
+  .kd-cluster .arama-tarihler, .arama-satir .arama-tarihler { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); }
+  .kd-cluster .arama > .btn:nth-child(2), .arama-satir > .btn:nth-child(2) { grid-column: 1 / -1; }
+}
+
+/* -------------------------------------------------------------- COUNTERS */
+.kd-odo { display: inline-flex; vertical-align: middle; font: 700 var(--odo, 1.625rem)/1 var(--font-display); }
+.kd-drums { display: inline-flex; overflow: hidden; border-radius: .16em; border: 2px solid var(--scene-dial); color: var(--scene-dial-ink); font-variation-settings: "wdth" 100;
+  background: linear-gradient(var(--scene-dial), color-mix(in oklab, var(--scene-dial-ink) 24%, var(--scene-dial)) 45% 55%, var(--scene-dial)); }
+.kd-drums i, .kd-drums b { display: block; height: 1.46em; line-height: 1.46em; text-align: center; font-style: normal; font-weight: inherit; }
+.kd-drums b { padding-inline: .05em; }
+.kd-drums b:first-child { padding-inline: .24em; background: var(--brand-fill); color: var(--on-brand-fill); }
+.kd-drums i { width: .82em; overflow: hidden; box-shadow: inset 1px 0 var(--scene-dial); }
+.kd-drums i::before { content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9"; display: block; white-space: pre; translate: 0 calc(var(--d) * -1.46em); animation: kd-roll .75s cubic-bezier(.2, .7, .2, 1) backwards; }
+.kd-drums i:nth-of-type(2n)::before { animation-duration: 1s; }
+@keyframes kd-roll { from { translate: 0 0; } }
+@media (prefers-color-scheme: dark) {
+  .kd-drums { color: var(--glow); border-color: color-mix(in oklab, var(--face-mark) 45%, var(--scene-dial)); }
+}
+.kd-car-price { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; margin: 0; line-height: 1.25; }
+.kd-car-price > span:last-child { display: grid; font-size: .9375rem; }
+.kd-car-price b { font-weight: 700; }
+/* Amounts of the shared markup: the same black window, without drums. */
+.stay-total strong, .tutar { padding: .1em .4em; border-radius: .16em; color: var(--scene-dial-ink); font: 700 1.625rem/1.3 var(--font-display); text-decoration: none;
+  background: linear-gradient(var(--scene-dial), color-mix(in oklab, var(--scene-dial-ink) 24%, var(--scene-dial)) 45% 55%, var(--scene-dial)); box-shadow: 0 0 0 1px var(--line); }
+
+/* ------------------------------------------------- PHOTO SCREEN AND LAMPS */
+.kd-screen { position: relative; display: block; overflow: hidden; aspect-ratio: 3 / 2; border: 3px solid var(--scene-dial); border-radius: var(--radius-m); background: var(--scene-dial); color: var(--glow); }
+.kd-screen img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 7px; }
+.kd-screen svg { width: 100%; height: 100%; }
+.kd-badge { position: absolute; inset: auto 0 0; margin: 0; padding: .2rem .5rem; background: var(--scene-dial); color: var(--glow); font-size: .875rem; font-weight: 600; text-align: center; }
+.kd-lamps { display: flex; flex-wrap: wrap; gap: .15rem .85rem; margin: 0; padding: 0; list-style: none; line-height: 1.3; }
+.kd-lamps li { display: inline-flex; align-items: center; gap: .3rem; }
+.kd-lamps svg { flex: none; width: 1.2em; height: 1.2em; fill: none; stroke: var(--mark); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ------------------------------------------------------------- GEAR LEVER */
+.kd-fleet .giris { margin-bottom: var(--space-3); }
+.kd-gearbox { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.kd-gate { --slot: 46px; position: relative; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: auto calc(var(--slot) * 2 + 62px) auto; padding: 1rem .5rem; border-radius: var(--radius-l); box-shadow: 0 0 0 2px var(--face-mark); }
+.kd-gate label { position: relative; grid-column: calc(var(--c) + 1); grid-row: calc(var(--row) * 2 + 1); display: grid; align-content: center; justify-items: center; min-height: 52px; padding: .25rem; border-radius: var(--radius-s); text-align: center; line-height: 1.2; cursor: pointer; }
+.kd-gate label strong { font: 700 clamp(1rem, 4.4vw, 1.25rem)/1.15 var(--font-display); }
+.kd-gate label strong { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.kd-gate-note { grid-column: 1 / -1; grid-row: 4; margin: .35rem .5rem 0; font-size: .875rem; text-align: center; }
+/* The radio button itself is invisible at the top of the gearbox: bring its label into view as well. */
+.kd-gear { scroll-margin-block: 1rem 22rem; }
+.kd-gate label:hover strong { text-decoration: underline; }
+/* The gate: one slot per gear, up or down from neutral, and neutral itself across the middle. */
+.kd-gate label::after { content: ""; position: absolute; left: calc(50% - 4px); width: 8px; height: calc(var(--slot) + 31px); background: var(--line-strong); }
+.kd-gate label[style*="--row:0"]::after { top: calc(100% + 0px); border-radius: 4px 4px 0 0; }
+.kd-gate label[style*="--row:1"]::after { bottom: 100%; border-radius: 0 0 4px 4px; }
+.kd-gate::before { content: ""; grid-row: 2; grid-column: 1 / -1; align-self: center; height: 8px; margin-inline: calc(50% / var(--cols) - 4px); border-radius: 4px; background: var(--line-strong); }
+.kd-knob { --c: 0; --up: -1; grid-row: 2; grid-column: 1; z-index: 1; place-self: center; width: 54px; height: 54px; border: 3px solid var(--ink); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, var(--on-brand-fill) 0 5px, transparent 6px) var(--brand-fill);
+  transform: translate(calc(var(--c) * (100% + (100vw - 2 * var(--gutter) - 1rem) / var(--cols) - 54px)), calc(var(--up) * var(--lift) * var(--slot)));
+  transition: transform .22s ease .12s; }
+.kd-lane { display: none; }
+/* Gear by gear: lamp on, lever in, cars shown. The lever dips through neutral (--lift 1, 0, 1) on its way. */
+#kd-gear-0:checked ~ .kd-lane-0, #kd-gear-1:checked ~ .kd-lane-1, #kd-gear-2:checked ~ .kd-lane-2,
+#kd-gear-3:checked ~ .kd-lane-3, #kd-gear-4:checked ~ .kd-lane-4, #kd-gear-5:checked ~ .kd-lane-5 { display: block; }
+#kd-gear-0:checked ~ .kd-gate [for="kd-gear-0"], #kd-gear-1:checked ~ .kd-gate [for="kd-gear-1"], #kd-gear-2:checked ~ .kd-gate [for="kd-gear-2"],
+#kd-gear-3:checked ~ .kd-gate [for="kd-gear-3"], #kd-gear-4:checked ~ .kd-gate [for="kd-gear-4"], #kd-gear-5:checked ~ .kd-gate [for="kd-gear-5"] { color: var(--glow); }
+#kd-gear-0:focus-visible ~ .kd-gate [for="kd-gear-0"], #kd-gear-1:focus-visible ~ .kd-gate [for="kd-gear-1"], #kd-gear-2:focus-visible ~ .kd-gate [for="kd-gear-2"],
+#kd-gear-3:focus-visible ~ .kd-gate [for="kd-gear-3"], #kd-gear-4:focus-visible ~ .kd-gate [for="kd-gear-4"], #kd-gear-5:focus-visible ~ .kd-gate [for="kd-gear-5"] { outline: 3px solid var(--glow); outline-offset: -3px; }
+#kd-gear-1:checked ~ .kd-gate .kd-knob { --up: 1; animation: kd-dip-1 .46s ease; }
+#kd-gear-2:checked ~ .kd-gate .kd-knob { --c: 1; animation: kd-dip-2 .46s ease; }
+#kd-gear-3:checked ~ .kd-gate .kd-knob { --c: 1; --up: 1; animation: kd-dip-3 .46s ease; }
+#kd-gear-4:checked ~ .kd-gate .kd-knob { --c: 2; animation: kd-dip-4 .46s ease; }
+#kd-gear-5:checked ~ .kd-gate .kd-knob { --c: 2; --up: 1; animation: kd-dip-5 .46s ease; }
+@keyframes kd-dip-1 { 0%, 45% { --lift: 0; } }
+@keyframes kd-dip-2 { 0%, 45% { --lift: 0; } }
+@keyframes kd-dip-3 { 0%, 45% { --lift: 0; } }
+@keyframes kd-dip-4 { 0%, 45% { --lift: 0; } }
+@keyframes kd-dip-5 { 0%, 45% { --lift: 0; } }
+.kd-more { margin: .75rem 0 0; }
+.kd-all { margin: 0; }
+
+/* Tiles: a strip to swipe on phones, a row on wide screens. */
+.kd-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: min(66%, 300px); gap: 1rem; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter) .5rem; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); }
+.kd-tiles > li { scroll-snap-align: start; }
+.kd-tiles-one { grid-auto-columns: 100%; }
+.kd-tiles-one .kd-car-buy { display: grid; justify-items: start; align-content: start; gap: .6rem; }
+.kd-tiles-one .kd-odo { --odo: 2.125rem; }
+.kd-car { position: relative; }
+.kd-car h3 { margin: 0; }
+.kd-car h3 a { color: var(--ink); text-decoration: none; }
+.kd-car h3 a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.kd-car:hover h3 a { text-decoration: underline; }
+.kd-car .btn, .kd-ask { position: relative; z-index: 2; }
+.kd-car p { margin: 0; }
+.kd-car-text { display: grid; gap: .25rem; align-content: start; }
+.kd-tiles .kd-car { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+.kd-tiles .kd-car-price { font-size: 1rem; }
+@media (min-width: 900px) {
+  .kd-tiles { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin: 0; padding: 0; overflow: visible; }
+  .kd-tiles-one { grid-template-columns: minmax(0, 1fr); }
+  .kd-tiles-one .kd-car { grid-template-columns: 620px minmax(0, 1fr); gap: 1.25rem 2.5rem; }
+  .kd-tiles-one .kd-screen { grid-row: 1 / span 2; }
+  .kd-tiles-one .kd-car-text { align-self: end; }
+  .kd-tiles-one h3 { font-size: 2rem; }
+  .kd-lane .kd-tiles { display: flex; }
+  .kd-lane .kd-tiles > li { flex: 0 1 390px; min-width: 0; }
+  .kd-gearbox:has(.kd-gate) { grid-template-columns: 330px minmax(0, 1fr); column-gap: 2.5rem; align-items: start; }
+  .kd-gate { grid-column: 1; grid-row: 1 / span 2; }
+  .kd-lane, .kd-gearbox:has(.kd-gate) .kd-all { grid-column: 2; }
+  .kd-knob { transform: translate(calc(var(--c) * (330px - 1rem) / var(--cols)), calc(var(--up) * var(--lift) * var(--slot))); }
+  .kd-gate label strong { font-size: 1.0625rem; }
+}
+
+/* ----------------------------------------------------------- RESULTS TABLE */
+.kd-listbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; }
+.sonuc-ozet { margin: 0; padding-block: .5rem; }
+.sonuc-ozet strong { font: 800 1.25rem/1.2 var(--font-display); }
+.fleet-filter { margin: 0; border: 2px solid var(--line-strong); border-radius: var(--btn-radius); }
+.fleet-filter > summary { min-height: 44px; list-style-position: inside; }
+.fleet-filter[open] { flex-basis: 100%; margin-block: .5rem; }
+.kd-chips { display: flex; flex-wrap: wrap; gap: 0 1.1rem; margin: .35rem 0 .75rem; padding: 0; list-style: none; font-weight: 500; }
+.kd-table { margin: 0 0 var(--space-4); padding: 0; list-style: none; --ruler: 10px; }
+.kd-table > li { position: relative; }
+/* The pointer: where this price stands between the cheapest and the dearest car of the list. */
+.kd-table > li::after { content: ""; position: absolute; top: 0; left: calc(var(--p) * (100% - 16px)); width: 16px; height: 16px; background: var(--accent); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.kd-table .kd-car { display: grid; }
+.kd-table .kd-car-text { font-size: .9375rem; line-height: 1.3; }
+.kd-table .btn { padding-inline: .8rem; }
+.kd-table .kd-ask { display: none; }
+@media (max-width: 899px) {
+  /* Skipped until it comes near, and its photo with it: a phone fetches little before scrolling. */
+  .kd-table > li { content-visibility: auto; contain-intrinsic-size: auto 172px; }
+  .kd-about { content-visibility: auto; contain-intrinsic-size: auto 640px; }
+  .kd-summary-more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Left: photo, counter, what it counts. Right: car, daily price, button. The counter decides the width of its column. */
+  .kd-table .kd-car { grid-template-columns: minmax(132px, auto) minmax(0, 1fr); column-gap: .7rem; padding: .55rem 0 .7rem; }
+  .kd-table .kd-car-buy, .kd-table .kd-car-price, .kd-table .kd-car-price > span:last-child { display: contents; }
+  .kd-table .kd-screen { grid-area: 1 / 1 / 3 / 2; width: 0; min-width: 100%; align-self: start; }
+  .kd-table .kd-car-text { grid-area: 1 / 2; gap: .1rem; font-size: .875rem; }
+  .kd-table .kd-lamps { gap: .1rem .4rem; }
+  .kd-table .kd-lamps li { gap: .2rem; }
+  .kd-table .kd-car-price > span:last-child > span { grid-area: 2 / 2; align-self: end; font-size: .9375rem; line-height: 1.25; }
+  .kd-table .kd-odo { --odo: 1.5rem; grid-area: 3 / 1; justify-self: start; margin-top: .4rem; }
+  .kd-table .kd-car-price > span:last-child > b { grid-area: 4 / 1; font-size: .9375rem; line-height: 1.25; }
+  .kd-table .btn { grid-area: 3 / 2 / 5 / 3; align-self: center; margin-top: .4rem; padding-inline: .5rem; font-size: .9375rem; line-height: 1.15; white-space: normal; }
+  .sayfa-ust:has(.search-again) h1 { margin: 0; font-size: clamp(1.125rem, 5.6vw, 2rem); }
+  .page:has(.kd-table) .sayfa-ust { padding-bottom: 0; }
+}
+@media (min-width: 900px) {
+  .kd-table { --ruler: 12px; }
+  .kd-table .kd-car { grid-template-columns: 210px minmax(0, 1fr) auto; gap: 0 1.75rem; align-items: center; padding: 1rem 0 1.15rem; }
+  .kd-table h3 { font-size: 1.625rem; }
+  .kd-table .kd-car-text { gap: .45rem; font-size: 1.0625rem; }
+  .kd-table .kd-car-buy { grid-column: auto; display: grid; grid-template-columns: 236px auto; gap: .25rem 1.5rem; }
+  .kd-table .kd-car-price { --odo: 2.125rem; display: grid; grid-row: 1 / span 2; gap: .35rem; }
+  .kd-table .kd-ask { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
+}
+.search-again { padding: 0; }
+.search-again > summary { padding: 0; min-height: 44px; }
+
+/* --------------------------------------------------------------- SECTIONS */
+.kd-message .bolum-baslik { margin-bottom: .35rem; font-size: var(--step-1); }
+.kd-message-screen { display: grid; padding: 1.1rem 1.25rem 1.1rem 4rem; border-radius: var(--radius-l); }
+.kd-message-screen .giris { margin: 0; font-size: 1.0625rem; }
+.kd-message-screen, .not-kutu, .bos-durum { position: relative; }
+/* The lamp of a message: an i in a ring; of an error: the warning triangle. */
+.kd-message-screen::before, .not-kutu::before { content: "i"; position: absolute; top: 1.05rem; left: 1.1rem; width: 28px; height: 28px; border: 2.5px solid var(--glow); border-radius: 50%; color: var(--glow); font: 800 1rem/24px var(--font-display); text-align: center; }
+.not-kutu { margin: .75rem 0; padding: .9rem 1rem .9rem 3.5rem; min-height: 60px; border: 0; border-radius: var(--radius-m); font-weight: 500; }
+.not-kutu::before { top: .95rem; left: .95rem; }
+.not-kutu.hata, .not-kutu.hata:hover { background: var(--scene-dial); }
+.not-kutu.hata::before { content: "!"; width: 32px; height: 30px; border: 0; border-radius: 0; background: var(--accent); color: var(--accent-ink); clip-path: polygon(50% 0, 100% 100%, 0 100%); line-height: 36px; }
+.sayfa-ust:has(> .hata) { display: flex; flex-direction: column; }
+.sayfa-ust > .hata { order: 1; }
+.sayfa-ust:has(> .hata) > :not(h1, .hata) { order: 2; }
+
+.kd-ignition { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: var(--space-3) var(--space-4); margin: 0; padding: 0; list-style: none; }
+.kd-ignition li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: .15rem 1.1rem; align-content: start; }
+.kd-ignition h3 { margin: 0; align-self: end; }
+.kd-ignition p { grid-column: 2; margin: 0; }
+/* An ignition lock: ring, barrel and the key slot, turned further with every step; the last one is lit. */
+.kd-lock { grid-row: 1 / span 2; width: 72px; height: 72px; border: 4px solid var(--scene-dial); border-radius: 50%; background:
+  linear-gradient(var(--scene-dial-ink), var(--scene-dial-ink)) 50% 50% / 7px 34px no-repeat, radial-gradient(circle, var(--scene-dial) 0 25px, var(--brand-fill) 26px); rotate: var(--turn); }
+.kd-lock::after { content: ""; display: block; width: 8px; height: 8px; margin: -3px auto 0; border-radius: 50%; background: var(--on-brand-fill); }
+.kd-ignition li:last-child .kd-lock { background: linear-gradient(var(--accent), var(--accent)) 50% 50% / 7px 34px no-repeat, radial-gradient(circle, var(--scene-dial) 0 25px, var(--brand-fill) 26px); }
+.adimlar { counter-reset: none; }
+.adimlar li { border-top: 2px solid var(--mark); }
+.adimlar li::before { content: none; }
+
+.kd-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) 1rem; margin: var(--space-3) 0 0; }
+.kd-facts > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; min-width: 0; text-align: center; }
+.kd-facts dt { order: 1; font-weight: 600; }
+.kd-facts dd { display: grid; justify-items: center; margin: 0; }
+.kd-facts .kd-gauge { max-width: 190px; }
+.kd-facts strong { margin-top: .4rem; font: 800 1.5rem/1.1 var(--font-display); font-variation-settings: "wdth" 112; color: var(--mark); }
+.kd-fact-unit { order: -1; }
+.kd-facts .kd-fact-unit { order: 0; font-weight: 600; }
+.kd-fact-note { max-width: 26ch; margin-top: .25rem; font-size: .9375rem; line-height: 1.35; }
+.kd-fact-lines { margin: var(--space-3) 0 0; }
+.kd-fact-lines > div { display: grid; grid-template-columns: minmax(0, 5.5rem) minmax(0, 1fr); gap: 0 1rem; padding: .7rem 0; border-top: 2px solid var(--mark); }
+.kd-fact-lines dt { font-weight: 700; }
+.kd-fact-lines dd { margin: 0; }
+@media (min-width: 760px) { .kd-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.kd-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3) var(--space-5); align-items: center; }
+.kd-about-image { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border: 4px solid var(--scene-dial); border-radius: var(--radius-l); }
+.kd-rating { position: relative; max-width: 330px; }
+.kd-rating strong { display: block; margin-top: .12em; text-align: center; font: 800 4.5rem/1 var(--font-display); font-variation-settings: "wdth" 130; color: var(--mark); }
+.kd-offices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: var(--space-3) var(--space-4); margin: 0; padding: 0; list-style: none; }
+.kd-office-clock { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 1.1rem; align-items: start; }
+.kd-offices h3 { margin: 0 0 .25rem; }
+.kd-offices p { margin: 0 0 .2rem; }
+.kd-office-links { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
+.kd-office-links a, .kanallar a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+@media (min-width: 900px) {
+  .kd-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+  .kd-split-image { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+}
+
+/* Questions: every line has a lamp that lights when the answer is open. */
+.sss-liste, .sss { border-color: var(--line-strong); }
+.sss > summary { font-size: 1.125rem; font-weight: 700; }
+/* Plus and minus, as on the volume knob. */
+.sss > summary::after, .sss[open] > summary::after { content: ""; flex: none; width: 20px; height: 20px; --bar: linear-gradient(var(--mark), var(--mark)); background: var(--bar) 50% / 100% 4px no-repeat, var(--bar) 50% / 4px 100% no-repeat; }
+.sss[open] > summary::after { background: var(--bar) 50% / 100% 4px no-repeat; }
+.yazilar { gap: var(--space-3) var(--space-4); }
+.yazi { border: 0; border-top: 3px solid var(--mark); border-radius: 0; background: none; }
+.yazi .foto-yok { display: none; }
+.yazi-ic { padding: .85rem 0 0; }
+.yazi-cta { background: none; border: 2px solid var(--line-strong); }
+.kanallar li { border-top-width: 3px; border-color: var(--mark); }
+.buyuk-baglanti { color: var(--mark); font-size: clamp(1.125rem, 1.4vw, 1.5rem); }
+.ozellik-tablo { max-width: none; background: none; border: 0; border-radius: 0; }
+.ozellik-tablo th, .ozellik-tablo td { padding-inline: 0; border-color: var(--line-strong); }
+.ozellik-tablo th { font-weight: 500; }
+.ozellik-tablo td { font-weight: 700; }
+.ilkeler li { position: relative; padding-left: 2.1rem; }
+.ilkeler li::before { position: absolute; top: .2rem; left: 0; width: 20px; height: 20px; margin: 0; border: 3px solid var(--mark); border-radius: 50%; background: var(--brand-fill); }
+.ilkeler strong { font-weight: 700; }
+
+/* The closing band: a rev counter at rest behind the call. */
+.cta-bant { margin-top: 0; padding-block: 0 var(--space-5); overflow: hidden; }
+.cta-bant::before { margin-bottom: var(--space-5); }
+.cta-bant h2 { color: var(--glow); font-size: var(--step-4); }
+.cta-bant p { color: var(--ink); font-size: 1.125rem; }
+.cta-bant .btn { min-height: 54px; font-size: 1.125rem; }
+.cta-bant .btn-ters, .cta-bant .btn-ters:hover { background: var(--brand-fill); color: var(--on-brand-fill); border-color: var(--glow); }
+.cta-bant .btn-ters-cizgi, .cta-bant .btn-ters-cizgi:hover { color: var(--ink); border-color: var(--line-strong); }
+.cta-bant :focus-visible { outline-color: var(--glow); }
+
+/* ----------------------------------------------------------------- FOOTER */
+.kd-footer { padding-bottom: 1.5rem; }
+.kd-footer-inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding-top: var(--space-4); }
+.kd-footer ul { margin: 0; padding: 0; list-style: none; }
+.kd-footer a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
+.kd-footer a:hover { text-decoration: underline; }
+.kd-footer .kd-footer-tel { color: var(--mark); font: 800 clamp(1.625rem, 7.6vw, 2.75rem)/1.2 var(--font-display); font-variation-settings: "wdth" 106; }
+.kd-footer p { margin-block: .25rem; }
+.kd-footer-end { padding-top: 1rem; font-size: var(--step--1); }
+@media (min-width: 760px) { .kd-footer-inner { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr); } .kd-footer .kd-footer-tel { font-size: clamp(1.125rem, 2.1vw, 1.75rem); } }
+
+/* ------------------------------------------------------------- INNER PAGES */
+.page[data-page="inner"] main::before { --ruler: 12px; }
+.yol { padding-top: 0; }
+.yol a, .yol [aria-current] { color: var(--ink); }
+.yol li + li::before { color: var(--ink); }
+.sayfa-ust { padding-block: .25rem .5rem; }
+.sayfa-ust h1 { margin-bottom: .35rem; }
+.metin { padding: var(--space-3); border-radius: var(--radius-l); }
+.bos-durum { margin: var(--space-3) 0; padding: var(--space-3); border-radius: var(--radius-l); }
+.bos-durum h2 { color: var(--glow); }
+.hata-kod { display: inline-block; margin: 1rem 0; padding: .02em .22em .06em; border-radius: .12em; color: var(--glow); font-weight: 800; font-variation-settings: "wdth" 140; letter-spacing: .06em;
+  background: linear-gradient(var(--scene-dial), color-mix(in oklab, var(--scene-dial-ink) 22%, var(--scene-dial)) 45% 55%, var(--scene-dial)); }
+
+/* One car */
+.kd-one { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.kd-one h1 { margin: 0; font-size: clamp(1.625rem, 1.1rem + 2.2vw, 2.75rem); }
+.kd-one h1 small { font: 500 .6em/1.2 var(--font-body); color: var(--ink); white-space: pre-wrap; }
+.kd-one h2 { margin-bottom: .75rem; }
+.kd-one-head { display: grid; gap: .6rem; }
+.kd-one-head p { margin: 0; }
+.kd-one-head .kd-car-price { --odo: 2.125rem; font-size: 1.0625rem; }
+.kd-one-head .kd-car-price > span:last-child { font-size: 1rem; }
+.kd-one-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.kd-one-actions .btn { flex: 1 1 auto; min-height: 50px; }
+.kd-one-photo ul { display: grid; grid-auto-flow: column; grid-auto-columns: 112px; gap: .5rem; margin: .5rem 0 0; padding: 0 0 .25rem; list-style: none; overflow-x: auto; }
+.kd-one-rates { container-type: inline-size; margin-top: var(--space-3); }
+.kd-one-dial { --r: 74cqw; --rn: calc(var(--r) * .72); --num: clamp(1.125rem, 6.2cqw, 2.25rem); --lab-max: 30cqw; --lab: .9375rem; --top: 8px; position: relative; height: calc(var(--r) * .62 + 2.75rem); overflow: clip; isolation: isolate; border-radius: var(--radius-l) var(--radius-l) 0 0; background: var(--scene-dial); }
+/* Four or more rates share the arc: smaller, so that they do not touch. */
+.kd-one-dial:has(li:nth-child(4)) { --num: clamp(.9375rem, 4.4cqw, 1.625rem); --lab: .8125rem; --lab-max: 19cqw; }
+/* Prices with kuruş ("₺2.133,33") are half as long again; the outer one must stay on the face. */
+.kd-one-dial-long { --num: clamp(.875rem, 4.3cqw, 1.5rem); }
+.kd-one-dial .kd-stops li { left: calc(50% + var(--x) * var(--rn) * .92); }
+.kd-one-dial .kd-dial::before { inset: auto 0 0; height: 0; }
+.kd-one-rates .arama { border-radius: 0 0 var(--radius-l) var(--radius-l); clip-path: inset(0 -2px -2px); }
+.kd-one-terms { margin-top: var(--space-3); }
+.bolum-ic { margin-top: var(--space-4); }
+main > .wrap + .bolum-kontrast { margin-top: var(--space-5); }
+@media (min-width: 960px) {
+  .kd-one { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 1.5rem 2.5rem; align-items: start; padding-top: .5rem; }
+  .kd-one-photo { grid-row: 1 / span 2; }
+  .kd-one-head { gap: .9rem; }
+  .kd-one-head .kd-car-price { --odo: 3rem; }
+  .kd-one-photo ul { grid-auto-columns: 150px; }
+  .kd-one-rates { grid-area: 2 / 2 / 4 / 3; margin: 0; }
+  .kd-one-terms { grid-area: 3 / 1; margin: 0; }
+}
+
+/* Trip computer: the request form and its car */
+.talep { gap: 1rem; padding-bottom: var(--space-5); }
+.talep-form { gap: 1rem; }
+.talep-form fieldset { padding: 1.1rem; border: 0; border-radius: var(--radius-l); box-shadow: 0 0 0 2px var(--face-mark); }
+.talep-form legend { float: left; margin: 0; padding: 0 0 .4rem; color: var(--glow); font-size: 1.25rem; font-weight: 800; border-bottom: 1px solid var(--line); }
+.talep-form .btn-genis { min-height: 58px; font-size: 1.25rem; }
+.ozet-kart { border: 0; border-radius: var(--radius-l); box-shadow: 0 0 0 2px var(--face-mark); }
+.ozet-kart img { background: var(--scene-dial); }
+.ozet-kart p { margin-block: .25rem; }
+.ozet-kart a { display: inline-flex; align-items: center; min-height: 44px; }
+.ozet-kart .stay-total { display: grid; gap: .35rem; justify-content: start; }
+@media (max-width: 959px) {
+  .ozet-kart { padding-left: .6rem; align-items: center; }
+  .ozet-kart img { aspect-ratio: 4 / 3; }
+  .ozet-kart h2 { font-size: 1.125rem; }
+}
+@media (min-width: 360px) and (max-width: 640px) { .talep-form .iki-sutun:has([type="date"], [type="time"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Request received: engine running. The start button is lit, the lamps are off. */
+.onay-isaret { width: 104px; height: 104px; margin-top: 1rem; border: 6px solid var(--scene-dial); background: var(--accent); box-shadow: inset 0 0 0 5px var(--accent), inset 0 0 0 7px var(--accent-ink), 0 0 0 3px var(--face-mark); }
+.onay-isaret::after { left: 37px; top: 24px; width: 18px; height: 34px; border-color: var(--accent-ink); border-width: 0 6px 6px 0; }
+
+.altbar { border-top: 2px solid var(--line); }
+/* The pointer colour is for booking: the phone and cookie buttons take the company's colour. */
+.altbar .btn-brand, .cerez-serit .btn-brand { --btn-bg: var(--brand-fill); --btn-ink: var(--on-brand-fill); --btn-edge: var(--glow); box-shadow: none; }
+.altbar .btn-cizgi { background: transparent; }
+.cerez-metin { color: var(--ink); }
+
+@media print { .kd-drums { border-color: CanvasText; } }

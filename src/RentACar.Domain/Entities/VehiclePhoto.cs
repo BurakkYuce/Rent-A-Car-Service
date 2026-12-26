@@ -28,5 +28,9 @@ public class VehiclePhoto : ITenantOwned
     /// bloklanmaz.</summary>
     public byte[]? ThumbBytes { get; set; }
 
+    /// <summary>Long edge 1000 px, same re-encoding as <see cref="ThumbBytes"/>: the biggest size the public site serves. Null
+    /// until the photo is first shown on the site (photos uploaded before this column) or when it cannot be decoded.</summary>
+    public byte[]? MediumBytes { get; set; }
+
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 }

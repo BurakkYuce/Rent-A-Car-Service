@@ -41,6 +41,11 @@ public sealed class VehiclePhotoService(
         IReadOnlyCollection<Guid> vehicleIds, CancellationToken ct = default)
         => repository.ListVehicleIdsWithPhotoAsync(vehicleIds, ct);
 
+    /// <summary>Photo ids of many vehicles in one query. No guard, for the same reason as <see cref="ListVehicleIdsWithPhotoAsync"/>.</summary>
+    public Task<IReadOnlyDictionary<Guid, IReadOnlyList<Guid>>> ListIdsByVehicleAsync(
+        IReadOnlyCollection<Guid> vehicleIds, CancellationToken ct = default)
+        => repository.ListIdsByVehicleAsync(vehicleIds, ct);
+
     public async Task<VehiclePhotoContent?> GetBytesAsync(Guid vehicleId, Guid photoId, CancellationToken ct = default)
     {
         await RequireVehicleAsync(vehicleId, ct);
@@ -48,23 +53,43 @@ public sealed class VehiclePhotoService(
         return p is null ? null : new VehiclePhotoContent(p.Bytes, p.ContentType);
     }
 
-    /// <summary>PR-4: public-site serve ucu — VehicleId/BranchScope YOK (public ziyaretçi Operatör değil,
-    /// RLS zaten TEK gerçek sınır). İç RentACar.Web tarafı bunu KULLANMAZ, `GetBytesAsync` aynen kalır.</summary>
-    public async Task<VehiclePhotoContent?> GetPublicAsync(Guid photoId, CancellationToken ct = default)
+    /// <summary>Small size for the public site. No guard and no vehicle id: the visitor is anonymous and RLS is the boundary.
+    /// The ERP does not use the public methods.</summary>
+    public async Task<VehiclePhotoContent?> GetPublicThumbAsync(Guid photoId, CancellationToken ct = default)
+        => await repository.FindThumbBytesAsync(photoId, ct) is { Length: > 0 } thumb
+            ? new VehiclePhotoContent(thumb, Jpeg)
+            : await GetPublicMediumAsync(photoId, ct);
+
+    /// <summary>
+    /// Medium size for the public site. A photo uploaded before the column existed gets its medium size here, once. Null when
+    /// it cannot be decoded: the uploaded file itself can carry its place (EXIF) and is never public.
+    /// </summary>
+    public async Task<VehiclePhotoContent?> GetPublicMediumAsync(Guid photoId, CancellationToken ct = default)
     {
-        var p = await repository.FindByIdAsync(photoId, ct);
-        return p is null ? null : new VehiclePhotoContent(p.Bytes, p.ContentType);
+        if (await StoredMediumAsync() is { } stored) return stored;
+        await MediumGate.WaitAsync(ct);
+        try
+        {
+            if (await StoredMediumAsync() is { } made) return made; // by the request before us
+            if (await repository.FindByIdAsync(photoId, ct) is not { } photo || CreateMedium(photo.Bytes) is not { } medium) return null;
+            await repository.SetMediumBytesAsync(photoId, medium, ct);
+            return new VehiclePhotoContent(medium, Jpeg);
+        }
+        finally
+        {
+            MediumGate.Release();
+        }
+
+        async Task<VehiclePhotoContent?> StoredMediumAsync()
+            => await repository.FindMediumBytesAsync(photoId, ct) is { Length: > 0 } b ? new VehiclePhotoContent(b, Jpeg) : null;
     }
 
-    /// <summary>PR-4: public-site thumb serve ucu — <see cref="GetPublicAsync"/> ile aynı guard'sız desen.</summary>
-    public async Task<VehiclePhotoContent?> GetPublicThumbAsync(Guid photoId, CancellationToken ct = default)
-    {
-        var p = await repository.FindByIdAsync(photoId, ct);
-        if (p is null) return null;
-        return p.ThumbBytes is { Length: > 0 }
-            ? new VehiclePhotoContent(p.ThumbBytes, "image/jpeg")
-            : new VehiclePhotoContent(p.Bytes, p.ContentType);
-    }
+    /// <summary>One photo at a time: the decoded original takes up to 160 MB and the address is open to anyone.</summary>
+    private static readonly SemaphoreSlim MediumGate = new(1, 1);
+
+    private const string Jpeg = "image/jpeg";
+
+    private static byte[]? CreateMedium(byte[] original) => ImageProcessing.TryCreateThumbnail(original, maxEdge: 1000, quality: 72);
 
     /// <summary>ThumbBytes yoksa (üretim başarısız olmuştu) tam boya düşer — serve ucu her zaman bir şey döner.</summary>
     public async Task<VehiclePhotoContent?> GetThumbAsync(Guid vehicleId, Guid photoId, CancellationToken ct = default)
@@ -84,13 +109,13 @@ public sealed class VehiclePhotoService(
 
         var kind = ImageValidation.Detect(bytes);
         if (kind == ImageKind.Unknown)
-            throw new ValidationException("PNG, JPEG veya WebP yükleyin.");
+            throw new ValidationException(ImageValidation.UnsupportedType);
         if (bytes.Length > MaxBytes)
             throw new ValidationException("Fotoğraf en fazla 2 MB olabilir.");
         if (await repository.CountAsync(vehicleId, ct) >= MaxPhotos)
             throw new ValidationException($"Araç başına en fazla {MaxPhotos} fotoğraf yüklenebilir.");
 
-        var thumb = ImageProcessing.TryCreateThumbnail(bytes); // başarısızsa null — upload yine de tamamlanır
+        var thumb = ImageProcessing.TryCreateThumbnail(bytes, quality: 72); // başarısızsa null — upload yine de tamamlanır
 
         // Yukarıdaki sayım hızlı ret içindir; bağlayıcı sınır repo'da araç satırı kilidi altında (yarış penceresi yok).
         var added = await repository.AddAsync(new VehiclePhoto
@@ -98,7 +123,8 @@ public sealed class VehiclePhotoService(
             VehicleId = vehicleId,
             Bytes = bytes,
             ContentType = ImageValidation.ContentType(kind),
-            ThumbBytes = thumb
+            ThumbBytes = thumb,
+            MediumBytes = CreateMedium(bytes)
         }, MaxPhotos, ct);
         if (!added)
             throw new ValidationException($"Araç başına en fazla {MaxPhotos} fotoğraf yüklenebilir.");

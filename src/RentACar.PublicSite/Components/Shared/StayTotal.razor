@@ -1,0 +1,13 @@
+@* Total of the chosen days: "26 Ara – 29 Ara, 3 gün" and the amount. One text for the listing page and the request form;
+   the looks belong to the theme (.stay-total in base.css and the theme file). *@
+@if (Stay is not null)
+{
+    <p class="stay-total">
+        <span>@PriceText.ShortDate(Stay.Dates.Start) – @PriceText.ShortDate(Stay.Dates.End), @Stay.Dates.Days gün toplam</span>
+        <strong>@PriceText.Tl(Stay.Total)</strong>
+    </p>
+}
+
+@code {
+    [Parameter] public StayPrice? Stay { get; set; }
+}

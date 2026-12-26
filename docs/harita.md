@@ -48,6 +48,7 @@ kararlar ve sıradaki işler için `docs/KARARLAR.md`.
 | Menü (rol → görünen ekran) | `Web/Api/Menu/MenuRegistry.cs` |
 | Bir ekranın SPA kodu | `Frontend/src/app/features/<modül>/`, rota `pages.ts`, çeviri `src/i18n/bloklar/<blok>.json` |
 | SPA çekirdeği (API istemcisi, form, oturum) | `Frontend/src/app/core/`, `src/app/shared/` |
+| Firma sitesi içeriği (karşılama, bölümler, görseller) | `Application/SiteDesign/`, uç `Web/Api/SystemAdmin/WebsiteApi.Design.cs`, ekran `/app/site-design` (`features/system/site-design/`) |
 | Eski adres nereye yönleniyor (silinecek) | `Web/Spa/Cutover.cs`, `SpaHosting.cs` |
 | Firma sitesi teması, paleti, önizleme | `PublicSite/Components/Themes/README.md` (sözleşme), `PublicSite/SitePaletteCss.cs`, `SitePreview.cs` |
 | Firma sitesi alan adı, sertifika | `PublicSite` doğrulama ucu `/dogrulama/ask`, `deploy/Caddyfile.ornek` |

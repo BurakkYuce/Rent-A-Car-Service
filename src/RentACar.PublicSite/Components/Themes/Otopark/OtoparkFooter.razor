@@ -1,0 +1,57 @@
+@using RentACar.Application.Fleet
+
+@* Theme "otopark": Footer slot. FIXED signature (Components/Themes/README.md): Branding, Pages, LegalPages.
+
+   The street outside: dark in both schemes. The phone number is large: people look for it at the end of a page. The legal
+   column exists only when the company has published legal pages (T2). *@
+
+<footer class="op-footer">
+    <div class="wrap op-footer-inner">
+        <div class="op-footer-brand">
+            <a class="op-brand" href="/"><BrandMark Name="@Name" LogoVersion="@Branding?.LogoVersion" /></a>
+            @if (SiteFactsText.Founded(Branding?.Facts) is { } founded) { <p>@founded</p> }
+            @if (!string.IsNullOrWhiteSpace(Branding?.Address)) { <p>@Branding!.Address</p> }
+        </div>
+        @if (_contact.TelLink is not null || _contact.WaLink is not null || _contact.Email is not null)
+        {
+            <div>
+                <p class="op-footer-title">İletişim</p>
+                <ul>
+                    @if (_contact.TelLink is not null) { <li><a class="op-footer-tel" href="@_contact.TelLink">@_contact.Phone</a></li> }
+                    @if (_contact.WaLink is not null) { <li><a href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan yazın</a></li> }
+                    @if (_contact.Email is not null) { <li><a href="@($"mailto:{_contact.Email}")">@_contact.Email</a></li> }
+                </ul>
+            </div>
+        }
+        <div>
+            <p class="op-footer-title">Sayfalar</p>
+            <ul>
+                @foreach (var s in Pages) { <li><a href="@s.Href">@s.Label</a></li> }
+            </ul>
+        </div>
+        @if (LegalPages.Count > 0)
+        {
+            <div>
+                <p class="op-footer-title">Yasal</p>
+                <ul>
+                    @foreach (var s in LegalPages) { <li><a href="@s.Href">@s.Label</a></li> }
+                </ul>
+            </div>
+        }
+    </div>
+    <div class="op-footer-end"><div class="wrap">© @DateTime.Now.Year @Name</div></div>
+</footer>
+
+@code {
+    /// <summary>Company details (name, address, logo version, contact, founding year). Null = neutral shell.</summary>
+    [Parameter] public FleetBranding? Branding { get; set; }
+    /// <summary>Home page, menu and the company's own content pages (WITHOUT the legal ones).</summary>
+    [Parameter] public IReadOnlyList<SiteLink> Pages { get; set; } = [];
+    /// <summary>Published legal pages; empty = no column.</summary>
+    [Parameter] public IReadOnlyList<SiteLink> LegalPages { get; set; } = [];
+
+    private ContactLinks _contact = ContactLinks.From(null);
+    private string Name => string.IsNullOrWhiteSpace(Branding?.BrandName) ? "RentPro" : Branding!.BrandName!;
+
+    protected override void OnParametersSet() => _contact = ContactLinks.From(Branding, Name);
+}

@@ -122,7 +122,7 @@ public sealed class PublicBookingRequestTimeTests(PostgresFixture fx)
 
         using var r = await PostFormAsync(factory.Client(), [.. fields]);
         Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
-        Assert.Equal("/talep-alindi", r.Headers.Location?.OriginalString);
+        Assert.StartsWith($"/talep-alindi?bas={Iso(start)}&bit={Iso(end)}", r.Headers.Location?.OriginalString);
 
         using var host = new TestHost(fx.AppConnectionString);
         var request = Assert.Single(await ListAsync(host, tenant));
@@ -190,7 +190,8 @@ public sealed class PublicBookingRequestTimeTests(PostgresFixture fx)
         using var r = await PostFormAsync(client, ("bas", Iso(IstanbulDay(5))), ("bit", Iso(IstanbulDay(12))),
             ("basSaat", fromTime), ("bitSaat", toTime), ("ilanId", listingId.ToString()));
         Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
-        Assert.Equal("/rezervasyon-talebi?hata=saat_bicim", r.Headers.Location?.OriginalString);
+        // The visitor keeps the days; the malformed time does not travel.
+        Assert.Equal($"/rezervasyon-talebi?hata=saat_bicim&bas={Iso(IstanbulDay(5))}&bit={Iso(IstanbulDay(12))}", r.Headers.Location?.OriginalString);
         Assert.Empty(await ListAsync(host, tenant));
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync(r.Headers.Location!.OriginalString));
@@ -205,7 +206,7 @@ public sealed class PublicBookingRequestTimeTests(PostgresFixture fx)
         var client = factory.Client();
 
         using var r = await PostFormAsync(client, ("bas", Iso(IstanbulDay(-1))), ("bit", Iso(IstanbulDay(2))));
-        Assert.Equal("/rezervasyon-talebi?hata=tarih_gecmis", r.Headers.Location?.OriginalString);
+        Assert.StartsWith("/rezervasyon-talebi?hata=tarih_gecmis&bas=", r.Headers.Location?.OriginalString);
         using var host = new TestHost(fx.AppConnectionString);
         Assert.Empty(await ListAsync(host, tenant));
         Assert.Contains("Alış zamanı geçmiş olamaz",
@@ -317,7 +318,53 @@ public sealed class PublicBookingRequestTimeTests(PostgresFixture fx)
         Assert.DoesNotContain("basSaat=", plain);
     }
 
-    private static async Task<(Guid Id, string Slug)> SeedListingAsync(TestHost host, Guid t)
+    /// <summary>
+    /// The way of a real visitor: search, tap the car, ask for it. Nothing typed once may be asked again, and the same total
+    /// stands on every page. Listing: 1.500 a day, 9.100 for 7 days. 3 days = 4.500; 8 days = 9.100 / 7 * 8 = 10.400.
+    /// </summary>
+    [Theory]
+    [InlineData(3, "₺4.500")]
+    [InlineData(8, "₺10.400")]
+    public async Task Chosen_days_and_total_follow_the_visitor_from_search_to_request(int days, string total)
+    {
+        var tenant = await SeedTenantAsync();
+        using var host = new TestHost(fx.AppConnectionString);
+        await SeedListingAsync(host, tenant, weekly: 9100m);
+        using var factory = new PublicSiteFactory(fx, tenant);
+        var client = factory.Client();
+        var (bas, bit) = (Iso(IstanbulDay(20)), Iso(IstanbulDay(20 + days)));
+
+        var results = WebUtility.HtmlDecode(await client.GetStringAsync($"/musaitlik?bas={bas}&bit={bit}&basSaat=09:30&bitSaat=09:30"));
+        Assert.Contains(total, results);
+        var car = Regex.Match(results, @"href=""(/araclar/[^""]+)""").Groups[1].Value;
+        var detail = WebUtility.HtmlDecode(await client.GetStringAsync(car));
+        Assert.Contains(total, detail);
+        Assert.Equal(bas, FormValue(detail, "bas"));
+
+        var ask = Regex.Match(detail, @"href=""(/rezervasyon-talebi[^""]+)""").Groups[1].Value;
+        var form = WebUtility.HtmlDecode(await client.GetStringAsync(ask));
+        Assert.Contains(total, form);
+        Assert.Equal((bas, bit), (InputValue(form, "bas"), InputValue(form, "bit")));
+        Assert.Equal(("09:30", "09:30"), (InputValue(form, "basSaat"), InputValue(form, "bitSaat")));
+    }
+
+    [Fact]
+    public async Task Request_form_without_chosen_days_opens_with_tomorrow_and_three_days_but_shows_no_total()
+    {
+        var tenant = await SeedTenantAsync();
+        using var host = new TestHost(fx.AppConnectionString);
+        var (_, slug) = await SeedListingAsync(host, tenant);
+        using var factory = new PublicSiteFactory(fx, tenant);
+
+        var form = WebUtility.HtmlDecode(await factory.Client().GetStringAsync($"/rezervasyon-talebi?ilan={slug}&bas=bozuk"));
+        Assert.Equal((Iso(IstanbulDay(1)), Iso(IstanbulDay(4))), (InputValue(form, "bas"), InputValue(form, "bit")));
+        Assert.DoesNotContain("gün toplam", form);
+    }
+
+    private static string? FormValue(string html, string name)
+        => Regex.Match(html, $@"name=""{name}"" type=""date"" value=""([^""]*)""") is { Success: true } m ? m.Groups[1].Value : null;
+
+    private static async Task<(Guid Id, string Slug)> SeedListingAsync(TestHost host, Guid t, decimal? weekly = null)
     {
         using var s = host.ScopeFor(t);
         var vehicles = s.ServiceProvider.GetRequiredService<VehicleService>();
@@ -331,7 +378,7 @@ public sealed class PublicBookingRequestTimeTests(PostgresFixture fx)
         await s.ServiceProvider.GetRequiredService<VehiclePhotoService>().AddAsync(id, TinyPng);
         var signature = (await listings.PoolAsync()).Single(k => k.Araclar.Count == 1).Imza;
         var listingId = await listings.StepOneSignatureAsync([signature]);
-        await listings.StepTwoAsync(listingId, 1500m, null, null, true);
+        await listings.StepTwoAsync(listingId, 1500m, weekly, null, true);
         await listings.StepThreeAsync(listingId, [new OzellikSatiri("Marka", "Fiat")]);
         return (listingId, (await listings.GetAsync(listingId))!.Ilan.Slug);
     }

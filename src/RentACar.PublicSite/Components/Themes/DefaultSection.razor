@@ -1,0 +1,100 @@
+@using RentACar.Application.Fleet
+@* SHARED rendering of every section kind (base.css classes only). A theme leaves the kinds it does not draw to this
+   component, so a kind added later is missing from no theme. *@
+
+@switch (Section.Kind)
+{
+    case SiteSectionKind.Faq:
+        <FaqSection Section="Section" Questions="Model.Faq" Count="Model.FaqCount" />
+        break;
+    case SiteSectionKind.Contact:
+        <CtaSection Section="Section" Branding="Model.Branding" />
+        break;
+    case SiteSectionKind.About:
+        <section class="bolum" id="@Section.Id" aria-labelledby="@Section.TitleId">
+            <div class="wrap @(Section.Image is null ? null : "with-image")">
+                <div><SectionHead Section="Section" /></div>
+                @if (Section.Image is { } image)
+                {
+                    <SectionImage Image="image" Class="section-image" Sizes="(min-width: 900px) 560px, 100vw" />
+                }
+            </div>
+        </section>
+        break;
+    case SiteSectionKind.HowItWorks:
+        <section class="bolum" id="@Section.Id" aria-labelledby="@Section.TitleId">
+            <div class="wrap">
+                <h2 id="@Section.TitleId" class="bolum-baslik">@Section.Title</h2>
+                <ol class="adimlar">
+                    @foreach (var step in Section.Steps)
+                    {
+                        <li>
+                            <h3>@step.Title</h3>
+                            @if (step.Text is not null) { <p>@step.Text</p> }
+                        </li>
+                    }
+                </ol>
+            </div>
+        </section>
+        break;
+    default:
+        <section class="bolum" id="@Section.Id" aria-labelledby="@Section.TitleId">
+            <div class="wrap">
+                <SectionHead Section="Section" />
+                @switch (Section.Kind)
+                {
+                    case SiteSectionKind.Fleet:
+                        <ThemedFleet Model="Model.Fleet" />
+                        break;
+                    case SiteSectionKind.Terms:
+                        @if (SiteFactsText.Lines(Model.Branding?.Facts) is { Count: > 0 } facts)
+                        {
+                            <table class="ozellik-tablo">
+                                <tbody>
+                                    @foreach (var f in facts) { <tr><th scope="row">@f.Label</th><td>@f.Text</td></tr> }
+                                </tbody>
+                            </table>
+                        }
+                        @if (Model.TermsPage is { Length: > 0 } terms)
+                        {
+                            <p class="linkler"><a href="@terms">Kiralama koşullarının tamamı</a></p>
+                        }
+                        break;
+                    case SiteSectionKind.Reviews when Model.Branding?.Facts is { } rated:
+                        <p>
+                            <strong><span aria-hidden="true">★</span> @SiteFactsText.Rating(rated)</strong> @SiteFactsText.RatingNote(rated)
+                            @if (SiteFactsText.RatingMonth(rated) is { } month) { <span class="muted">(@month itibarıyla)</span> }
+                        </p>
+                        <p><a href="@rated.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">Yorumları Google'da okuyun</a></p>
+                        break;
+                    case SiteSectionKind.Branches:
+                        <ul class="kanallar">
+                            @foreach (var office in BranchOffices.Build(Model.Branches, Model.Branding, max: 6))
+                            {
+                                <li>
+                                    <h3>@office.Name</h3>
+                                    @if (office.Address is not null) { <p>@office.Address</p> }
+                                    @foreach (var line in office.Hours) { <p class="muted">@line</p> }
+                                    @if (office.TelLink is not null) { <p><a href="@office.TelLink">@office.Phone</a></p> }
+                                    @if (office.MapLink is not null)
+                                    {
+                                        <p><a href="@office.MapLink" target="_blank" rel="noopener noreferrer">Haritada aç</a></p>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                        break;
+                    case SiteSectionKind.Blog:
+                        <PostList Posts="Model.Posts.Take(3)" InSection="true" />
+                        <p class="linkler"><a href="/blog">Tüm yazılar</a></p>
+                        break;
+                }
+            </div>
+        </section>
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired] public HomeSection Section { get; set; } = default!;
+    [Parameter, EditorRequired] public HomeModel Model { get; set; } = default!;
+}

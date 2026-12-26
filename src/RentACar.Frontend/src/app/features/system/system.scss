@@ -114,7 +114,9 @@
 
 // PDF başlığındaki boyut (≈ 38 pt): bulanıklık PDF üretmeden görünsün.
 .logo {
+  align-self: flex-start;
   width: auto;
+  object-fit: contain;
   height: calc(var(--rc-bosluk-1) * 10);
 }
 

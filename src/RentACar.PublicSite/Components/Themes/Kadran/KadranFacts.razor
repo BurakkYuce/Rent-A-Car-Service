@@ -1,0 +1,33 @@
+@using RentACar.Application.Fleet
+@* The company's conditions (home page and listing page): numbers as gauges, the rest as text. Nothing stated, nothing printed. *@
+@if (_gauges.Count > 0)
+{
+    <dl class="kd-facts">
+        @foreach (var g in _gauges)
+        {
+            <div>
+                <dt>@g.Label</dt>
+                <dd>
+                    <KadranGauge Share="g.Share" Low="@g.Low" High="@g.High" />
+                    <strong>@g.Value</strong>
+                    @if (g.Note is not null) { <span class="@(g.Note.Length < 12 ? "kd-fact-unit" : "kd-fact-note")">@g.Note</span> }
+                </dd>
+            </div>
+        }
+    </dl>
+}
+@if (_texts.Count > 0)
+{
+    <dl class="kd-fact-lines">
+        @foreach (var t in _texts) { <div><dt>@t.Label</dt><dd>@t.Text</dd></div> }
+    </dl>
+}
+
+@code {
+    [Parameter] public SiteFacts? Facts { get; set; }
+
+    private IReadOnlyList<KadranFact> _gauges = [];
+    private IReadOnlyList<FactLine> _texts = [];
+
+    protected override void OnParametersSet() => (_gauges, _texts) = (KadranFact.Gauges(Facts), KadranFact.Texts(Facts));
+}

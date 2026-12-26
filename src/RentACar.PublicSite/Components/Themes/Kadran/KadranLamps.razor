@@ -1,0 +1,31 @@
+@using RentACar.Application.Fleet
+@* Gearbox, fuel and seats as lamps of the dashboard: a sign and the word. Only what the listing states (T2). The signs are
+   the symbols KadranHeader prints once per page. *@
+@if (_lamps.Count > 0)
+{
+    <ul class="kd-lamps">
+        @foreach (var (icon, text) in _lamps)
+        {
+            <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#kd-i-@icon" /></svg>@text</li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<FeatureItem> Features { get; set; } = [];
+    [Parameter] public bool WithSeats { get; set; } = true;
+
+    private readonly List<(string Icon, string Text)> _lamps = new(3);
+
+    protected override void OnParametersSet()
+    {
+        _lamps.Clear();
+        if (FleetFilter.ValueOf(Features, "vites") is { } gearbox)
+            _lamps.Add((Has(gearbox, "otomatik") ? "auto" : "gear", gearbox));
+        if (FleetFilter.ValueOf(Features, "yakit") is { } fuel)
+            _lamps.Add((Has(fuel, "elektrik") || Has(fuel, "hibrit") ? "bolt" : "pump", fuel));
+        if (WithSeats && FleetFilter.ValueOf(Features, "koltuk") is { } seats) _lamps.Add(("seat", seats));
+    }
+
+    private static bool Has(string text, string word) => text.Contains(word, StringComparison.OrdinalIgnoreCase);
+}

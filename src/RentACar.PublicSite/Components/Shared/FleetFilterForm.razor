@@ -1,0 +1,36 @@
+@* Filter of the availability page (class, transmission, fuel, seats), shared by all themes. A GET form without script: the
+   search fields travel as hidden inputs, so filtering does not lose the dates. Closed until something is chosen, because
+   on a phone the open form would push the first car off the screen. Fewer than two values in every dimension: nothing. *@
+@if (Filter.Facets.Count > 0)
+{
+    <details class="fleet-filter" open="@(Filter.Active > 0)">
+        <summary>Süz@(Filter.Active > 0 ? $" ({Filter.Active})" : "")</summary>
+        <form method="get" action="/musaitlik" aria-label="Araçları süz">
+            @foreach (var keep in Filter.Keep)
+            {
+                <input type="hidden" name="@keep.Key" value="@keep.Value" />
+            }
+            @foreach (var facet in Filter.Facets)
+            {
+                <fieldset>
+                    <legend>@facet.Label</legend>
+                    @foreach (var option in facet.Options)
+                    {
+                        <label>
+                            <input type="checkbox" name="@facet.Key" value="@option.Value" checked="@option.Selected" />
+                            <span>@option.Value</span> <span class="muted">(@option.Count)</span>
+                        </label>
+                    }
+                </fieldset>
+            }
+            <div class="fleet-filter-actions">
+                <button type="submit" class="btn btn-brand">Uygula</button>
+                @if (Filter.Active > 0) { <a href="@Filter.ClearHref">Temizle</a> }
+            </div>
+        </form>
+    </details>
+}
+
+@code {
+    [Parameter, EditorRequired] public FleetFilterModel Filter { get; set; } = default!;
+}

@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using RentACar.PublicSite;
 using RentACar.PublicSite.Components.Themes;
+using RentACar.PublicSite.Components.Themes.Ufuk;
 
 namespace RentACar.IntegrationTests;
 
@@ -9,8 +10,7 @@ namespace RentACar.IntegrationTests;
 ///
 /// <para>BAĞIMSIZ ORACLE: kontrast, üretim kodunu ÇAĞIRMAYAN ayrı bir WCAG 2.x hesabıyla (<see cref="Contrast"/>)
 /// ölçülür; formülün kendisi yayımlanmış referanslarla (siyah/beyaz 21:1, #767676 beyazda 4.54:1) kilitli.
-/// "Varsayılan set bugünkü görünümü korur" beklentileri koddan değil, değişiklikten ÖNCE canlı sitenin
-/// bastığı değerlerden (eski BrandPalette çıktısı ve tema css primitive'leri) elle yazıldı.</para>
+/// Üreticinin davranışı temaların tasarımından bağımsız bir test setiyle (<c>Paper</c>) ölçülür.</para>
 /// </summary>
 public sealed partial class SitePaletteCssTests
 {
@@ -71,6 +71,7 @@ public sealed partial class SitePaletteCssTests
         Text(s.BrandText, s.Surface, "brand-text/surface");
         Text(s.BrandText, s.BrandSoft, "brand-text/brand-soft");
         Text(s.OnBrand, s.Brand, "on-brand/brand");
+        Text(s.OnBrandFill, s.BrandFill, "on-brand-fill/brand-fill");
         Text(s.AccentInk, s.Accent, "accent-ink/accent");
         Ui(s.Brand, s.Bg, "brand/bg (dolgu)");
         Ui(s.Brand, s.Surface, "brand/surface (dolgu)");
@@ -119,7 +120,7 @@ public sealed partial class SitePaletteCssTests
         Assert.Contains(";color-scheme:dark", darkBlock);
     }
 
-    /// <summary>Koyu kimlikli set (açık şema da koyu; bugün kayıtlı temalarda yok, üretici desteği korunur): ana renk
+    /// <summary>Koyu kimlikli set (açık şema da koyu; Kadran böyle): ana renk
     /// dolgusunun üstündeki koyu yazı adayı açık şemanın ZEMİNİDİR (mürekkep açık renk). Elle hesap: platin #d6cfc2
     /// L≈0.62; grafit #1c1f23 L≈0.013 → (0.67)/(0.063) ≈ 10.7:1 ≥ beyazın 1.55:1'i → iki şemada da dolgu üstü yazı
     /// #1c1f23. Saf siyaha (#000000) düşülmez.</summary>
@@ -138,9 +139,9 @@ public sealed partial class SitePaletteCssTests
         Assert.Equal(2, Regex.Matches(css, ";color-scheme:dark").Count);
         Assert.DoesNotContain(";color-scheme:light", css);
 
-        // Açık kimlikli set (Anahtar varsayılanı): açık şema açık, bildirimi light.
-        var light = SitePaletteCss.Css(SitePaletteCss.Tokens(SiteThemes.Anahtar, null, null));
-        Assert.StartsWith(":root{--bg:#fbf8f3;", light);
+        // Açık kimlikli set (Ufuk varsayılanı): açık şema açık, bildirimi light.
+        var light = SitePaletteCss.Css(SitePaletteCss.Tokens(UfukTheme.Theme, null, null));
+        Assert.StartsWith($":root{{--bg:{UfukTheme.Theme.DefaultPalette.Light.Bg};", light);
         Assert.Contains("color-scheme:light}", light);
     }
 
@@ -158,48 +159,46 @@ public sealed partial class SitePaletteCssTests
             {
                 var label = $"{theme.Key}/{palette.Key} {mode} {hex}";
                 AssertScheme(s, label);
+                Assert.True(hex == s.BrandFill.Hex, $"{label}: the fill must be the company's own colour, got {s.BrandFill.Hex}");
                 if (Contrast(hex, s.Bg.Hex) >= 3.0 && Contrast(hex, s.Surface.Hex) >= 3.0)
                     Assert.True(hex == s.Brand.Hex, $"{label}: yeterli renk korunmalı, {s.Brand.Hex} basıldı");
             }
         }
     }
 
-    /// <summary>Varsayılan setler: her temanın varsayılan setinin ELLE YAZILMIŞ temel renkleri (zemin, kart, mürekkep,
-    /// ana renk, vurgu; Anahtar'da ikincil metin) AA'yı zaten tuttuğu için AYNEN basılır. Ana renk üstü yazı elle:
-    /// #0f6e5a / #1d4ed8 / #8c2f1b üstünde beyaz 6.2 / 6.7 / 8.3:1 → #ffffff. Vurgu üstü yazı: kehribar/amber
-    /// üstünde mürekkep (≥ 8:1). Paket'in vurgusu ana rengi izler.</summary>
+    /// <summary>Test palette, independent of the themes' designs: paper #fbf8f3, white card, ink #1e2329, green #0f6e5a.</summary>
+    private static readonly SitePalette Paper = new("paper", "Paper",
+        new SchemeColors("#fbf8f3", "#ffffff", "#1e2329", "#0f6e5a", "#f2b33d") { InkMuted = "#5b6470" },
+        new SchemeColors("#111614", "#19201d", "#e9eeeb", "#4fbf9f", "#f2b33d"));
+
+    /// <summary>Colours that already pass are printed AS THEY ARE. By hand: white on #0f6e5a is 6.2:1, so the text on the
+    /// main colour is white; on the amber accent the ink wins (over 8:1).</summary>
     [Fact]
-    public void Varsayilan_setler_bugunku_renkleri_korur()
+    public void Colours_that_pass_are_kept_unchanged()
     {
-        var anahtar = SitePaletteCss.Tokens(SiteThemes.Anahtar, null, null);
-        Assert.Equal("zumrut", anahtar.Palette.Key);
+        var t = SitePaletteCss.Tokens(Paper, null);
         Assert.Equal(("#fbf8f3", "#ffffff", "#1e2329", "#5b6470", "#0f6e5a", "#ffffff", "#f2b33d", "#1e2329"),
-            (anahtar.Light.Bg.Hex, anahtar.Light.Surface.Hex, anahtar.Light.Ink.Hex, anahtar.Light.InkMuted.Hex,
-                anahtar.Light.Brand.Hex, anahtar.Light.OnBrand.Hex, anahtar.Light.Accent.Hex, anahtar.Light.AccentInk.Hex));
+            (t.Light.Bg.Hex, t.Light.Surface.Hex, t.Light.Ink.Hex, t.Light.InkMuted.Hex,
+                t.Light.Brand.Hex, t.Light.OnBrand.Hex, t.Light.Accent.Hex, t.Light.AccentInk.Hex));
         Assert.Equal(("#111614", "#19201d", "#e9eeeb", "#4fbf9f"),
-            (anahtar.Dark.Bg.Hex, anahtar.Dark.Surface.Hex, anahtar.Dark.Ink.Hex, anahtar.Dark.Brand.Hex));
+            (t.Dark.Bg.Hex, t.Dark.Surface.Hex, t.Dark.Ink.Hex, t.Dark.Brand.Hex));
         Assert.Equal(("#fbf8f3", "#1e2329", "#111614", "#e9eeeb"),
-            (anahtar.DayBg.Hex, anahtar.DayInk.Hex, anahtar.NightBg.Hex, anahtar.NightInk.Hex));
+            (t.DayBg.Hex, t.DayInk.Hex, t.NightBg.Hex, t.NightInk.Hex));
 
-        var kiyas = SitePaletteCss.Tokens(SiteThemes.Kiyas, null, null);
-        Assert.Equal("mavi", kiyas.Palette.Key);
-        Assert.Equal(("#f4f6f8", "#ffffff", "#14171c", "#566070", "#1d4ed8", "#ffffff", "#fbbf24", "#14171c"),
-            (kiyas.Light.Bg.Hex, kiyas.Light.Surface.Hex, kiyas.Light.Ink.Hex, kiyas.Light.InkMuted.Hex,
-                kiyas.Light.Brand.Hex, kiyas.Light.OnBrand.Hex, kiyas.Light.Accent.Hex, kiyas.Light.AccentInk.Hex));
-
-        var paket = SitePaletteCss.Tokens(SiteThemes.Paket, null, null);
-        Assert.Equal("kiremit", paket.Palette.Key);
-        Assert.Equal(("#f3f2ee", "#ffffff", "#111316", "#5e5f63", "#8c2f1b", "#ffffff"),
-            (paket.Light.Bg.Hex, paket.Light.Surface.Hex, paket.Light.Ink.Hex, paket.Light.InkMuted.Hex,
-                paket.Light.Brand.Hex, paket.Light.OnBrand.Hex));
-        Assert.Equal(paket.Light.Brand, paket.Light.Accent); // tek vurgu: vurgu ana rengi izler
+        // Without an accent of its own the accent follows the main colour, also the company's own one.
+        var single = SitePaletteCss.Tokens(new SitePalette("single", "Single", new SchemeColors("#f3f2ee", "#ffffff", "#111316", "#8c2f1b"),
+            new SchemeColors("#121314", "#1a1c1d", "#ecebe7", "#e08a70")), "#1d4ed8");
+        Assert.Equal(("#1d4ed8", "#1d4ed8"), (single.Light.Brand.Hex, single.Light.Accent.Hex));
     }
 
     [Fact]
-    public void Sari_ana_renk_acikta_dolguda_ve_metinde_koyulastirilir_koyuda_aynen_kalir()
+    public void Yellow_main_colour_fills_buttons_as_it_is_and_is_darkened_for_lines_and_text_on_light()
     {
-        var t = SitePaletteCss.Tokens(SiteThemes.Anahtar, null, "#ffd400");
-        // Sarı açık zeminle ~1.3:1 — düğme sayfada kaybolurdu (WCAG 1.4.11) → dolgu koyulaştırıldı.
+        var t = SitePaletteCss.Tokens(Paper, "#ffd400");
+        // The button keeps the company's yellow in both schemes, with the theme's ink on it.
+        Assert.Equal(("#ffd400", "#1e2329"), (t.Light.BrandFill.Hex, t.Light.OnBrandFill.Hex));
+        Assert.Equal(("#ffd400", "#1e2329"), (t.Dark.BrandFill.Hex, t.Dark.OnBrandFill.Hex));
+        // Yellow on the light ground is about 1.3:1, a line in it would disappear (WCAG 1.4.11), so --brand is darkened.
         Assert.NotEqual("#ffd400", t.Light.Brand.Hex);
         Assert.True(Contrast(t.Light.Brand.Hex, "#fbf8f3") >= 3.0);
         Assert.Equal("#1e2329", t.Light.OnBrand.Hex); // temanın mürekkebi koyulaşmış sarı üstünde
@@ -214,7 +213,7 @@ public sealed partial class SitePaletteCssTests
     [Fact]
     public void Lacivert_ana_renk_acikta_aynen_koyuda_acilir()
     {
-        var t = SitePaletteCss.Tokens(SiteThemes.Anahtar, null, "#0b1f3a");
+        var t = SitePaletteCss.Tokens(Paper, "#0b1f3a");
         Assert.Equal("#0b1f3a", t.Light.Brand.Hex);
         Assert.Equal("#0b1f3a", t.Light.BrandText.Hex);
         Assert.Equal("#ffffff", t.Light.OnBrand.Hex);
@@ -223,12 +222,35 @@ public sealed partial class SitePaletteCssTests
         Assert.True(Contrast(t.Dark.Brand.Hex, "#19201d") >= 3.0);
     }
 
-    /// <summary>Orta gri (#808080): beyaz 3.95:1, Anahtar mürekkebi (#1e2329) ~4.0:1 — ikisi de AA'nın altında. Elle
+    /// <summary>Scene colours are printed per scheme as <c>--scene-name</c>, only for a valid name with an exact hex value,
+    /// and the company's own brand colour does not change them.</summary>
+    [Fact]
+    public void Scene_colours_are_printed_per_scheme_and_only_when_valid()
+    {
+        var palette = new SitePalette("scene", "Scene",
+            new SchemeColors("#ffffff", "#ffffff", "#111111", "#0b5d6b")
+            {
+                Extras = new Dictionary<string, string>
+                {
+                    ["sky"] = "#CFE8F0", ["hill-2"] = "#5b8a4c", ["bad"] = "red", ["worse"] = "#fff;}</style><script>",
+                    ["Sky"] = "#010101", ["a:b"] = "#020202", ["2x"] = "#030303",
+                },
+            },
+            new SchemeColors("#111111", "#1a1a1a", "#eeeeee", "#5ab0c0") { Extras = new Dictionary<string, string> { ["sky"] = "#0c1c26" } });
+        var css = SitePaletteCss.Css(SitePaletteCss.Tokens(palette, "#c0392b"));
+        var split = css.IndexOf("@media", StringComparison.Ordinal);
+        Assert.Equal(["--scene-sky:#cfe8f0", "--scene-hill-2:#5b8a4c"], Regex.Matches(css[..split], "--scene-[^;}]*").Select(m => m.Value));
+        Assert.Equal(["--scene-sky:#0c1c26"], Regex.Matches(css[split..], "--scene-[^;}]*").Select(m => m.Value));
+        Assert.DoesNotContain("<", css);
+        Assert.DoesNotContain("#010101", css);
+    }
+
+    /// <summary>Orta gri (#808080): beyaz 3.95:1, mürekkep (#1e2329) ~4.0:1 — ikisi de AA'nın altında. Elle
     /// hesap: gri L=0.216 → saf siyah (0.216+0.05)/0.05 = 5.32:1 → siyah seçilmeli.</summary>
     [Fact]
     public void Orta_tonda_ne_beyaz_ne_murekkep_yeterse_saf_siyah_secilir()
     {
-        Assert.Equal("#000000", SitePaletteCss.Tokens(SiteThemes.Anahtar, null, "#808080").Light.OnBrand.Hex);
+        Assert.Equal("#000000", SitePaletteCss.Tokens(Paper, "#808080").Light.OnBrand.Hex);
         Assert.True(Contrast("#1e2329", "#808080") < 4.5); // senaryonun kendisi: mürekkep yetmiyor
     }
 
@@ -276,19 +298,19 @@ public sealed partial class SitePaletteCssTests
     }
 
     [Theory]
-    [InlineData(null, "zumrut")]
-    [InlineData("", "zumrut")]
-    [InlineData("olmayan", "zumrut")]
-    [InlineData("mavi", "zumrut")]                  // kıyas'ın seti → anahtar'da varsayılan
-    [InlineData("domates", "zumrut")]               // sökülen pazar'ın seti → varsayılan
-    [InlineData("zumrut;}</style><script>", "zumrut")]
-    [InlineData(" Visne ", "visne")]
-    [InlineData("grafit", "grafit")]
+    [InlineData(null, "ege")]
+    [InlineData("", "ege")]
+    [InlineData("olmayan", "ege")]
+    [InlineData("devlet", "ege")]                  // palette of another theme
+    [InlineData("zumrut", "ege")]                  // palette of a removed theme
+    [InlineData("ege;}</style><script>", "ege")]
+    [InlineData(" Karadeniz ", "karadeniz")]
+    [InlineData("kapadokya", "kapadokya")]
     public void Palet_anahtari_temanin_setlerinde_aranir_yoksa_varsayilan(string? key, string expected)
     {
-        Assert.Equal(expected, SitePaletteCss.Resolve(SiteThemes.Anahtar, key).Key);
-        var css = SitePaletteCss.Build(SiteThemes.Anahtar, key, null);
-        Assert.Equal(SitePaletteCss.Build(SiteThemes.Anahtar, expected, null), css);
+        Assert.Equal(expected, SitePaletteCss.Resolve(UfukTheme.Theme, key).Key);
+        var css = SitePaletteCss.Build(UfukTheme.Theme, key, null);
+        Assert.Equal(SitePaletteCss.Build(UfukTheme.Theme, expected, null), css);
         Assert.DoesNotContain("<", css);
     }
 
@@ -298,9 +320,9 @@ public sealed partial class SitePaletteCssTests
     [Fact]
     public void Css_iki_semayi_tum_tokenlarla_ve_yalniz_hex_degerle_yazar()
     {
-        var css = SitePaletteCss.Build(SiteThemes.Kiyas, "turkuaz", "#C0392B"); // büyük harf → küçük harfle yazılır
-        Assert.StartsWith(":root{--bg:#f2f6f6;", css);
-        Assert.Contains("@media (prefers-color-scheme:dark){:root{--bg:#0b1414;", css);
+        var css = SitePaletteCss.Css(SitePaletteCss.Tokens(Paper, "#C0392B")); // büyük harf → küçük harfle yazılır
+        Assert.StartsWith(":root{--bg:#fbf8f3;", css);
+        Assert.Contains("@media (prefers-color-scheme:dark){:root{--bg:#111614;", css);
         Assert.Contains("--brand:#c0392b;", css);
         foreach (var name in SitePaletteCss.SchemeTokenNames)
             Assert.Equal(2, Regex.Matches(css, Regex.Escape(name) + ":").Count);

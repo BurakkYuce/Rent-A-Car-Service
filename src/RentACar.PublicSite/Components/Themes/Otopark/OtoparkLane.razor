@@ -1,0 +1,9 @@
+@* Theme "otopark": the crossing at the head of a section, printed by OtoparkHome: a strip of driving lane with painted arrows;
+   every second one points the other way, as in a real car park. Decoration. *@
+
+<div class="op-road @(Index % 2 == 1 ? "op-road-back" : null)" aria-hidden="true"><span class="op-road-arrows"></span></div>
+
+@code {
+    /// <summary>Position among the crossings of the page.</summary>
+    [Parameter, EditorRequired] public int Index { get; set; }
+}

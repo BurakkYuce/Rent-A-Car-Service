@@ -19,13 +19,18 @@ public static class PublicBookingRequestEndpoints
 {
     public static IEndpointRouteBuilder MapPublicBookingRequestEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/rezervasyon-talebi/gonder", async (HttpRequest req, PublicBookingRequestService svc, IAntiforgery antiforgery) =>
+        app.MapPost("/rezervasyon-talebi/gonder", async (HttpRequest req, PublicBookingRequestService svc, IAntiforgery antiforgery, BookingRequestDrafts drafts) =>
         {
             if (!await antiforgery.IsRequestValidAsync(req.HttpContext))
                 return Results.Redirect("/rezervasyon-talebi?hata=" + BookingRequestException.Generic);
             var f = req.Form;
+            string Retry(string code)
+            {
+                drafts.Keep(req.HttpContext, new(f["adSoyad"].ToString(), f["telefon"].ToString(), f["email"].ToString(), f["not"].ToString()));
+                return QuoteLink.Retry(code, f["ilan"], f["bas"], f["bit"], f["sube"], f["basSaat"], f["bitSaat"]);
+            }
             if (SiteDate.IsMalformedTime(f["basSaat"].ToString()) || SiteDate.IsMalformedTime(f["bitSaat"].ToString()))
-                return Results.Redirect("/rezervasyon-talebi?hata=" + BookingRequestException.InvalidTime);
+                return Results.Redirect(Retry(BookingRequestException.InvalidTime));
             var (start, end) = (ParseDate(f["bas"].ToString()), ParseDate(f["bit"].ToString()));
             // Saat yalnız İKİ tarih ve İKİ saat de geçerliyse kullanılır (/musaitlik ile aynı kural): İstanbul gün+saati
             // → UTC (Npgsql timestamptz yalnız UTC yazar). Biri bile BOŞSA ESKİ davranış: günün UTC gece yarısı
@@ -61,13 +66,13 @@ public static class PublicBookingRequestEndpoints
             try
             {
                 await svc.CreateAsync(input, req.HttpContext.RequestAborted);
-                return Results.Redirect("/talep-alindi");
+                drafts.Forget(req.HttpContext);
+                return Results.Redirect(QuoteLink.Received(f["ilan"], f["bas"], f["bit"], f["sube"], f["basSaat"], f["bitSaat"]));
             }
             catch (ValidationException ex)
             {
                 // Adrese yalnız KOD (serbest metin içerik sahteciliğine açık); sayfa metni koddan basar.
-                return Results.Redirect("/rezervasyon-talebi?hata="
-                    + (ex is BookingRequestException known ? known.Code : BookingRequestException.Generic));
+                return Results.Redirect(Retry(ex is BookingRequestException known ? known.Code : BookingRequestException.Generic));
             }
         }).RequireRateLimiting("booking-request");
 
@@ -75,5 +80,5 @@ public static class PublicBookingRequestEndpoints
     }
 
     private static DateTimeOffset? ParseDate(string? s)
-        => DateTimeOffset.TryParse(s, out var d) ? new DateTimeOffset(d.Date, TimeSpan.Zero) : null;
+        => SiteDate.ParseDay(s) is { } d ? new DateTimeOffset(d.ToDateTime(default), TimeSpan.Zero) : null;
 }

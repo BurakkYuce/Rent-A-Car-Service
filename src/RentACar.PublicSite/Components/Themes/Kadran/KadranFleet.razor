@@ -1,0 +1,117 @@
+@* Theme "kadran": Fleet slot. FIXED signature (Components/Themes/README.md): Model (FleetModel).
+
+   One slot, four places (Model.Placement). Home: a gear lever; each gear is a class (KadranGear) and shows its cheapest cars
+   with radio buttons, no script. Availability: a tight table; the ruler above every car shows with a red pointer where its
+   price stands between the cheapest and the dearest. Under a listing and on the 404 page: a short row. The caller prints
+   the heading. The filter is printed even when nothing matches. No cards and no empty state: nothing (T2). *@
+
+@if (Model.Placement == FleetPlacement.Home)
+{
+    if (Model.Cards.Count > 0)
+    {
+        <div class="wrap kd-gearbox" role="@(_gears.Count > 1 ? "group" : null)" aria-label="@(_gears.Count > 1 ? "Araç grubu seçin" : null)">
+            @if (_gears.Count > 1)
+            {
+                @for (var i = 0; i < _gears.Count; i++)
+                {
+                    <input class="kd-gear gorunmez" type="radio" name="kd-gear" id="kd-gear-@i" checked="@(i == 0)" />
+                }
+                <div class="kd-gate" style="--cols:@((_gears.Count + 1) / 2)">
+                    <span class="kd-knob" aria-hidden="true"></span>
+                    @for (var i = 0; i < _gears.Count; i++)
+                    {
+                        <label for="kd-gear-@i" style="--c:@(i / 2);--row:@(i % 2)"><strong>@_gears[i].Name</strong><span>@PriceText.Tl(_gears[i].From)</span></label>
+                    }
+                    <p class="kd-gate-note">En düşük günlük fiyatlar, @PriceText.Vat(Model.Cards)</p>
+                </div>
+                @for (var i = 0; i < _gears.Count; i++)
+                {
+                    var g = _gears[i];
+                    <div class="kd-lane kd-lane-@i">
+                        <ul class="kd-tiles">
+                            @foreach (var card in g.Cards.Take(PerGear)) { <li><KadranCar Card="card" Layout="KadranCarLayout.Tile" /></li> }
+                        </ul>
+                        @if (g.Cards.Count > PerGear && g.Value is not null)
+                        {
+                            <p class="kd-more"><a href="@g.Href">@g.Name: @PriceText.Count(g.Cards.Count) aracın tümü</a></p>
+                        }
+                    </div>
+                }
+            }
+            else
+            {
+                <ul class="kd-tiles @(Model.Cards.Count == 1 ? "kd-tiles-one" : null)">
+                    @foreach (var card in Model.Cards.Take(WithoutGears)) { <li><KadranCar Card="card" Layout="@(Model.Cards.Count == 1 ? KadranCarLayout.Alone : KadranCarLayout.Tile)" /></li> }
+                </ul>
+            }
+            @if (Model.Cards.Count > 1)
+            {
+                <p class="kd-all"><a class="btn btn-cizgi" href="/musaitlik">Tüm araçlar (@PriceText.Count(Model.Cards.Count))</a></p>
+            }
+        </div>
+    }
+    return;
+}
+@if (Model.Cards.Count > 0 || Model.Filter is not null)
+{
+    <div class="kd-listbar">
+        @if (Model.Cards.Count > 0 && Model.Summary is { } summary)
+        {
+            <div class="sonuc-ozet" role="@(summary.Live ? "status" : null)">
+                <strong>@summary.Headline</strong>
+                <span class="kd-summary-more">@summary.Description</span>
+            </div>
+        }
+        @if (Model.Placement == FleetPlacement.Availability && Model.Filter is { } filter) { <FleetFilterForm Filter="filter" /> }
+    </div>
+}
+@if (Model.Cards.Count > 0)
+{
+    @if (Model.Placement == FleetPlacement.Availability && SiteFactsText.Chips(Model.Facts) is { Count: > 0 } chips)
+    {
+        <ul class="kd-chips" aria-label="Tüm araçlarda geçerli koşullar">
+            @foreach (var c in chips) { <li>@c</li> }
+        </ul>
+    }
+    @if (Model.Notice is { Length: > 0 } note)
+    {
+        <p class="not-kutu">@note</p>
+    }
+    <ul class="@(Model.Placement == FleetPlacement.Availability ? "kd-table" : "kd-tiles")">
+        @foreach (var card in Model.Cards)
+        {
+            <li style="--p:@KadranScale.Css(KadranScale.Share(card.GunlukFiyat, _low, _high))"><KadranCar Card="card" Layout="@(Model.Placement == FleetPlacement.Availability ? KadranCarLayout.Row : KadranCarLayout.Tile)" /></li>
+        }
+    </ul>
+}
+else if (Model.Empty is { } empty)
+{
+    <div class="bos-durum" role="@(empty.Live ? "status" : null)">
+        <h2>@empty.Title</h2>
+        <p>@empty.Text</p>
+        @if (empty.Links.Count > 0)
+        {
+            <ul class="linkler">
+                @foreach (var l in empty.Links) { <li><a href="@l.Href">@l.Label</a></li> }
+            </ul>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>Cars shown per gear on the home page; the rest are one tap away.</summary>
+    private int PerGear => _gears.Count > 3 ? 2 : 3;
+    /// <summary>Cars on the home page when nothing tells them apart.</summary>
+    private const int WithoutGears = 6;
+
+    [Parameter, EditorRequired] public FleetModel Model { get; set; } = default!;
+
+    private IReadOnlyList<KadranGear> _gears = [];
+    private decimal _low, _high;
+
+    protected override void OnParametersSet()
+    {
+        if (Model.Placement == FleetPlacement.Home) _gears = KadranGear.Lever(Model.Cards);
+        if (Model.Cards.Count > 0) (_low, _high) = (Model.Cards.Min(c => c.GunlukFiyat), Model.Cards.Max(c => c.GunlukFiyat));
+    }
+}

@@ -1,0 +1,11 @@
+@using RentACar.Application.Fleet
+
+@* Theme "kadran": Card slot. FIXED signature (Components/Themes/README.md): Card, Dates. The card itself is KadranCar. *@
+<KadranCar Card="Card" />
+
+@code {
+    /// <summary>The listing's theme-independent data (built by the page).</summary>
+    [Parameter, EditorRequired] public ListingCard Card { get; set; } = default!;
+    /// <summary>Chosen dates; the card reads them from <see cref="ListingCard.Days"/>.</summary>
+    [Parameter] public StayDates? Dates { get; set; }
+}

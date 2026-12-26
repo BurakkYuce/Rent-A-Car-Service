@@ -1,0 +1,10 @@
+@* Heading of a home page section and the company's text. The heading id is the `aria-labelledby` target. *@
+<h2 id="@Section.TitleId" class="bolum-baslik">@Section.Title</h2>
+@foreach (var p in Section.Paragraphs)
+{
+    <p class="giris">@p</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public HomeSection Section { get; set; } = default!;
+}

@@ -1,0 +1,66 @@
+@using RentACar.Application.Fleet
+
+@* Theme "otopark": Card slot. FIXED signature (Components/Themes/README.md): Card, Dates.
+
+   No card box: the car stands in a bay and its price is painted at the mouth. TWO price modes: dates CHOSEN (Card.Days/Total
+   filled) shows the total, with "₺1.650 × 3 gün" below; NO dates shows the daily price and never says "müsait" (T1). The
+   whole card leads to the listing (the heading link covers it with ::after); the two buttons are separate targets above it.
+   No <a> inside an <a>. In a list of results the photo stands alone (RoofTurns is not set there). *@
+
+<article class="op-card">
+    <div class="op-card-photo">
+        @if (RoofTurns || Card.CoverPhotoId is null)
+        {
+            <OtoparkRoof Name="@Card.Baslik" Features="Card.AllFeatures" Slug="@Card.Slug" PhotoId="Card.CoverPhotoId" Alt="@Card.Baslik" Eager="Card.Priority" />
+        }
+        else
+        {
+            <img src="@VehiclePhotoUrls.Thumb(Card.CoverPhotoId.Value)" alt="@Card.Baslik" width="400" height="300"
+                 loading="@(Card.Priority ? "eager" : "lazy")" fetchpriority="@(Card.Priority ? "high" : null)" decoding="async" />
+        }
+    </div>
+    <div class="op-card-body">
+        @if (!string.IsNullOrWhiteSpace(Card.Badge)) { <p class="op-badge">@Card.Badge</p> }
+        <h3><a href="@Card.DetailUrl">@Card.Baslik</a></h3>
+        @if (Specs is { Length: > 0 } specs) { <p>@specs</p> }
+    </div>
+    <div class="op-card-price">
+        @if (Card.Days is { } days && Card.Total is { } total)
+        {
+            <p class="op-amount">@PriceText.Tl(total)</p>
+            <p>@PriceText.Tl(Card.GunlukFiyat) × @PriceText.Count(days) gün, @VatText</p>
+        }
+        else
+        {
+            <p class="op-amount">@PriceText.Tl(Card.GunlukFiyat)</p>
+            <p>günlük, @VatText</p>
+        }
+    </div>
+    <div class="op-card-actions">
+        <a class="btn btn-brand" href="@Card.QuoteUrl">Rezervasyon talebi</a>
+        @if (Card.WhatsAppLink is not null)
+        {
+            @* The accessible name starts with the visible label (WCAG 2.5.3) and names the car. *@
+            <a class="btn btn-cizgi" href="@Card.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp<span class="gorunmez">'tan sor: @Card.Baslik</span></a>
+        }
+    </div>
+</article>
+
+@code {
+    /// <summary>The listing's theme-independent data (built by the page).</summary>
+    [Parameter, EditorRequired] public ListingCard Card { get; set; } = default!;
+    /// <summary>Chosen dates; null = browsing without dates.</summary>
+    [Parameter] public StayDates? Dates { get; set; }
+    /// <summary>Set by OtoparkFleet where the drawing turns over to the photo.</summary>
+    [CascadingParameter(Name = "op-roof-turns")] public bool RoofTurns { get; set; }
+
+    private string VatText => Card.KdvDahil ? "KDV dahil" : "KDV hariç";
+
+    /// <summary>"2023 model, Manuel, Dizel, 5 kişilik, 3 araç"; with dates "3 araç müsait" (rented cars are already taken off).</summary>
+    private string Specs => string.Join(", ", new[]
+    {
+        string.IsNullOrWhiteSpace(Card.YearRange) ? null : $"{Card.YearRange} model",
+        FleetFilter.SpecLine(Card),
+        Card.VehicleCount <= 1 ? null : Card.Days is null ? $"{Card.VehicleCount} araç" : $"{Card.VehicleCount} araç müsait",
+    }.Where(x => !string.IsNullOrEmpty(x)));
+}

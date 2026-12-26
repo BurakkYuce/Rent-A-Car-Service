@@ -1,0 +1,33 @@
+@using RentACar.Application.Fleet
+@* The chosen car with its days and total: next to the request form (above it on a phone) and on the page after sending. *@
+<aside class="ozet-kart" aria-labelledby="ozet-baslik">
+    @if (Listing.PhotoIds.Count > 0)
+    {
+        <img src="@VehiclePhotoUrls.Thumb(Listing.PhotoIds[0])" alt="" width="400" height="267" decoding="async" />
+    }
+    <div class="ozet-kart-ic">
+        <p class="muted small">Seçtiğiniz araç</p>
+        <h2 id="ozet-baslik">@Listing.Baslik</h2>
+        <StayTotal Stay="Stay" />
+        @if (Stay is null)
+        {
+            <p class="fis-toplam">
+                <span class="tutar">@PriceText.Tl(Listing.GunlukFiyat)</span><span class="birim">/ gün</span>
+                <span class="kdv">@VatText</span>
+            </p>
+        }
+        else
+        {
+            <p class="muted small">Günlük @PriceText.Tl(Stay.Total / Stay.Dates.Days), @VatText</p>
+        }
+        @ChildContent
+    </div>
+</aside>
+
+@code {
+    [Parameter, EditorRequired] public FleetShowcaseDetail Listing { get; set; } = default!;
+    [Parameter] public StayPrice? Stay { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private string VatText => Listing.KdvDahil ? "KDV dahil" : "KDV hariç";
+}

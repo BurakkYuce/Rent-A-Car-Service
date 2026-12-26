@@ -1,0 +1,104 @@
+@using RentACar.Application.Common
+
+@* Theme "otopark": welcome area, printed by OtoparkHome (it is not a slot of its own).
+
+   The entrance of the car park. Headline and search form lie on the left and the first cars stand in three deep bays that open
+   towards them, the price painted on the ground at the mouth. Once parked, the cars turn their roofs over to their photos, one
+   after the other (OtoparkRoof).
+   Fewer cars: fewer and larger bays. No car: the bays stay empty and carry only the painted parking sign.
+
+   Phones: headline and form, then the same bays one below the other; the first one is on the first screen. The form comes
+   first in the document and is usable in the first frame; no movement hides or delays text, prices or form. *@
+
+<section class="op-lot op-lot-@_bays.Count" style="--digits:@_digits" aria-labelledby="welcome-title">
+    <div class="op-welcome">
+        <h1 id="welcome-title" class="@TitleSize">@Model.Welcome.Title</h1>
+        @if (Model.Welcome.Subtitle is { } subtitle) { <p class="op-sub">@subtitle</p> }
+        <SearchForm Action="/musaitlik" Branches="Model.BranchNames" ButtonText="Araç bul" AriaLabel="Tarihe göre araç ve fiyat ara" />
+    </div>
+
+    @if (_bays.Count > 0)
+    {
+        <ol class="op-bays" role="list" aria-label="Filodaki araçlar">
+            @for (var i = 0; i < _bays.Count; i++)
+            {
+                var b = _bays[i];
+                <li class="op-bay">
+                    <a href="@b.Card.DetailUrl">
+                        <span class="op-bay-text">
+                            <span class="op-bay-name">@b.Name</span>
+                            @if (b.Variant is not null) { <span>@b.Variant</span> }
+                            <span class="op-bay-price">@PriceText.Tl(b.Card.GunlukFiyat)</span>
+                            <span>günlük, @(b.Card.KdvDahil ? "KDV dahil" : "KDV hariç")</span>
+                        </span>
+                        <OtoparkRoof Name="@b.Card.Baslik" Slug="@b.Card.Slug" Features="b.Card.AllFeatures" PhotoId="b.Card.CoverPhotoId"
+                                     Turn="auto" Eager="@(i == 0)" />
+                    </a>
+                </li>
+            }
+        </ol>
+    }
+    else
+    {
+        <div class="op-bays op-bays-empty" aria-hidden="true"><span class="op-bay"></span><span class="op-bay">P</span><span class="op-bay"></span></div>
+    }
+
+    @if (_founded is not null || _rating is not null || TodayHours is not null)
+    {
+        <ul class="op-notes" role="list">
+            @if (_rating is not null && Model.Branding?.Facts is { } facts)
+            {
+                <li>
+                    <a href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">★</span> <strong>@_rating</strong><span class="gorunmez"> puan,</span> @SiteFactsText.RatingNote(facts)</a>
+                </li>
+            }
+            @if (TodayHours is not null) { <li>@TodayHours</li> }
+            @if (_founded is not null) { <li>@_founded</li> }
+        </ul>
+    }
+
+    @if (Model.Welcome.Image is { } image)
+    {
+        <div class="op-billboard"><SectionImage Image="image" Sizes="(min-width: 900px) min(1112px, 100vw), 76vw" /></div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public HomeModel Model { get; set; } = default!;
+    /// <summary>"Bugün 09:00–18:00 açık" (worked out by OtoparkHome); null = no line.</summary>
+    [Parameter] public string? TodayHours { get; set; }
+
+    /// <summary>Most cars in the entrance. OtoparkHome starts the fleet section with the cars after these.</summary>
+    public const int BayCount = 3;
+
+    private sealed record Bay(ListingCard Card, string Name, string? Variant);
+
+    private IReadOnlyList<Bay> _bays = [];
+    /// <summary>Length of the longest price: the paint shrinks so that no price runs under a car.</summary>
+    private int _digits = 6;
+    private string? _founded;
+    private string? _rating;
+
+    /// <summary>The headline is painted as large as its length allows (the company may write up to 120 characters).</summary>
+    private string TitleSize => Model.Welcome.Title.Length switch { <= 24 => "op-title-l", <= 40 => "op-title-m", <= 72 => "op-title-s", _ => "op-title-xs" };
+
+    protected override void OnParametersSet()
+    {
+        _founded = SiteFactsText.Founded(Model.Branding?.Facts);
+        _rating = SiteFactsText.Rating(Model.Branding?.Facts);
+        _bays = [.. Model.Fleet.Cards.Take(BayCount).Select(c => { var (name, variant) = Split(c); return new Bay(c, name, variant); })];
+        _digits = _bays.Select(b => PriceText.Tl(b.Card.GunlukFiyat).Length).DefaultIfEmpty(0).Max() is var longest && longest > 6 ? longest : 6;
+    }
+
+    /// <summary>"Fiat Egea Manuel Dizel" → "Fiat Egea" + "Manuel Dizel": the words of gearbox and fuel at the end of the name
+    /// are set small, so the bay stays readable. Nothing to split: the whole name.</summary>
+    private static (string Name, string? Variant) Split(ListingCard card)
+    {
+        var known = new[] { "vites", "yakit" }.Select(k => FleetFilter.ValueOf(card.AllFeatures, k)).OfType<string>()
+            .SelectMany(v => TurkishText.Normalize(v).Split(' ')).ToHashSet(StringComparer.Ordinal);
+        var words = card.Baslik.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var cut = words.Length;
+        while (cut > 1 && known.Contains(TurkishText.Normalize(words[cut - 1]))) cut--;
+        return cut == words.Length ? (card.Baslik, null) : (string.Join(' ', words[..cut]), string.Join(' ', words[cut..]));
+    }
+}

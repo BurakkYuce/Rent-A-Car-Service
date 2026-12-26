@@ -1,0 +1,195 @@
+@using RentACar.Application.Common
+
+@* Theme "otopark": Home slot. FIXED signature (Components/Themes/README.md): Model (HomeModel).
+
+   Entrance (OtoparkHero), then the sections in the COMPANY'S order. All of them are places on ONE painted floor, joined by the
+   crossing at the head of each section (OtoparkLane): bays, zebra crossing, rule signs, directory board, information
+   pillar, posters on columns, exit barrier. No wrapper element: sections are direct children of <main>. *@
+
+<OtoparkHero Model="Model" TodayHours="@_today" />
+
+@foreach (var s in Model.Sections)
+{
+    var lane = _lane;
+    if (s.Kind != SiteSectionKind.Contact) _lane++;
+    switch (s.Kind)
+    {
+        case SiteSectionKind.Announcement:
+            <section class="bolum op-zone" id="@s.Id" aria-labelledby="@s.TitleId">
+                <OtoparkLane Index="lane" />
+                <div class="wrap"><div class="op-notice"><SectionHead Section="s" /></div></div>
+            </section>
+            break;
+        case SiteSectionKind.Fleet:
+            <section class="bolum op-zone @(Model.Fleet.Cards.Count <= OtoparkHero.BayCount ? "op-recount" : null)" id="@s.Id" aria-labelledby="@s.TitleId">
+                <OtoparkLane Index="lane" />
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    <ThemedFleet Model="_fleet" />
+                    @if (Model.Fleet.Cards.Count > OtoparkFleet.HomeLimit)
+                    {
+                        <p class="op-more"><a class="btn btn-cizgi" href="/musaitlik">Tüm araçlar (@PriceText.Count(Model.Fleet.Cards.Count))</a></p>
+                    }
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.HowItWorks:
+            <section class="bolum op-zone" id="@s.Id" aria-labelledby="@s.TitleId">
+                <OtoparkLane Index="lane" />
+                <div class="wrap">
+                    <h2 id="@s.TitleId" class="bolum-baslik">@s.Title</h2>
+                    @* The bars of a zebra crossing, one step on each. *@
+                    <ol class="op-zebra" role="list">
+                        @foreach (var step in s.Steps)
+                        {
+                            <li>
+                                <h3>@step.Title</h3>
+                                @if (step.Text is not null) { <p>@step.Text</p> }
+                            </li>
+                        }
+                    </ol>
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.Terms:
+            <section class="bolum op-zone" id="@s.Id" aria-labelledby="@s.TitleId">
+                <OtoparkLane Index="lane" />
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    @if (_facts.Count > 0) { <OtoparkRules Facts="_facts" /> }
+                    @if (Model.TermsPage is { Length: > 0 } terms)
+                    {
+                        <p class="op-more"><a href="@terms">Kiralama koşullarının tamamı</a></p>
+                    }
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.About:
+            <section class="bolum op-zone" id="@s.Id" aria-labelledby="@s.TitleId">
+                <OtoparkLane Index="lane" />
+                <div class="wrap op-about @(s.Image is null ? null : "op-about-photo")">
+                    <div><SectionHead Section="s" /></div>
+                    @if (s.Image is { } image) { <div class="op-print"><SectionImage Image="image" Class="section-image" Sizes="(min-width: 900px) 600px, 100vw" /></div> }
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.Reviews when Model.Branding?.Facts is { } facts:
+            <section class="bolum op-zone" id="@s.Id" aria-labelledby="@s.TitleId">
+                <OtoparkLane Index="lane" />
+                <div class="wrap op-reviews">
+                    <p class="op-rating">@_rating</p>
+                    <div>
+                        <SectionHead Section="s" />
+                        <p class="op-rating-count"><span aria-hidden="true">★</span> @SiteFactsText.RatingNote(facts)@(SiteFactsText.RatingMonth(facts) is { } month ? $", {month} itibarıyla" : "")</p>
+                        <p><a class="btn btn-cizgi" href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">Yorumları Google'da okuyun</a></p>
+                    </div>
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.Branches:
+            <section class="bolum op-zone" id="@s.Id" aria-labelledby="@s.TitleId">
+                <OtoparkLane Index="lane" />
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    @* The directory board of a car park: one line per office, so one, two or six of them fill it alike. *@
+                    <ul class="op-board" role="list">
+                        @foreach (var (office, today) in _offices)
+                        {
+                            <li>
+                                <div>
+                                    <h3>@office.Name</h3>
+                                    @if (today is not null) { <p class="op-open">Bugün @today açık</p> }
+                                </div>
+                                <div>
+                                    @if (office.Address is not null) { <p>@office.Address</p> }
+                                    @foreach (var line in office.Hours) { <p>@line</p> }
+                                </div>
+                                @if (office.TelLink is not null || office.MapLink is not null)
+                                {
+                                    <p class="op-board-actions">
+                                        @if (office.TelLink is not null) { <a class="btn btn-cizgi" href="@office.TelLink">@office.Phone</a> }
+                                        @if (office.MapLink is not null)
+                                        {
+                                            @* Opens in the visitor's own map app; the CSP allows no embedded map. *@
+                                            <a href="@office.MapLink" target="_blank" rel="noopener noreferrer">Haritada aç</a>
+                                        }
+                                    </p>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.Blog:
+            <section class="bolum op-zone" id="@s.Id" aria-labelledby="@s.TitleId">
+                <OtoparkLane Index="lane" />
+                <div class="wrap">
+                    <SectionHead Section="s" />
+                    <PostList Posts="Model.Posts.Take(3)" InSection="true" />
+                    <p class="op-more"><a class="btn btn-cizgi" href="/blog">Tüm yazılar</a></p>
+                </div>
+            </section>
+            break;
+        case SiteSectionKind.Faq:
+            <section class="bolum op-zone" id="@s.Id" aria-labelledby="@s.TitleId">
+                <OtoparkLane Index="lane" />
+                <div class="wrap op-info">
+                    <div><SectionHead Section="s" /></div>
+                    <div class="op-pillar" aria-hidden="true">i</div>
+                    <div class="sss-liste">
+                        @foreach (var q in Model.Faq.Take(Model.FaqCount))
+                        {
+                            <details class="sss">
+                                <summary>@q.Soru</summary>
+                                @foreach (var p in ContentText.Paragraphs(q.Cevap)) { <p>@p</p> }
+                            </details>
+                        }
+                        @if (Model.Faq.Count > Model.FaqCount) { <p class="op-more"><a href="/sss">Tüm sorular (@Model.Faq.Count)</a></p> }
+                    </div>
+                </div>
+            </section>
+            break;
+        default:
+            <DefaultSection Section="s" Model="Model" />
+            break;
+    }
+}
+
+@code {
+    /// <summary>Most branches shown on the home page; the contact page lists them all.</summary>
+    private const int MaxOffices = 6;
+
+    [Parameter, EditorRequired] public HomeModel Model { get; set; } = default!;
+
+    private int _lane;
+    private string? _today;
+    private FleetModel _fleet = default!;
+    private string? _rating;
+    private IReadOnlyList<FactLine> _facts = [];
+    private IReadOnlyList<(BranchOffice Office, string? Today)> _offices = [];
+
+    protected override void OnParametersSet()
+    {
+        var day = SiteDate.TodayDayOfWeek;
+        _facts = SiteFactsText.Lines(Model.Branding?.Facts);
+        _rating = SiteFactsText.Rating(Model.Branding?.Facts);
+        // The entrance shows the first cars already: the fleet goes on with the others. When it showed them all, the section
+        // starts over with the same bay numbers, the cars as drawings, so no photo stands on the page twice.
+        var cards = Model.Fleet.Cards;
+        var rest = cards.Skip(OtoparkHero.BayCount).ToList();
+        _fleet = Model.Fleet with
+        {
+            Cards = rest.Count > 0 ? rest : [.. cards.Select(c => c with { CoverPhotoId = null })],
+        };
+
+        var branches = BranchOffices.Ordered(Model.Branches).ToList();
+        _offices = [.. BranchOffices.Build(branches, Model.Branding, MaxOffices)
+            .Select(o => (o, o.Source is { } b ? BranchOffices.TodayHours(b, day) : null))];
+
+        // Line in the entrance: the first branch whose hours are readable, named when there is more than one branch.
+        var first = branches.Select(b => (Branch: b, Hours: BranchOffices.TodayHours(b, day))).FirstOrDefault(x => x.Hours is not null);
+        _today = first.Hours is null ? null
+            : branches.Count > 1 ? $"{BranchOffices.NameOf(first.Branch)} bugün {first.Hours} açık" : $"Bugün {first.Hours} açık";
+    }
+}

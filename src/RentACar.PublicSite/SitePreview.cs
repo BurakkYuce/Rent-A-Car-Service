@@ -20,11 +20,13 @@ public static class SitePreview
     public const string ThemeKey = "tema";
     public const string PaletteKey = "palet";
     public const string ColorKey = "renk";
+    /// <summary>Id of the unsaved section texts (ERP, "preview without saving").</summary>
+    public const string DraftKey = "taslak";
 
     /// <summary>Geçerli (normalize edilmiş) önizleme değerleri; geçersiz/eksik olan null.</summary>
-    public sealed record Values(string? Theme, string? Palette, string? Color)
+    public sealed record Values(string? Theme, string? Palette, string? Color, Guid? Draft = null)
     {
-        public bool Any => Theme is not null || Palette is not null || Color is not null;
+        public bool Any => Theme is not null || Palette is not null || Color is not null || Draft is not null;
     }
 
     public static readonly Values None = new(null, null, null);
@@ -35,6 +37,7 @@ public static class SitePreview
     public static Values Parse(IEnumerable<KeyValuePair<string, StringValues>> query)
     {
         string? theme = null, palette = null, color = null;
+        Guid? draft = null;
         foreach (var (key, values) in query)
         {
             // Aynı parametre birden çok kez verilmişse değer belirsiz → yok sayılır.
@@ -46,8 +49,10 @@ public static class SitePreview
                 palette = p;
             else if (key.Equals(ColorKey, StringComparison.Ordinal) && Rgb.TryParse(v, out var c))
                 color = c.Hex;
+            else if (key.Equals(DraftKey, StringComparison.Ordinal) && Guid.TryParseExact(v, "D", out var d))
+                draft = d;
         }
-        return new Values(theme, palette, color);
+        return new Values(theme, palette, color, draft);
     }
 
     /// <summary>Yalnız geçerli değerlerden kurulan sorgu (404 sayfasına taşınır); diğer parametreler düşer.</summary>
@@ -57,6 +62,7 @@ public static class SitePreview
         if (v.Theme is not null) q = q.Add(ThemeKey, v.Theme);
         if (v.Palette is not null) q = q.Add(PaletteKey, v.Palette);
         if (v.Color is not null) q = q.Add(ColorKey, v.Color);
+        if (v.Draft is { } draft) q = q.Add(DraftKey, draft.ToString("D"));
         return q;
     }
 

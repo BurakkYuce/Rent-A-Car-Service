@@ -1,0 +1,106 @@
+@* Theme "otopark": DetailHero slot. FIXED signature (Components/Themes/README.md): Model (DetailHeroModel).
+
+   The listing stands in its bay: name and price painted on the ground, the cover photo between the lines (without a photo the car from
+   above). Phone, first screen: name, price of the chosen days (else of one day),
+   buttons, then the photo. Wide screens: the pay machine on the right carries the rates (from the page; a theme calculates
+   nothing), the buttons and the date form. The cover is the LCP candidate: not lazy, high priority, 4:3 space reserved. *@
+
+<div class="op-detail">
+<div class="wrap">
+    <div class="detay">
+        <header class="detay-bas">
+            <div>
+                <h1>@Model.Listing.Baslik</h1>
+                @if (Model.MetaLine is { Length: > 0 } meta) { <p>@meta</p> }
+            </div>
+            <div class="op-detail-price">
+                @if (Model.Stay is { } stay)
+                {
+                    <p class="op-amount">@PriceText.Tl(stay.Total)</p>
+                    <p>@PriceText.ShortDate(stay.Dates.Start) – @PriceText.ShortDate(stay.Dates.End), @stay.Dates.Days gün toplam, @Model.VatText</p>
+                }
+                else
+                {
+                    <p class="op-amount">@PriceText.Tl(Model.Listing.GunlukFiyat)</p>
+                    <p>günlük, @Model.VatText</p>
+                }
+            </div>
+            <div class="op-quick">
+                <a class="btn btn-brand" href="@Model.QuoteUrl">Rezervasyon talebi</a>
+                @if (Model.WhatsAppLink is not null)
+                {
+                    <a class="btn btn-cizgi" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
+                }
+            </div>
+        </header>
+
+        <figure class="detay-kapak op-cover">
+            @if (Model.Listing.PhotoIds.Count > 0)
+            {
+                var cover = Model.Listing.PhotoIds[0];
+                <img src="@VehiclePhotoUrls.Medium(cover)" srcset="@VehiclePhotoUrls.SrcSet(cover)" sizes="(min-width: 960px) 680px, 100vw"
+                     width="1200" height="900" alt="@Model.Listing.Baslik" fetchpriority="high" decoding="async" />
+            }
+            else
+            {
+                <span class="op-cover-car"><OtoparkCar Name="@Model.Listing.Baslik" Features="Model.Listing.Features" Slug="@Model.Listing.Slug" /></span>
+            }
+        </figure>
+
+        <aside class="panel op-machine" aria-labelledby="rates-title">
+            <h2 id="rates-title">Fiyatlar</h2>
+            <table class="tarife-tablo">
+                <caption class="gorunmez">@Model.Listing.Baslik kiralama fiyatları</caption>
+                <tbody>
+                    @foreach (var rate in Model.Rates)
+                    {
+                        <tr>
+                            <th scope="row">@rate.Label</th>
+                            <td><strong>@PriceText.Tl(rate.Amount)</strong><small>@Model.VatText</small></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <StayTotal Stay="Model.Stay" />
+            <div class="panel-eylem">
+                <a class="btn btn-brand btn-genis" href="@Model.QuoteUrl">Rezervasyon talebi</a>
+                @if (Model.WhatsAppLink is not null)
+                {
+                    <a class="btn btn-cizgi btn-genis" href="@Model.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp'tan sor</a>
+                }
+            </div>
+            <SearchForm Action="/musaitlik" Stay="Model.Search" Listing="@Model.Listing.Slug" Branches="Model.BranchNames"
+                        ButtonText="Tarihlerime göre fiyatı gör" AriaLabel="Bu araç için tarih seç" />
+        </aside>
+
+        @if (Model.Listing.PhotoIds.Count > 1)
+        {
+            <ul class="galeri op-gallery" aria-label="Diğer fotoğraflar">
+                @for (var i = 1; i < Model.Listing.PhotoIds.Count; i++)
+                {
+                    var id = Model.Listing.PhotoIds[i];
+                    <li>
+                        <a href="@VehiclePhotoUrls.Medium(id)">
+                            <img src="@VehiclePhotoUrls.Thumb(id)" alt="@($"{Model.Listing.Baslik}, fotoğraf {i + 1}")"
+                                 width="400" height="300" loading="lazy" decoding="async" />
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+
+        @if (_terms.Count > 0)
+        {
+            <section class="op-detail-rules" aria-label="Kiralama koşulları"><OtoparkRules Facts="_terms" /></section>
+        }
+    </div>
+</div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public DetailHeroModel Model { get; set; } = default!;
+
+    private IReadOnlyList<FactLine> _terms = [];
+
+    protected override void OnParametersSet() => _terms = SiteFactsText.Lines(Model.Branding?.Facts);
+}

@@ -5,9 +5,9 @@
 
 @if (Questions.Count > 0)
 {
-    <section class="bolum bolum-kontrast" id="sss" aria-labelledby="sss-baslik">
+    <section class="bolum bolum-kontrast" id="@Section.Id" aria-labelledby="@Section.TitleId">
         <div class="wrap">
-            <h2 id="sss-baslik" class="bolum-baslik">Sık sorulan sorular</h2>
+            <SectionHead Section="Section" />
             <div class="sss-liste">
                 @foreach (var k in Questions.Take(Count))
                 {
@@ -29,6 +29,7 @@
 }
 
 @code {
+    [Parameter, EditorRequired] public HomeSection Section { get; set; } = default!;
     [Parameter] public IReadOnlyList<SssSatiri> Questions { get; set; } = [];
     /// <summary>Ana sayfada gösterilen soru adedi (ERP yönetim ekranındaki notla aynı sayı).</summary>
     [Parameter] public int Count { get; set; } = 4;

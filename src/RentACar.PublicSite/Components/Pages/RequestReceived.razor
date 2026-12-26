@@ -1,9 +1,12 @@
 @page "/talep-alindi"
 @using RentACar.Application.Common
 @using RentACar.Application.Fleet
+@using RentACar.Application.Branches
+@using RentACar.PublicSite.Components.Shared
 @inject FleetShowcaseService Showcase
+@inject BranchService BranchSvc
 
-@* Talep sonrası sayfa. "Sırada ne var" adımları SİSTEMİN akışı (HowItWorksSection ile aynı gerçek):
+@* Talep sonrası sayfa. "Sırada ne var" adımları SİSTEMİN akışı (SiteSectionCatalog varsayılanıyla aynı gerçek):
    talep bir lead kaydıdır, personel arar, onaylanırsa sözleşme hazırlanır — firma adına süre vaadi
    (ör. "15 dakikada döneriz") YAZILMAZ (T1). Beklemek istemeyen için iletişim kanalları (varsa). *@
 
@@ -13,6 +16,8 @@
     <div class="onay-isaret" aria-hidden="true"></div>
     <h1>Talebiniz alındı</h1>
     <p class="giris">Teşekkürler. Ekibimiz talebinizi inceleyip en kısa sürede sizinle iletişime geçecek.</p>
+
+    @if (_listing is not null) { <ChosenCar Listing="_listing" Stay="_stay" /> }
 
     <h2>Sırada ne var?</h2>
     <ol class="adimlar">
@@ -28,11 +33,23 @@
             @if (_telLink is not null) { <a class="btn btn-brand" href="@_telLink">Ara: @_phone</a> }
             @if (_waLink is not null) { <a class="btn btn-cizgi" href="@_waLink" target="_blank" rel="noopener noreferrer">WhatsApp</a> }
         </div>
+        @if (_openToday is not null) { <p class="muted">@_openToday</p> }
     }
     <ul class="linkler"><li><a href="/">Ana sayfaya dön</a></li></ul>
 </div>
 
 @code {
+    [SupplyParameterFromQuery(Name = "ilan")] public string? Listing { get; set; }
+    [SupplyParameterFromQuery(Name = "bas")] public string? Start { get; set; }
+    [SupplyParameterFromQuery(Name = "bit")] public string? End { get; set; }
+    [SupplyParameterFromQuery(Name = "basSaat")] public string? StartTime { get; set; }
+    [SupplyParameterFromQuery(Name = "bitSaat")] public string? EndTime { get; set; }
+    [SupplyParameterFromQuery(Name = "sube")] public string? Branch { get; set; }
+
+    private FleetShowcaseDetail? _listing;
+    private StayPrice? _stay;
+    /// <summary>"Alsancak Ofis bugün 08:00–21:00 açık": a fact instead of a promise to call back.</summary>
+    private string? _openToday;
     private FleetBranding? _branding;
     private string? _telLink, _waLink, _phone;
 
@@ -41,6 +58,12 @@
         try
         {
             _branding = await Showcase.GetBrandingAsync();
+            if (!string.IsNullOrWhiteSpace(Listing)) _listing = await Showcase.GetListingDetailAsync(Listing);
+            if (_listing is not null) _stay = StayPrice.For(_listing, Start, End, StartTime, EndTime);
+            var branches = BranchOffices.Ordered(await BranchSvc.ListActiveAsync()).ToList();
+            var office = branches.FirstOrDefault(b => b.Ad == Branch) ?? branches.FirstOrDefault();
+            if (office is not null && BranchOffices.TodayHours(office, SiteDate.TodayDayOfWeek) is { } hours)
+                _openToday = $"{BranchOffices.NameOf(office)} bugün {hours} açık.";
             _phone = string.IsNullOrWhiteSpace(_branding.Phone) ? _branding.MobilePhone : _branding.Phone;
             _telLink = PhoneLink.Tel(_phone);
             _waLink = PhoneLink.Wa(string.IsNullOrWhiteSpace(_branding.WhatsApp) ? _branding.MobilePhone : _branding.WhatsApp,

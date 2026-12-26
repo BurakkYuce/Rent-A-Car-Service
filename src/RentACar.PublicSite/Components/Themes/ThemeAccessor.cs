@@ -22,6 +22,9 @@ public sealed class ThemeAccessor(FleetShowcaseService showcase, IHttpContextAcc
 
     public async Task<SiteTheme> GetAsync() => (await GetAppearanceAsync()).Theme;
 
+    /// <summary>Unsaved sections asked for by a preview link; null on every normal visit.</summary>
+    public Guid? Draft => http.HttpContext is { } ctx ? SitePreview.Parse(ctx.Request.Query).Draft : null;
+
     public async Task<SiteAppearance> GetAppearanceAsync()
     {
         if (_appearance is not null) return _appearance;

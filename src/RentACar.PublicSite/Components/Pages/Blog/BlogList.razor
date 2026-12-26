@@ -15,33 +15,7 @@
 <div class="wrap">
     @if (_posts is { Count: > 0 })
     {
-        <ul class="yazilar">
-            @foreach (var p in _posts)
-            {
-                <li>
-                    <article class="yazi">
-                        @if (p.KapakVar)
-                        {
-                            @* Liste kartı: tembel yükleme — ekrana sığmayan kartların görselleri ilk boyamayı
-                               geciktirmesin. Blog/ilan DETAY kapakları LCP adayı olduğu için tembel DEĞİL. *@
-                            <img src="@($"/blog-kapak/{p.Id}")" alt="" width="400" height="225" loading="lazy" decoding="async" />
-                        }
-                        else
-                        {
-                            <div class="foto-yok" aria-hidden="true"></div>
-                        }
-                        <div class="yazi-ic">
-                            <h2><a href="@($"/blog/{p.Slug}")">@p.Baslik</a></h2>
-                            @if (!string.IsNullOrWhiteSpace(p.Ozet)) { <p>@p.Ozet</p> }
-                            @if (p.YayinTarihi is { } t)
-                            {
-                                <p class="muted small"><time datetime="@t.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@PriceText.Date(t)</time></p>
-                            }
-                        </div>
-                    </article>
-                </li>
-            }
-        </ul>
+        <PostList Posts="_posts" />
     }
     else
     {

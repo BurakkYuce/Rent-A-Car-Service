@@ -1,0 +1,58 @@
+@using RentACar.Application.Fleet
+@inject ThemeAccessor Themes
+
+@* Theme "tabela": Header slot. FIXED signature (Components/Themes/README.md): Branding, Nav.
+
+   A plain bar; below it (css) runs the steel beam that the sign of every page hangs on. Phones: brand and menu only; phone and
+   WhatsApp sit in the action bar at the bottom of the screen (MainLayout). Wide screens also show the phone number as text,
+   because a desktop cannot open `tel:`. No channel, no element (T2). The menu is a <details> element: no script.
+   It scrolls away on purpose: what stays overhead on this site is the sign of the lane you are in. *@
+
+<header class="tb-bar @_ownColor">
+    <div class="wrap tb-bar-inner">
+        <a class="tb-brand @(Name.Length > 28 ? "tb-brand-long" : null)" href="/" aria-label="@($"{Name} ana sayfa")">
+            <BrandMark Name="@Name" LogoVersion="@Branding?.LogoVersion" />
+        </a>
+        <nav class="tb-nav" aria-label="Ana menü">
+            @foreach (var n in Nav) { <a href="@n.Href">@n.Label</a> }
+        </nav>
+        @if (_contact.TelLink is not null)
+        {
+            <a class="tb-bar-tel" href="@_contact.TelLink">@_contact.Phone</a>
+        }
+        @if (_contact.WaLink is not null)
+        {
+            <a class="btn btn-wa tb-bar-wa" href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        }
+        <details class="tb-menu">
+            <summary>Menü</summary>
+            <ul>
+                <li><a href="/">Ana sayfa</a></li>
+                @foreach (var n in Nav) { <li><a href="@n.Href">@n.Label</a></li> }
+            </ul>
+        </details>
+    </div>
+</header>
+
+@code {
+    /// <summary>Company details (name, logo version, contact). Null = neutral shell.</summary>
+    [Parameter] public FleetBranding? Branding { get; set; }
+    /// <summary>Main menu links (without the home page).</summary>
+    [Parameter] public IReadOnlyList<SiteLink> Nav { get; set; } = [];
+
+    private ContactLinks _contact = ContactLinks.From(null);
+    private string Name => string.IsNullOrWhiteSpace(Branding?.BrandName) ? "RentPro" : Branding!.BrandName!;
+
+    /// <summary>The company chose its own main colour. The signs follow it by themselves; css reads this mark to give them a
+    /// neutral sky and a button that stands out: yellow on dark signs, black on light ones ("tb-own-light"). The header is
+    /// on every page, so it carries the mark.</summary>
+    private string? _ownColor;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _contact = ContactLinks.From(Branding, Name);
+        var look = await Themes.GetAppearanceAsync();
+        _ownColor = look.CustomPrimary is not { } color ? null
+            : SitePaletteCss.Tokens(look.Palette, color).Light.OnBrandFill == Rgb.White ? "tb-own-color" : "tb-own-color tb-own-light";
+    }
+}

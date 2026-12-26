@@ -5,6 +5,7 @@
 @using RentACar.PublicSite.Components.Shared
 @inject FleetShowcaseService Showcase
 @inject BranchService BranchSvc
+@inject BookingRequestDrafts Drafts
 
 @* Talep formu. Alan adları (adSoyad/telefon/email/bas/bit/basSaat/bitSaat/sube/not/ilanId/website) POST ucunun
    (PublicBookingRequestEndpoints) sözleşmesidir — DEĞİŞTİRİLMEZ.
@@ -13,12 +14,12 @@
    durur — ziyaretçi neyi istediğini görerek doldurur. Tarayıcı otomatik doldurma ipuçları
    (autocomplete/inputmode) mobilde yazmayı kısaltır. Zorunlu alanlar yazıyla da belirtilir. *@
 
-<PageTitle>Teklif İste — @(_branding?.BrandName ?? "RentPro")</PageTitle>
+<PageTitle>Rezervasyon Talebi — @(_branding?.BrandName ?? "RentPro")</PageTitle>
 
 <Breadcrumbs Items="Crumbs" />
 
 <div class="wrap sayfa-ust">
-    <h1>@(IsCorporate ? "Kurumsal teklif" : "Teklif isteyin")</h1>
+    <h1>@(IsCorporate ? "Kurumsal teklif" : "Rezervasyon talebi")</h1>
     <p class="giris">Bilgilerinizi bırakın, en kısa sürede size dönelim. Bu form bir rezervasyon oluşturmaz;
         ekibimiz size ulaşıp uygunluğu ve fiyatı teyit eder.</p>
 </div>
@@ -34,12 +35,13 @@
             <legend>Tarihler</legend>
             <div class="iki-sutun">
                 <label class="alan"><span>Alış tarihi <span class="zorunlu">(zorunlu)</span></span>
-                    <input name="bas" type="date" value="@Start" min="@Today" required />
+                    <input name="bas" type="date" value="@_dates.Start" min="@Today" required />
                 </label>
                 <label class="alan"><span>İade tarihi <span class="zorunlu">(zorunlu)</span></span>
-                    <input name="bit" type="date" value="@End" min="@Today" required />
+                    <input name="bit" type="date" value="@_dates.End" min="@Today" required />
                 </label>
             </div>
+            @if (_closed is not null) { <p class="not-kutu" role="note">@_closed</p> }
             <div class="iki-sutun">
                 <label class="alan">Alış saati<input name="basSaat" type="time" value="@FormTime(StartTime)" /></label>
                 <label class="alan">İade saati<input name="bitSaat" type="time" value="@FormTime(EndTime)" /></label>
@@ -61,19 +63,19 @@
         <fieldset>
             <legend>İletişim</legend>
             <label class="alan"><span>Ad soyad <span class="zorunlu">(zorunlu)</span></span>
-                <input name="adSoyad" required maxlength="160" autocomplete="name" />
+                <input name="adSoyad" value="@_typed?.FullName" required maxlength="160" autocomplete="name" />
             </label>
             <div class="iki-sutun">
                 <label class="alan"><span>Telefon <span class="zorunlu">(zorunlu)</span></span>
-                    <input name="telefon" type="tel" required maxlength="32" autocomplete="tel" inputmode="tel"
+                    <input name="telefon" type="tel" value="@_typed?.Phone" required maxlength="32" autocomplete="tel" inputmode="tel"
                            placeholder="0555 000 00 00" />
                 </label>
                 <label class="alan">E-posta
-                    <input name="email" type="email" maxlength="160" autocomplete="email" />
+                    <input name="email" type="email" value="@_typed?.Email" maxlength="160" autocomplete="email" />
                 </label>
             </div>
             <label class="alan">Not
-                <textarea name="not" rows="3" maxlength="2000" placeholder="@(IsCorporate ? "Örnek: 5 araç, 12 ay, İstanbul; firma adı" : null)"></textarea>
+                <textarea name="not" rows="3" maxlength="2000" placeholder="@(IsCorporate ? "Örnek: 5 araç, 12 ay, İstanbul; firma adı" : null)">@_typed?.Note</textarea>
                 <span class="alan-ipucu">@(IsCorporate ? "Araç adedi, süre, şehir ve firma adı." : "Teslim yeri, uçuş saati ya da ek sürücü gibi bilgiler.")</span>
             </label>
         </fieldset>
@@ -83,6 +85,7 @@
         @if (_listing is not null)
         {
             <input type="hidden" name="ilanId" value="@_listing.ListingId" />
+            <input type="hidden" name="ilan" value="@_listing.Slug" />
         }
 
         @* HONEYPOT: CSS ile gizli; gerçek kullanıcı görmez/doldurmaz, bot doldurursa istek sessizce yutulur. *@
@@ -90,33 +93,21 @@
             <label>Web sitesi<input name="website" tabindex="-1" autocomplete="off" /></label>
         </div>
 
-        <button type="submit" class="btn btn-brand btn-genis">Teklif iste</button>
+        <button type="submit" class="btn btn-brand btn-genis">Talebi gönder</button>
     </form>
 
     @if (_listing is not null)
     {
-        <aside class="ozet-kart" aria-labelledby="ozet-baslik">
-            @if (_listing.PhotoIds.Count > 0)
-            {
-                <img src="@($"/foto/{_listing.PhotoIds[0]}/thumb")" alt="" width="400" height="267" decoding="async" />
-            }
-            <div class="ozet-kart-ic">
-                <p class="muted small">Seçtiğiniz araç</p>
-                <h2 id="ozet-baslik">@_listing.Baslik</h2>
-                <p class="fis-toplam">
-                    <span class="tutar">@PriceText.Tl(_listing.GunlukFiyat)</span><span class="birim">/ gün</span>
-                    <span class="kdv">@(_listing.KdvDahil ? "KDV dahil" : "KDV hariç")</span>
-                </p>
-                <p class="muted small">Fiyat ilandan okunur ve talebiniz onaylanırsa sözleşmeye aynen geçer.</p>
-                <a href="@($"/araclar/{_listing.Slug}")">Araç ayrıntıları</a>
-            </div>
-        </aside>
+        <ChosenCar Listing="_listing" Stay="_stay">
+            <p class="muted small ozet-kart-note">@(_stay is null ? "Fiyat ilandan okunur ve talebiniz onaylanırsa sözleşmeye aynen geçer." : "Talebiniz bu tarihlerle onaylanırsa fiyat sözleşmeye aynen geçer. Formda tarihi değiştirirseniz gün sayısına göre yeniden hesaplanır.")</p>
+            <a href="@QuoteLink.Detail(_listing.Slug, Start, End, Branch, StartTime, EndTime)">Araç ayrıntıları</a>
+        </ChosenCar>
     }
 </div>
 
 @code {
     private static readonly IReadOnlyList<Breadcrumbs.Item> Crumbs =
-        [new("Ana sayfa", "/"), new("Teklif iste", "/rezervasyon-talebi")];
+        [new("Ana sayfa", "/"), new("Rezervasyon talebi", "/rezervasyon-talebi")];
 
     /// <summary>PR-14: aramadan gelen ilan adresi (slug).</summary>
     [SupplyParameterFromQuery(Name = "ilan")] public string? Listing { get; set; }
@@ -129,7 +120,7 @@
     [SupplyParameterFromQuery(Name = "fiyat")] public string? Price { get; set; }
     /// <summary>Talep ucunun ret KODU (<see cref="BookingRequestException"/>); metin koddan basılır, adresteki serbest metin basılmaz.</summary>
     [SupplyParameterFromQuery(Name = "hata")] public string? Error { get; set; }
-    /// <summary>Kurumsal teklif (Paket temasının kurumsal formundan, <c>?kurumsal=1</c>): başlık ve not ipucu değişir.
+    /// <summary>Kurumsal teklif (<c>?kurumsal=1</c> bağlantısı ya da GET formu): başlık ve not ipucu değişir.
     /// KVKK: serbest metin ADRESTE taşınmaz — kurumsal bilgi (araç adedi, süre, şehir) yalnız bu sayfanın POST
     /// formundaki not alanına yazılır. POST sözleşmesi aynı, yeni uç yok.</summary>
     [SupplyParameterFromQuery(Name = "kurumsal")] public string? Corporate { get; set; }
@@ -140,14 +131,26 @@
     private IReadOnlyList<string> _branches = [];
     private FleetShowcaseDetail? _listing; // PR-14: slug'dan çözülen ilan (yayında değilse null)
 
+    private StayPrice? _stay;
+    private BookingRequestDraft? _typed;
+    private string? _closed;
+    [CascadingParameter] public HttpContext? Http { get; set; }
+    /// <summary>Never empty: without chosen days the same default as every search form (tomorrow, three days).</summary>
+    private (string Start, string End) _dates;
+
     private static string Today => SiteDate.TodayIso;
 
     private static string FormTime(string? value) => SiteDate.ParseTime(value) is null ? SiteDate.DefaultTime : value!;
 
     protected override async Task OnInitializedAsync()
     {
+        _dates = SiteDate.FormDates(Start, End, DateTimeOffset.UtcNow);
         _branding = await Showcase.GetBrandingAsync();
-        _branches = (await BranchSvc.ListActiveAsync()).Select(s => s.Ad).ToList();
+        var branches = await BranchSvc.ListActiveAsync();
+        _branches = branches.Select(s => s.Ad).ToList();
+        _closed = BranchOffices.ClosedNotice(branches, Branch, SiteDate.Stay(Start, End, StartTime, EndTime));
+        if (!string.IsNullOrEmpty(Error)) _typed = Drafts.Read(Http);
         if (!string.IsNullOrWhiteSpace(Listing)) _listing = await Showcase.GetListingDetailAsync(Listing);
+        if (_listing is not null) _stay = StayPrice.For(_listing, Start, End, StartTime, EndTime);
     }
 }

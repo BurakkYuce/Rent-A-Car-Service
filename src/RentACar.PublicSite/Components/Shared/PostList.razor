@@ -1,0 +1,35 @@
+@using RentACar.Application.Blog
+@* Blog cards for the /blog page (h2) and the Blog section of the home page (h3, below the section heading). *@
+<ul class="yazilar">
+    @foreach (var p in Posts)
+    {
+        <li>
+            <article class="yazi">
+                @if (p.KapakVar)
+                {
+                    @* Lazy, so cards below the fold do not delay the first paint. The covers on DETAIL pages are LCP
+                       candidates and are NOT lazy. *@
+                    <img src="@($"/blog-kapak/{p.Id}")" alt="" width="400" height="225" loading="lazy" decoding="async" />
+                }
+                else
+                {
+                    <div class="foto-yok" aria-hidden="true"></div>
+                }
+                <div class="yazi-ic">
+                    @if (InSection) { <h3><a href="@($"/blog/{p.Slug}")">@p.Baslik</a></h3> }
+                    else { <h2><a href="@($"/blog/{p.Slug}")">@p.Baslik</a></h2> }
+                    @if (!string.IsNullOrWhiteSpace(p.Ozet)) { <p>@p.Ozet</p> }
+                    @if (p.YayinTarihi is { } t)
+                    {
+                        <p class="muted small"><time datetime="@t.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">@PriceText.Date(t)</time></p>
+                    }
+                </div>
+            </article>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public IEnumerable<BlogListItem> Posts { get; set; } = [];
+    [Parameter] public bool InSection { get; set; }
+}

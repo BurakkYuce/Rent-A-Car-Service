@@ -1,0 +1,78 @@
+@using RentACar.Application.Common
+@using RentACar.Application.Fleet
+
+@* Theme "otopark": one car seen from above (OtoparkCarShapes). Decorative: the link or heading next to it names the car.
+   Body and paint follow the LISTING: its class, else its name; its colour, else a neutral paint. What the listing leaves
+   open (which grey, a glass roof) follows from its address, so it is the same car on every page. Nothing is claimed in
+   words, so a wrong guess is only a slightly wrong drawing.
+
+   The first car of a body carries the drawing, every later one points to it: a page prints only the bodies it uses. *@
+
+<svg class="op-car" viewBox="-120 -8 240 @_box" style="--l:@_box;--car:var(--scene-car-@_paint)@(_glassRoof ? ";--sun:var(--scene-glass)" : null)" aria-hidden="true" focusable="false">
+    @if (_first) { <g id="op-@_body">@((MarkupString)OtoparkCarShapes.All[_body].Svg)</g> }
+    else { <use href="#op-@_body" /> }
+</svg>
+
+@code {
+    [CascadingParameter] public HttpContext? Http { get; set; }
+
+    [Parameter] public string Name { get; set; } = "";
+    [Parameter] public IReadOnlyList<FeatureItem> Features { get; set; } = [];
+    /// <summary>Address of the listing: decides what the listing leaves open, the same way on every page.</summary>
+    [Parameter] public string Slug { get; set; } = "";
+    /// <summary>A fixed body and paint for a car that is not a listing (the one that drives down the page).</summary>
+    [Parameter] public string? Body { get; set; }
+    [Parameter] public string? Paint { get; set; }
+
+    private string _body = "sedan", _paint = "white";
+    private int _box;
+    private bool _glassRoof, _first;
+
+    /// <summary>Words of the class first, then models common in Turkish fleets, because most companies enter no class.</summary>
+    private static readonly (string Body, string[] Words)[] Bodies =
+    [
+        ("cabrio", ["cabrio", "cabriolet", "kabriyo", "roadster", "spider", "convertible"]),
+        ("van", ["van", "minivan", "minibus", "panelvan", "vip", "ticari", "transporter", "caravelle", "multivan", "vito", "viano",
+            "transit", "tourneo", "custom", "trafic", "traveller", "jumpy", "proace", "staria", "doblo", "caddy", "kangoo", "berlingo", "rifter"]),
+        ("suv", ["suv", "crossover", "cross", "jeep", "arazi", "4x4", "pickup", "duster", "tucson", "sportage", "qashqai", "juke", "kuga", "puma",
+            "captur", "kadjar", "austral", "2008", "3008", "5008", "tiguan", "t-roc", "taigo", "karoq", "kodiaq", "kamiq", "bayon", "kona",
+            "stonic", "chr", "c-hr", "rav4", "corsair", "x1", "x3", "x5", "q2", "q3", "q5", "gla", "glb", "glc", "xc40", "xc60", "xc90", "t10x"]),
+        ("estate", ["station", "stationwagon", "wagon", "sw", "estate", "kombi", "touring", "variant", "avant", "break"]),
+        ("sedan", ["sedan", "egea", "corolla", "megane", "taliant", "symbol", "elantra", "accent", "passat", "jetta", "octavia", "superb",
+            "civic", "insignia", "508", "a3", "a4", "a6", "320i", "520i", "c200", "e200", "s60", "s90"]),
+        ("hatch", ["hatchback", "hb", "ekonomik", "ekonomi", "kucuk", "kompakt", "mini", "clio", "i10", "i20", "i30", "polo", "golf", "fabia", "corsa",
+            "astra", "208", "308", "c3", "picanto", "rio", "yaris", "sandero", "micra", "fiesta", "focus", "ibiza", "leon", "500"]),
+    ];
+
+    private static readonly (string Paint, string[] Words)[] Paints =
+    [
+        ("white", ["beyaz"]), ("black", ["siyah"]), ("silver", ["gumus"]), ("grey", ["fume", "antrasit"]), ("anygrey", ["gri"]),
+        ("red", ["kirmizi", "bordo"]), ("navy", ["lacivert"]), ("blue", ["mavi", "turkuaz"]), ("orange", ["turuncu", "bakir"]),
+        ("yellow", ["sari"]), ("green", ["yesil"]),
+    ];
+
+    private static readonly string[] Neutral = ["white", "grey", "black", "silver"];
+
+    protected override void OnParametersSet()
+    {
+        var pick = Slug.Sum(c => c);
+        var category = Match(Bodies, FleetFilter.ValueOf(Features, "sinif"));
+        // A class like "Ekonomik" says little about the body: the model name decides first.
+        _body = Body ?? (category is not null and not "hatch" ? category : Match(Bodies, Name) ?? category ?? "sedan");
+        var colour = Features.FirstOrDefault(f => TurkishText.EqualsIgnoreTurkishCase(f.Etiket?.Trim(), "renk"))?.Deger;
+        _paint = Paint ?? Match(Paints, colour) ?? Neutral[pick % Neutral.Length];
+        if (_paint == "anygrey") _paint = pick % 2 == 0 ? "silver" : "grey";
+        _glassRoof = _body is not "hatch" && pick % 2 == 0;
+        _box = OtoparkCarShapes.All[_body].Length + 16;
+        _first = Http is null || Http.Items.TryAdd($"op-{_body}", true);
+    }
+
+    private static string? Match((string Key, string[] Words)[] table, string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var words = TurkishText.Normalize(text).Split([' ', '/', ',', '(', ')'], StringSplitOptions.RemoveEmptyEntries);
+        foreach (var (key, known) in table)
+            if (words.Any(known.Contains)) return key;
+        return null;
+    }
+}

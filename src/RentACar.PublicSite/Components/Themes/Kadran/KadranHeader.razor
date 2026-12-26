@@ -1,0 +1,51 @@
+@using RentACar.Application.Fleet
+
+@* Theme "kadran": Header slot. FIXED signature (Components/Themes/README.md): Branding, Nav.
+
+   The black upper edge of the dashboard. Phones: brand and menu only; phone and WhatsApp sit in the action bar at the bottom
+   of the screen (MainLayout). No channel, no element (T2). The menu is a <details> element: the site has no script.
+   The symbols of the lamps (KadranLamps) stand here because the header is on every page. *@
+
+<header class="kd-bar">
+    <div class="kd-bar-inner">
+        <a class="kd-brand @(Name.Length > 28 ? "kd-brand-long" : null)" href="/" aria-label="@($"{Name} ana sayfa")">
+            <BrandMark Name="@Name" LogoVersion="@Branding?.LogoVersion" />
+        </a>
+        <nav class="kd-nav" aria-label="Ana menü">
+            @foreach (var n in Nav) { <a href="@n.Href">@n.Label</a> }
+        </nav>
+        @if (_contact.TelLink is not null || _contact.WaLink is not null)
+        {
+            <p class="kd-bar-contact">
+                @if (_contact.TelLink is not null) { <a href="@_contact.TelLink">@_contact.Phone</a> }
+                @if (_contact.WaLink is not null) { <a href="@_contact.WaLink" target="_blank" rel="noopener noreferrer">WhatsApp</a> }
+            </p>
+        }
+        <details class="kd-menu">
+            <summary>Menü</summary>
+            <ul>
+                <li><a href="/">Ana sayfa</a></li>
+                @foreach (var n in Nav) { <li><a href="@n.Href">@n.Label</a></li> }
+            </ul>
+        </details>
+    </div>
+    <svg class="kd-symbols" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="kd-i-gear" viewBox="0 0 24 24"><path d="M5 5v14M12 5v14M19 5v7H5" /></symbol>
+        <symbol id="kd-i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" /><path d="m8 17 4-10 4 10M9.4 13.5h5.2" /></symbol>
+        <symbol id="kd-i-pump" viewBox="0 0 24 24"><path d="M4 21V4h10v17M2.5 21h13M7 7.5h4v3H7zM14 12h2.5v5a1.75 1.75 0 0 0 3.5 0V8.5L17 5.5" /></symbol>
+        <symbol id="kd-i-bolt" viewBox="0 0 24 24"><path d="M13.5 2.5 5 13.5h6l-1 8 9-11.5h-6.5z" /></symbol>
+        <symbol id="kd-i-seat" viewBox="0 0 24 24"><path d="M7 3.5 9 14h7.5l2 6.5M9 14l-2 1.5V20h8M8 8.5h6" /></symbol>
+    </svg>
+</header>
+
+@code {
+    /// <summary>Company details (name, logo version, contact). Null = neutral shell.</summary>
+    [Parameter] public FleetBranding? Branding { get; set; }
+    /// <summary>Main menu links (without the home page).</summary>
+    [Parameter] public IReadOnlyList<SiteLink> Nav { get; set; } = [];
+
+    private ContactLinks _contact = ContactLinks.From(null);
+    private string Name => string.IsNullOrWhiteSpace(Branding?.BrandName) ? "RentPro" : Branding!.BrandName!;
+
+    protected override void OnParametersSet() => _contact = ContactLinks.From(Branding, Name);
+}

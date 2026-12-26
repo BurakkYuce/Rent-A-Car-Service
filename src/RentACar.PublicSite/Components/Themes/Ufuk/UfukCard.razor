@@ -1,0 +1,71 @@
+@using RentACar.Application.Fleet
+
+@* Theme "ufuk": Card slot. FIXED signature (Components/Themes/README.md): Card, Dates.
+
+   The car is what the driver sees through the windscreen (`uf-view`: pillars, mirror, edge of the dashboard); name and
+   price lie on the dashboard below. The frame hides nothing of the car: it only cuts the corners of the photo.
+   TWO price modes: dates CHOSEN (Card.Days/Total filled) shows the total and "₺1.650 × 3 gün"; NO dates shows the daily
+   price and never says "müsait" (T1). The whole card leads to the listing (the heading link covers it with ::after);
+   the two actions are separate targets above it. No <a> inside an <a>. *@
+
+<article class="uf-card">
+    <div class="uf-view">
+        @if (Card.CoverPhotoId is { } photoId)
+        {
+            @* Only the first card of the first screen (Priority) loads at once. The 400 px file is enough everywhere. *@
+            <img src="@VehiclePhotoUrls.Thumb(photoId)" alt="@Card.Baslik" width="400" height="300"
+                 loading="@(Card.Priority ? "eager" : "lazy")" fetchpriority="@(Card.Priority ? "high" : null)" decoding="async" />
+        }
+        else
+        {
+            <VehicleSilhouette />
+        }
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Card.Badge)) { <p class="uf-badge">@Card.Badge</p> }
+    <div class="uf-name">
+        <h3><a href="@Card.DetailUrl">@Card.Baslik</a></h3>
+        @if (Facts is { Length: > 0 } facts) { <p>@facts</p> }
+    </div>
+    <div class="uf-pay">
+        @if (Card.Days is { } days && Card.Total is { } total)
+        {
+            <p class="uf-price"><strong>@PriceText.Tl(total)</strong> <span>@PriceText.Count(days) gün</span></p>
+            <p class="uf-per">@PriceText.Tl(Card.GunlukFiyat) × @PriceText.Count(days) gün, @VatText</p>
+        }
+        else
+        {
+            <p class="uf-price"><strong>@PriceText.Tl(Card.GunlukFiyat)</strong> <span>/ gün</span></p>
+            <p class="uf-per">@VatText</p>
+        }
+    </div>
+    <div class="uf-go">
+        <a class="btn btn-brand" href="@Card.QuoteUrl">Rezervasyon talebi</a>
+        @if (Card.WhatsAppLink is not null)
+        {
+            @* The accessible name starts with the visible label (WCAG 2.5.3) and names the car. *@
+            <a class="uf-link" href="@Card.WhatsAppLink" target="_blank" rel="noopener noreferrer">WhatsApp<span class="gorunmez">'tan sor: @Card.Baslik</span></a>
+        }
+    </div>
+</article>
+
+@code {
+    /// <summary>The listing's theme-independent data (built by the page).</summary>
+    [Parameter, EditorRequired] public ListingCard Card { get; set; } = default!;
+    /// <summary>Chosen dates; null = browsing without dates.</summary>
+    [Parameter] public StayDates? Dates { get; set; }
+
+    private string VatText => Card.KdvDahil ? "KDV dahil" : "KDV hariç";
+
+    /// <summary>"2023 model, Manuel, Dizel, 5 kişilik, 3 araç"; with dates "3 araç müsait" (rented cars are already taken off).</summary>
+    private string Facts
+    {
+        get
+        {
+            var parts = new List<string>(3);
+            if (!string.IsNullOrWhiteSpace(Card.YearRange)) parts.Add($"{Card.YearRange} model");
+            if (FleetFilter.SpecLine(Card) is { } spec) parts.Add(spec);
+            if (Card.VehicleCount > 1) parts.Add(Card.Days is null ? $"{Card.VehicleCount} araç" : $"{Card.VehicleCount} araç müsait");
+            return string.Join(", ", parts);
+        }
+    }
+}

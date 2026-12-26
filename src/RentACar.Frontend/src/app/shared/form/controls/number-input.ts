@@ -39,6 +39,8 @@ export class NumberInput extends ParsingControl<number> {
   readonly kesir = input(0, { transform: numberAttribute });
   readonly negatif = input(false, { transform: booleanAttribute });
   readonly yerTutucu = input('');
+  /** A year is not a quantity: `2008`, not `2.008`. */
+  readonly gruplamasiz = input(false, { transform: booleanAttribute });
 
   protected readonly metin = signal('');
 
@@ -74,6 +76,7 @@ export class NumberInput extends ParsingControl<number> {
   private bicimle(value: number | null): string {
     const canonical = invariantDecimal(value, { kesir: this.kesir() });
     // Tam sayıda gereksiz ",0" yok; kesirliyse hane sayısı kadar.
-    return formatDecimal(canonical, this.kesir());
+    const text = formatDecimal(canonical, this.kesir());
+    return this.gruplamasiz() ? text.replaceAll('.', '') : text;
   }
 }

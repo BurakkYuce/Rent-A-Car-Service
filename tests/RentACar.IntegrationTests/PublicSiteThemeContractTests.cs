@@ -4,6 +4,8 @@ using RentACar.Application.TenantSettings;
 using RentACar.IntegrationTests.Infrastructure;
 using RentACar.PublicSite;
 using RentACar.PublicSite.Components.Themes;
+using RentACar.PublicSite.Components.Themes.Kadran;
+using RentACar.PublicSite.Components.Themes.Tabela;
 
 namespace RentACar.IntegrationTests;
 
@@ -42,21 +44,16 @@ public sealed partial class PublicSiteThemeContractTests(PostgresFixture fx)
         ["--shadow-2"] = "koyu modda gölge saf siyah (palete bağlı değil); açık modda mürekkep tonu",
         ["--wa-bg"] = "WhatsApp düğmesi markanın sabit koyu yeşili (palete bağlı değil); beyaz yazıyla AA ayrıca ölçülür",
         ["--wa-ink"] = "WhatsApp düğmesinin yazısı sabit beyaz; --wa-bg üstünde AA ayrıca ölçülür",
-        ["--rozet-iyi-bg"] = "Kıyas olumlu rozeti anlam rengi (yeşil), palete bağlı değil; yazısıyla AA ayrıca ölçülür",
-        ["--rozet-iyi-ink"] = "Kıyas olumlu rozeti yazısı; zemininde AA ayrıca ölçülür",
-        ["--rozet-dikkat-bg"] = "Kıyas dikkat rozeti anlam rengi (kehribar), palete bağlı değil; yazısıyla AA ayrıca ölçülür",
-        ["--rozet-dikkat-ink"] = "Kıyas dikkat rozeti yazısı; zemininde AA ayrıca ölçülür",
     };
 
-    /// <summary>Sabit renk çiftleri (palete bağlı değil): WhatsApp düğmesi (#25d366 üstünde beyaz 1,98:1 geçmezdi —
-    /// araştırma) ve Kıyas rozetleri; yazı/zemin 4.5:1'i iki şemada da tutar. Beklenen eşik elle; renkler css'ten.</summary>
+    /// <summary>Colour pairs that do not come from the palette: text on ground keeps 4.5:1 in both schemes. White on
+    /// WhatsApp's own #25d366 is only 1.98:1, so that green is never used. A theme that adds a pair adds its row here.</summary>
     [Theory]
-    [InlineData("anahtar", "--wa-ink", "--wa-bg")]
-    [InlineData("kiyas", "--wa-ink", "--wa-bg")]
-    [InlineData("paket", "--wa-ink", "--wa-bg")]
-    [InlineData("kiyas", "--rozet-iyi-ink", "--rozet-iyi-bg")]
-    [InlineData("kiyas", "--rozet-dikkat-ink", "--rozet-dikkat-bg")]
-    public void Sabit_renk_ciftleri_AA(string key, string ink, string ground)
+    [InlineData("ufuk", "--wa-ink", "--wa-bg")]
+    [InlineData("tabela", "--wa-ink", "--wa-bg")]
+    [InlineData("kadran", "--wa-ink", "--wa-bg")]
+    [InlineData("otopark", "--wa-ink", "--wa-bg")]
+    public void Fixed_colour_pairs_keep_AA(string key, string ink, string ground)
     {
         var css = ReadCss(ThemeFile(SiteThemes.Resolve(key)));
         foreach (var dark in new[] { false, true })
@@ -106,13 +103,13 @@ public sealed partial class PublicSiteThemeContractTests(PostgresFixture fx)
     public void Kayit_ve_ayar_anahtarlari_ayni()
     {
         // Beklenen anahtarlar elle (oracle): kayıt ve ayar listesi ikisi de buna eşit, aynı sırada.
-        Assert.Equal(["anahtar", "kiyas", "paket"], SiteThemeKeys.All);
+        Assert.Equal(["ufuk", "tabela", "kadran", "otopark"], SiteThemeKeys.All);
         Assert.Equal(SiteThemeKeys.All, SiteThemes.All.Select(t => t.Key));
-        Assert.Equal("anahtar", SiteThemeKeys.Default);
-        Assert.Equal("anahtar", SiteThemes.Resolve(null).Key);
-        Assert.Equal("anahtar", SiteThemes.Resolve("olmayan").Key);
-        Assert.Same(SiteThemes.Kiyas, SiteThemes.Resolve(" KIYAS "));
-        Assert.Same(SiteThemes.Paket, SiteThemes.Resolve("vitrin")); // sökülen tema karşılığına (varsayılana değil)
+        Assert.Equal("ufuk", SiteThemeKeys.Default);
+        Assert.Equal("ufuk", SiteThemes.Resolve(null).Key);
+        Assert.Equal("ufuk", SiteThemes.Resolve("olmayan").Key);
+        Assert.Same(TabelaTheme.Theme, SiteThemes.Resolve(" TABELA "));
+        Assert.Same(KadranTheme.Theme, SiteThemes.Resolve("vitrin")); // sökülen tema karşılığına (varsayılana değil)
         foreach (var t in SiteThemes.All)
         {
             Assert.True(File.Exists(Path.Combine(CssDir(), ThemeFile(t))), t.CssPath);
@@ -167,7 +164,8 @@ public sealed partial class PublicSiteThemeContractTests(PostgresFixture fx)
         var allowed = SitePaletteCss.SchemeTokenNames.Concat(SitePaletteCss.FixedTokenNames)
             .Concat(PrimitiveExemptions.Keys).ToHashSet(StringComparer.Ordinal);
         var violations = PrimitiveUses(ReadCss(ThemeFile(SiteThemes.Resolve(key))))
-            .Where(u => u.Selector != ":root" || !allowed.Contains(u.Property))
+            .Where(u => u.Selector != ":root"
+                        || !(allowed.Contains(u.Property) || u.Property.StartsWith("--scene-", StringComparison.Ordinal)))
             .Select(u => $"{u.Selector} {{ {u.Property}: …{u.Reference} }}")
             .ToList();
         Assert.True(violations.Count == 0, $"{key}: primitive'e doğrudan bağlı: " + string.Join(" | ", violations));
@@ -202,23 +200,22 @@ public sealed partial class PublicSiteThemeContractTests(PostgresFixture fx)
             PrimitiveUses(css).Select(u => (u.Selector, u.Property)));
     }
 
-    // Anahtar göçü: eski anahtarlar KALICI olarak yeni karşılığına normalize edilir (paylaşılmış ?tema= bağlantısı,
-    // eski istemcinin PUT'u). Eski anahtar geçerli değer listesinde YOK — yeniden saklanamaz, ERP'de görünmez.
-    // T4: sökülen Pazar/Rota/Vitrin → Anahtar/Kıyas/Paket; daha eski tarife/kontuar doğrudan bugünkü temaya.
+    // Keys of removed themes are PERMANENT aliases (shared ?tema= links, a PUT of an old client) and lead straight to a
+    // theme of today. They are not valid values: they cannot be stored again and do not show up in the ERP.
     [Theory]
-    [InlineData("tarife", "anahtar")]
-    [InlineData(" TARIFE ", "anahtar")]
-    [InlineData("pazar", "anahtar")]
-    [InlineData("Pazar", "anahtar")]
-    [InlineData("kontuar", "kiyas")]
-    [InlineData("KONTUAR", "kiyas")]
-    [InlineData(" Rota", "kiyas")]
-    [InlineData("vitrin", "paket")]
-    [InlineData(" VITRIN ", "paket")]
-    [InlineData("anahtar", "anahtar")]
-    [InlineData("kiyas", "kiyas")]
-    [InlineData("paket", "paket")]
-    public void Eski_anahtar_yeni_anahtara_normalize_edilir(string input, string expected)
+    [InlineData("anahtar", "ufuk")]
+    [InlineData("tarife", "ufuk")]
+    [InlineData(" Pazar ", "ufuk")]
+    [InlineData("kiyas", "tabela")]
+    [InlineData("KONTUAR", "tabela")]
+    [InlineData(" Rota", "tabela")]
+    [InlineData("paket", "kadran")]
+    [InlineData(" VITRIN ", "kadran")]
+    [InlineData("ufuk", "ufuk")]
+    [InlineData("tabela", "tabela")]
+    [InlineData("kadran", "kadran")]
+    [InlineData("otopark", "otopark")]
+    public void Old_key_is_normalized_to_todays_key(string input, string expected)
     {
         Assert.Equal(expected, SiteThemeKeys.Normalize(input));
         Assert.True(SiteThemes.IsKnown(input));
@@ -236,7 +233,7 @@ public sealed partial class PublicSiteThemeContractTests(PostgresFixture fx)
     {
         Assert.Null(SiteThemeKeys.Normalize(input));
         Assert.False(SiteThemes.IsKnown(input));
-        Assert.Equal("anahtar", SiteThemes.Resolve(input).Key);
+        Assert.Equal("ufuk", SiteThemes.Resolve(input).Key);
     }
 
     [Fact]
@@ -244,7 +241,9 @@ public sealed partial class PublicSiteThemeContractTests(PostgresFixture fx)
     {
         Assert.Equal(new Dictionary<string, string>
             {
-                ["pazar"] = "anahtar", ["tarife"] = "anahtar", ["rota"] = "kiyas", ["kontuar"] = "kiyas", ["vitrin"] = "paket",
+                ["anahtar"] = "ufuk", ["pazar"] = "ufuk", ["tarife"] = "ufuk",
+                ["kiyas"] = "tabela", ["rota"] = "tabela", ["kontuar"] = "tabela",
+                ["paket"] = "kadran", ["vitrin"] = "kadran",
             },
             SiteThemeKeys.LegacyAliases.ToDictionary(x => x.Key, x => x.Value));
         Assert.All(SiteThemeKeys.LegacyAliases.Keys, k => Assert.DoesNotContain(k, SiteThemeKeys.All));
@@ -252,15 +251,9 @@ public sealed partial class PublicSiteThemeContractTests(PostgresFixture fx)
     }
 
     // Slot imzaları SÖZLEŞMEDİR (README): DynamicComponent eksik/yanlış adlı parametreyi ÇALIŞMA ANINDA reddeder.
-    // Her temanın yedi slot bileşeni tam bu [Parameter] kümesini taşır — yeni tema PR'ı derlemede değil burada yakalanır.
+    // The six slot components of every theme carry exactly this [Parameter] set; a new theme that differs fails here.
     private static readonly Dictionary<string, (string Name, Type Type)[]> SlotParameters = new()
     {
-        ["Hero"] =
-        [
-            ("BrandName", typeof(string)), ("Branding", typeof(FleetBranding)),
-            ("Branches", typeof(IReadOnlyList<string>)), ("Cards", typeof(IReadOnlyList<FleetShowcaseCard>)),
-            ("Area", typeof(string)),
-        ],
         ["Card"] = [("Card", typeof(ListingCard)), ("Dates", typeof(StayDates))],
         ["Header"] = [("Branding", typeof(FleetBranding)), ("Nav", typeof(IReadOnlyList<SiteLink>))],
         ["Footer"] =
@@ -275,12 +268,12 @@ public sealed partial class PublicSiteThemeContractTests(PostgresFixture fx)
 
     [Theory]
     [MemberData(nameof(Themes))]
-    public void Tema_yedi_slotu_sozlesme_imzalariyla_tasir(string key)
+    public void Theme_carries_the_six_slots_with_contract_signatures(string key)
     {
         var theme = SiteThemes.Resolve(key);
         var slots = new Dictionary<string, Type>
         {
-            ["Hero"] = theme.Hero, ["Card"] = theme.Card, ["Header"] = theme.Header, ["Footer"] = theme.Footer,
+            ["Card"] = theme.Card, ["Header"] = theme.Header, ["Footer"] = theme.Footer,
             ["Home"] = theme.Home, ["Fleet"] = theme.Fleet, ["DetailHero"] = theme.DetailHero,
         };
         Assert.Equal(SlotParameters.Keys.Order(), slots.Keys.Order());
@@ -298,9 +291,57 @@ public sealed partial class PublicSiteThemeContractTests(PostgresFixture fx)
         }
 
         // Her tema KENDİ bileşenlerini taşır (başka temanın bileşenine düşmek dağıtımı test etmez).
-        Assert.Equal(7, slots.Values.Distinct().Count());
+        Assert.Equal(6, slots.Values.Distinct().Count());
         Assert.All(SiteThemes.All.Where(t => t != theme), other =>
-            Assert.Empty(slots.Values.Intersect([other.Hero, other.Card, other.Header, other.Footer, other.Home, other.Fleet, other.DetailHero])));
+            Assert.Empty(slots.Values.Intersect([other.Card, other.Header, other.Footer, other.Home, other.Fleet, other.DetailHero])));
+    }
+
+    [GeneratedRegex("^[a-z][a-z0-9-]*$")]
+    private static partial Regex ExtraNameFormat();
+
+    /// <summary>
+    /// Scene colours (<see cref="SchemeColors.Extras"/>, <c>--scene-*</c>): every palette of a theme declares the SAME names
+    /// in both schemes (a missing one would keep the colour of another palette or of the daylight) with an exact hex
+    /// value; the css fallbacks equal the default palette. The palette block gives no contrast guarantee here, so every
+    /// "x-ink" is measured on "x". Contrast by the test's own WCAG formula.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void Scene_colours_are_complete_and_text_on_them_keeps_AA(string key)
+    {
+        var theme = SiteThemes.Resolve(key);
+        var names = theme.DefaultPalette.Light.Extras.Keys.Order(StringComparer.Ordinal).ToList();
+        Assert.All(names, n => Assert.Matches(ExtraNameFormat(), n));
+        foreach (var palette in theme.Palettes)
+        foreach (var (scheme, mode) in new[] { (palette.Light, "light"), (palette.Dark, "dark") })
+        {
+            Assert.Equal(names, scheme.Extras.Keys.Order(StringComparer.Ordinal));
+            Assert.All(scheme.Extras.Values, v => Assert.Matches("^#[0-9a-f]{6}$", v));
+            foreach (var ink in names.Where(n => n.EndsWith("-ink", StringComparison.Ordinal)))
+            {
+                var c = Contrast(scheme.Extras[ink], scheme.Extras[ink[..^"-ink".Length]]);
+                Assert.True(c >= 4.5, $"{key}/{palette.Key} {mode}: {ink} = {c:0.00}");
+            }
+        }
+
+        var css = ReadCss(ThemeFile(theme));
+        foreach (var (dark, scheme) in new[] { (false, theme.DefaultPalette.Light), (true, theme.DefaultPalette.Dark) })
+        foreach (var (name, value) in scheme.Extras)
+            Assert.Equal(value, ResolveHex(Tokens(css, dark), "--scene-" + name));
+        // A scene token that no palette declares would leave the property without a value.
+        Assert.All(SceneToken().Matches(css).Select(m => m.Groups[1].Value).Distinct(), n => Assert.Contains(n, names));
+    }
+
+    [GeneratedRegex(@"--scene-([a-z0-9-]+)")]
+    private static partial Regex SceneToken();
+
+    /// <summary>Font files on disk are the ones the themes register: a font that no theme uses any more is deleted.</summary>
+    [Fact]
+    public void Every_font_file_belongs_to_a_theme()
+    {
+        var onDisk = Directory.GetFiles(Path.Combine(CssDir(), "..", "fonts"), "*.woff2").Select(f => "fonts/" + Path.GetFileName(f));
+        Assert.Equal(SiteThemes.All.SelectMany(t => t.Fonts).Select(f => f.File).Distinct().Order(StringComparer.Ordinal),
+            onDisk.Order(StringComparer.Ordinal));
     }
 
     [Fact]

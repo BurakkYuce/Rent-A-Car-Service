@@ -11,6 +11,14 @@ public interface IVehiclePhotoRepository
     /// <summary><see cref="VehiclePhotoMeta.Sira"/> sıralı (ThenBy Id — eşit Sira'da bile deterministik).</summary>
     Task<IReadOnlyList<VehiclePhotoMeta>> ListMetaAsync(Guid vehicleId, CancellationToken ct = default);
 
+    /// <summary>Photo ids of many vehicles in ONE query, each list in gallery order. A vehicle without a photo has no entry.</summary>
+    Task<IReadOnlyDictionary<Guid, IReadOnlyList<Guid>>> ListIdsByVehicleAsync(IReadOnlyCollection<Guid> vehicleIds, CancellationToken ct = default);
+
+    /// <summary>One column each: a thumb request must not read the original (up to 2 MB) from the database.</summary>
+    Task<byte[]?> FindThumbBytesAsync(Guid photoId, CancellationToken ct = default);
+    Task<byte[]?> FindMediumBytesAsync(Guid photoId, CancellationToken ct = default);
+    Task SetMediumBytesAsync(Guid photoId, byte[] bytes, CancellationToken ct = default);
+
     Task<VehiclePhoto?> FindAsync(Guid vehicleId, Guid photoId, CancellationToken ct = default);
 
     /// <summary>PR-4: yalnız Id ile arama — VehicleId GEREKMEZ, izolasyon tamamen RLS'e dayanır (public-site

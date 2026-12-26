@@ -151,9 +151,6 @@ public sealed class TenantSettingsService(
             RenkAlacakli = s.RenkAlacakli,
             RenkRezAtananPlaka = s.RenkRezAtananPlaka,
             RenkKiralanmayan = s.RenkKiralanmayan,
-            SiteVurguRengi = s.SiteVurguRengi,
-            SiteTemasi = s.SiteTemasi,
-            SitePaleti = s.SitePaleti,
             DonemselFaturalamaJob = s.DonemselFaturalamaJob,
             DonemselOtomatikTahsilat = s.DonemselOtomatikTahsilat,
             MinKiraGun = s.MinKiraGun,
@@ -362,22 +359,7 @@ public sealed class TenantSettingsService(
             s.RenkAlacakli = Renk(m.RenkAlacakli, "RenkAlacakli");
             s.RenkRezAtananPlaka = Renk(m.RenkRezAtananPlaka, "RenkRezAtananPlaka");
             s.RenkKiralanmayan = Renk(m.RenkKiralanmayan, "RenkKiralanmayan");
-            // Halka açık site vurgu rengi — aynı kesin biçim kuralı. Site değeri ayrıca kontrast için
-            // uyarlar (SitePaletteCss); burada yalnız biçim doğrulanır.
-            s.SiteVurguRengi = Renk(m.SiteVurguRengi, "Site vurgu rengi");
-            // Site teması: yalnız bilinen anahtar ya da boş (= varsayılan). Bilinmeyen değer sitede zaten
-            // varsayılana düşerdi, ama saklamak ayarlar ekranında olmayan bir seçimi "kayıtlı" gösterirdi.
-            s.SiteTemasi = string.IsNullOrWhiteSpace(m.SiteTemasi) ? null
-                : SiteThemeKeys.Normalize(m.SiteTemasi)
-                  ?? throw new ValidationException("Site teması geçersiz. Geçerli değerler: "
-                                                   + string.Join(", ", SiteThemeKeys.All) + ".");
-            // Site palet seti: servis yalnız BİÇİMİ doğrular (anahtar sitede ve sorgu parametresinde kullanılıyor).
-            // Seçili temaya aitliği uç doğrular (SitePaletteKeys) — site temaya ait olmayan anahtarı zaten
-            // varsayılan sete düşürür, tema değişince eski palet kendiliğinden geçersizleşir.
-            s.SitePaleti = string.IsNullOrWhiteSpace(m.SitePaleti) ? null
-                : SitePaletteKeys.Normalize(m.SitePaleti)
-                  ?? throw new ValidationException("Site paleti geçersiz: yalnız küçük harf (a-z), rakam ve tire, "
-                                                   + $"en çok {SitePaletteKeys.MaxLength} karakter.");
+            // Site theme, palette and main colour are NOT written here but in SiteDesignService.
             s.DonemselFaturalamaJob = m.DonemselFaturalamaJob;
             s.DonemselOtomatikTahsilat = m.DonemselOtomatikTahsilat;
             s.MinKiraGun = m.MinKiraGun;

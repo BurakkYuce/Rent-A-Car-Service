@@ -1,4 +1,5 @@
 using System.Globalization;
+using RentACar.PublicSite.Components.Themes;
 
 namespace RentACar.PublicSite;
 
@@ -16,6 +17,10 @@ public static class PriceText
         => decimal.Truncate(amount) == amount
             ? "₺" + amount.ToString("N0", Tr)
             : "₺" + amount.ToString("N2", Tr);
+
+    /// <summary>What a list of prices says about VAT when it is written once for all of them.</summary>
+    public static string Vat(IReadOnlyCollection<ListingCard> cards)
+        => cards.All(c => c.KdvDahil) ? "KDV dahil" : cards.Any(c => c.KdvDahil) ? "KDV araca göre değişir" : "KDV hariç";
 
     /// <summary>Tamsayı (gün, adet) — binlik ayraçlı, tr-TR.</summary>
     public static string Count(int value) => value.ToString("N0", Tr);

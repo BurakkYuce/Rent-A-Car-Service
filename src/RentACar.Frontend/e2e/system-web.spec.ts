@@ -1,7 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { seriousViolations, collectErrors, logIn } from './common';
-import { ADMIN_BEN, record, settingsEndpoints, usersEndpoints, type Write } from './system-fakes';
+import {
+  ADMIN_BEN,
+  record,
+  settingsEndpoints,
+  siteDesignEndpoints,
+  usersEndpoints,
+  type Write,
+} from './system-fakes';
 import { measureOverflow } from './showcase-pages';
 
 /**
@@ -379,6 +386,7 @@ test('bildirimler, arama ve parola: oturumla açılır; parola alanları current
 
 const OVERFLOW_PAGES = [
   '/app/ayarlar',
+  '/app/site-design',
   '/app/kullanicilar',
   '/app/web-sitesi',
   '/app/gelen-talepler',
@@ -386,6 +394,7 @@ const OVERFLOW_PAGES = [
 
 async function overflowFakes(page: Page) {
   await settingsEndpoints(page);
+  await siteDesignEndpoints(page);
   await usersEndpoints(page);
   await websiteEndpoints(page);
   await page.route('**/api/ui/v1/gelen-talepler?*', (r) =>

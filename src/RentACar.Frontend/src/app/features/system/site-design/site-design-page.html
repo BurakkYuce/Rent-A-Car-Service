@@ -1,0 +1,205 @@
+<rc-sayfa-bandi [baslik]="'sistem.siteDesign.title' | transloco" ikon="world" />
+<div class="rc-sayfa">
+  @if (!module()) {
+    <p class="bos">{{ 'sistem.ortak.modulYok' | transloco }}</p>
+  } @else if (loadError()) {
+    <div class="rc-form-hatalari" role="alert">
+      {{ 'sistem.ortak.yuklenemedi' | transloco }} {{ loadError() }}
+      <button type="button" class="rc-dugme rc-dugme--kucuk" (click)="load()">
+        {{ 'sistem.ortak.yenidenDene' | transloco }}
+      </button>
+    </div>
+  } @else if (dto() === null) {
+    <p class="bos" role="status">{{ 'sistem.ortak.yukleniyor' | transloco }}</p>
+  } @else {
+    <p class="not">{{ 'sistem.siteDesign.description' | transloco }}</p>
+    @if (!dto()?.webSitesiAdresi) {
+      <p class="not">
+        {{ 'sistem.siteDesign.noSite' | transloco }}
+        <a routerLink="/ayarlar">{{ 'sistem.siteDesign.openSettings' | transloco }}</a>
+      </p>
+    }
+    <rc-form-hatalari [hatalar]="submit.genelHatalar()" />
+
+    <div class="blocks" [formGroup]="form">
+      <section class="rc-bolum" aria-labelledby="site-design-look">
+        <h2 id="site-design-look">{{ 'sistem.siteDesign.look' | transloco }}</h2>
+        <p class="not">
+          {{ 'sistem.siteDesign.lookDescription' | transloco }}
+          <a routerLink="/ayarlar" fragment="ayar-logo">{{
+            'sistem.siteDesign.openLogo' | transloco
+          }}</a>
+        </p>
+        <div class="rc-form-izgara">
+          <rc-alan
+            class="rc-form-izgara__genis"
+            [etiket]="'sistem.siteDesign.theme.label' | transloco"
+            [ipucu]="'sistem.siteDesign.theme.hint' | transloco"
+            grup
+          >
+            <rc-site-theme-picker formControlName="siteTemasi" [options]="themeOptions" />
+          </rc-alan>
+          <rc-alan
+            class="rc-form-izgara__genis"
+            [etiket]="'sistem.siteDesign.palette.label' | transloco"
+            [ipucu]="'sistem.siteDesign.palette.hint' | transloco"
+            grup
+          >
+            <rc-site-palet-secici formControlName="sitePaleti" [paletler]="palettes()" />
+          </rc-alan>
+          <rc-alan
+            [etiket]="'sistem.siteDesign.color.label' | transloco"
+            [ipucu]="'sistem.siteDesign.color.hint' | transloco"
+          >
+            <rc-site-renk-girdisi formControlName="siteVurguRengi" [varsayilan]="paletteColor()" />
+          </rc-alan>
+        </div>
+        @if (dto()?.webSitesiAdresi; as host) {
+          <p class="not">{{ 'sistem.siteDesign.preview.description' | transloco }}</p>
+          <div class="eylemler">
+            @for (key of themeKeys; track key) {
+              <a
+                class="rc-dugme rc-dugme--kucuk"
+                [href]="previewUrl(host, key)"
+                target="_blank"
+                rel="noopener noreferrer"
+                >{{ 'sistem.siteDesign.preview.theme' | transloco: { ad: themeName(key) } }}</a
+              >
+            }
+          </div>
+        }
+      </section>
+
+      <section class="rc-bolum" aria-labelledby="site-design-sections">
+        <h2 id="site-design-sections">{{ 'sistem.siteDesign.sections' | transloco }}</h2>
+        <p class="not">{{ 'sistem.siteDesign.sectionsDescription' | transloco }}</p>
+        <p class="rc-gorunmez" role="status">{{ moveMessage() }}</p>
+        @if (listError(); as message) {
+          <span class="hata" role="alert">{{ message }}</span>
+        }
+        <ol class="sections" formGroupName="sections">
+          @for (kind of order(); track kind; let i = $index, last = $last) {
+            <li
+              class="rc-kart"
+              [formGroupName]="kind"
+              [attr.data-section]="kind"
+              [attr.aria-labelledby]="'site-section-' + kind"
+            >
+              <div class="section-head">
+                <div class="section-name">
+                  <h3 [id]="'site-section-' + kind">{{ sectionName(kind) }}</h3>
+                  <p class="not">{{ 'sistem.siteDesign.section.' + kind + '.hint' | transloco }}</p>
+                </div>
+                @if (kind !== 'Welcome') {
+                  <div class="section-actions">
+                    <rc-onay-kutusu
+                      formControlName="visible"
+                      [ariaEtiketi]="
+                        sectionName(kind) + ': ' + ('sistem.siteDesign.visible' | transloco)
+                      "
+                    >
+                      {{ 'sistem.siteDesign.visible' | transloco }}
+                    </rc-onay-kutusu>
+                    <button
+                      type="button"
+                      class="rc-dugme rc-dugme--ikon move"
+                      [disabled]="i === 1"
+                      [attr.aria-label]="
+                        'sistem.siteDesign.moveUp' | transloco: { ad: sectionName(kind) }
+                      "
+                      (click)="move(kind, -1, $event)"
+                    >
+                      <rc-ikon ad="arrow-up" />
+                    </button>
+                    <button
+                      type="button"
+                      class="rc-dugme rc-dugme--ikon move"
+                      [disabled]="last"
+                      [attr.aria-label]="
+                        'sistem.siteDesign.moveDown' | transloco: { ad: sectionName(kind) }
+                      "
+                      (click)="move(kind, 1, $event)"
+                    >
+                      <rc-ikon ad="arrow-down" />
+                    </button>
+                  </div>
+                }
+              </div>
+              @if (section(kind); as s) {
+                <details [open]="isExpanded(kind)" (toggle)="toggled(kind, $event)">
+                  <summary>{{ 'sistem.siteDesign.edit' | transloco }}</summary>
+                  <div class="section-body">
+                    <div class="rc-form-izgara">
+                      <rc-alan
+                        class="rc-form-izgara__genis"
+                        [etiket]="'sistem.siteDesign.sectionTitle' | transloco"
+                      >
+                        <rc-metin-girdisi
+                          formControlName="title"
+                          [azamiUzunluk]="maxTitle"
+                          [yerTutucu]="s.defaultTitle ?? ''"
+                        />
+                      </rc-alan>
+                      <rc-alan
+                        class="rc-form-izgara__genis"
+                        [etiket]="'sistem.siteDesign.sectionText' | transloco"
+                      >
+                        <rc-metin-alani
+                          formControlName="text"
+                          [azamiUzunluk]="s.maxText"
+                          [yerTutucu]="s.defaultText ?? ''"
+                          [satir]="kind === 'HowItWorks' ? 9 : 4"
+                        />
+                      </rc-alan>
+                    </div>
+                    @if (s.allowsImage) {
+                      <rc-site-section-image
+                        [kind]="kind"
+                        [name]="sectionName(kind)"
+                        [version]="s.imageVersion ?? null"
+                        (changed)="imageChanged(kind, $event)"
+                      />
+                    }
+                  </div>
+                </details>
+              }
+              @if (sources[kind]; as source) {
+                <p class="not">
+                  <a
+                    [routerLink]="source.route"
+                    [fragment]="source.fragment"
+                    [attr.aria-label]="
+                      sectionName(kind) + ': ' + ('sistem.siteDesign.openSource' | transloco)
+                    "
+                    >{{ 'sistem.siteDesign.openSource' | transloco }}</a
+                  >
+                </p>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+
+      <div class="rc-form-eylemler save-bar">
+        <button
+          type="button"
+          class="rc-dugme rc-dugme--birincil"
+          [disabled]="submit.gonderiliyor()"
+          (click)="save()"
+        >
+          {{ 'sistem.siteDesign.save' | transloco }}
+        </button>
+        @if (dto()?.webSitesiAdresi; as host) {
+          <button
+            type="button"
+            class="rc-dugme"
+            [disabled]="previewing()"
+            (click)="previewUnsaved(host)"
+          >
+            {{ 'sistem.siteDesign.preview.current' | transloco }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+</div>

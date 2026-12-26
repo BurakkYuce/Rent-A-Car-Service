@@ -1,0 +1,56 @@
+@* Theme "kadran": welcome area, printed by KadranHome (it is not a slot of its own).
+
+   One rev counter as wide as the screen. Its numbers are the lowest daily price of each class (without classes: cars of the
+   fleet), every number is a link, the needle sweeps once and settles on the cheapest. The search form is the display
+   between two small instruments: the rating and the clock of today's opening hours, which keeps its hours in writing, so it
+   stays true whenever the page is opened. A welcome image is the view above the dashboard. No fleet: a plain rev counter. *@
+
+<section class="kd-hero @(Model.Welcome.Image is null ? null : "kd-hero-view")" aria-labelledby="welcome-title">
+    @if (Model.Welcome.Image is { } image)
+    {
+        <SectionImage Image="image" Class="kd-view" Sizes="(min-width: 900px) 100vw, 76vw" Priority="true" />
+    }
+    <h1 id="welcome-title" class="@TitleSize">@Model.Welcome.Title</h1>
+    @if (Model.Welcome.Subtitle is { } subtitle) { <p class="kd-hero-sub">@subtitle</p> }
+
+    <KadranDial Stops="_stops" Label="@_unit" />
+
+    <div class="kd-cluster">
+        <SearchForm Action="/musaitlik" Branches="Model.BranchNames" ButtonText="Fiyatları göster" AriaLabel="Tarihe göre araç ve fiyat ara" />
+        @if (_rating is not null && Model.Branding?.Facts is { } facts)
+        {
+            <a class="kd-mini kd-mini-rating" href="@facts.GoogleProfilUrl" target="_blank" rel="noopener noreferrer">
+                <KadranGauge Share="KadranScale.Share(facts.GooglePuani ?? 0, 0, 5)" Low="0" High="5" />
+                <span><strong>@_rating<span class="gorunmez"> puan</span></strong> @SiteFactsText.RatingNote(facts)</span>
+            </a>
+        }
+        @if (Today is { } today)
+        {
+            <p class="kd-mini kd-mini-clock">
+                <KadranClock Hours="@today.Hours" />
+                <span>@(today.Branch is null ? "Bugün" : $"{today.Branch} bugün") <strong>@today.Hours</strong> açık</span>
+            </p>
+        }
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public HomeModel Model { get; set; } = default!;
+    /// <summary>Today's hours of the first branch whose hours are readable (worked out by KadranHome); null = no clock.
+    /// The branch is named when the company has more than one.</summary>
+    [Parameter] public (string? Branch, string Hours)? Today { get; set; }
+
+    private string? _rating;
+    private IReadOnlyList<KadranStop> _stops = [];
+    private string _unit = "";
+
+    /// <summary>The title stands inside the dial (phone: on top of the display), so a long one is set smaller.</summary>
+    private string? TitleSize => Model.Welcome.Title.Length switch { > 70 => "kd-title-s", > 32 => "kd-title-m", _ => null };
+
+    protected override void OnParametersSet()
+    {
+        _rating = SiteFactsText.Rating(Model.Branding?.Facts);
+        _stops = KadranStop.Build(Model.Fleet.Cards);
+        if (_stops.Count > 0) _unit = $"{(_stops[0].ByClass ? "En düşük günlük" : "Günlük")}, {PriceText.Vat(Model.Fleet.Cards)}";
+    }
+}

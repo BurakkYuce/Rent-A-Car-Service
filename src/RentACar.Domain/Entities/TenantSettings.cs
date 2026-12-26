@@ -223,7 +223,7 @@ public class TenantSettings : ITenantOwned, IAuditable
     public string? SiteVurguRengi { get; set; }
 
     /// <summary>
-    /// Halka açık sitenin teması: <c>anahtar</c> / <c>kiyas</c> / <c>paket</c> ya da null (= <c>anahtar</c>).
+    /// Halka açık sitenin teması: <c>ufuk</c> / <c>tabela</c> / <c>kadran</c> / <c>otopark</c> ya da null (= <c>ufuk</c>).
     /// Anahtar listesi <c>SiteThemeKeys</c>'te; bilinmeyen değer yazılamaz (servis reddeder), okunurken de
     /// varsayılana düşer.
     /// </summary>

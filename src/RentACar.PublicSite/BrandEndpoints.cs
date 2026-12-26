@@ -3,7 +3,9 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Net.Http.Headers;
 using RentACar.Application.Common;
 using RentACar.Application.Fleet;
+using RentACar.Application.SiteDesign;
 using RentACar.Domain.Common;
+using RentACar.PublicSite.Components.Themes;
 
 namespace RentACar.PublicSite;
 
@@ -54,7 +56,34 @@ public static class BrandEndpoints
             }
             return Results.Bytes(logo.Bytes, logo.ContentType, entityTag: new EntityTagHeaderValue(etag));
         });
+        app.MapGet("/marka/image/{kind}", (string kind, HttpRequest req, HttpResponse res, SiteDesignService design, CancellationToken ct)
+            => SectionImageAsync(kind, small: false, req, res, design, ct));
+        app.MapGet("/marka/image/{kind}/small", (string kind, HttpRequest req, HttpResponse res, SiteDesignService design, CancellationToken ct)
+            => SectionImageAsync(kind, small: true, req, res, design, ct));
         return app;
+    }
+
+    /// <summary>
+    /// Section image uploaded in the ERP (site design screen). Same cache rule as the logo: the version is read first,
+    /// without the bytes; the current <c>?v=</c> is cached for a year, an old or missing one for 5 minutes. The stored image
+    /// is already a scaled-down JPEG and is not processed here. The image of a hidden section is a 404.
+    /// </summary>
+    private static async Task<IResult> SectionImageAsync(string kindName, bool small, HttpRequest req, HttpResponse res,
+        SiteDesignService design, CancellationToken ct)
+    {
+        var row = (await design.PublicSectionsAsync(ct)).FirstOrDefault(s => HomeSection.IdOf(s.Kind) == kindName);
+        if (row?.ImageVersion is not { } version) return Results.NotFound();
+
+        var etag = $"\"section-{version}\"";
+        var current = string.Equals(req.Query["v"], version, StringComparison.Ordinal);
+        res.Headers.CacheControl = current ? "public, max-age=31536000, immutable" : "public, max-age=300";
+        if (EntityTagHeaderValue.TryParseList(req.Headers.IfNoneMatch, out var tags) && tags.Any(t => t.Tag == etag))
+            return Results.StatusCode(StatusCodes.Status304NotModified);
+
+        var image = await design.PublicImageAsync(row.Kind, small, ct);
+        if (image is null || image.Stamp != row.ImageStamp)
+            res.Headers.CacheControl = "no-store"; // deleted or replaced meanwhile: new content must not stick to the old address
+        return image is null ? Results.NotFound() : Results.Bytes(image.Bytes, "image/jpeg", entityTag: new EntityTagHeaderValue(etag));
     }
 }
 

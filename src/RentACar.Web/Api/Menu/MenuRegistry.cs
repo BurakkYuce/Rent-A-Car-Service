@@ -117,6 +117,7 @@ public static class MenuRegistry
 
         const string Web = "Web Sitesi"; // PR-12: yalnız modülü satın almış firmada. F11.3: grubun tamamı spa.
         E(Web, "/app/web-sitesi", "İlanlar", OW, WS);
+        E(Web, "/app/site-design", "Site Tasarımı", MU, WS);
         E(Web, "/app/site-icerik", "Site İçeriği", OW, WS);
         E(Web, "/app/gelen-talepler", "Gelen Talepler", OW, WS, BadgeNewRequest);
         E(Web, "/app/blog-yonetim", "Blog", OW, WS);

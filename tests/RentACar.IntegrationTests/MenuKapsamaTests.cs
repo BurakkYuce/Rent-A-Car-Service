@@ -74,7 +74,7 @@ public sealed class MenuKapsamaTests
             .Concat(Regex.Matches(mapBlock, @"^\s*\w+: '(?<p>[a-z-]+)',", RegexOptions.Multiline).Select(m => m.Groups["p"].Value))
             .Where(p => !p.Contains(':') && !outsideMenu.Contains(p))
             .ToList();
-        Assert.Equal(41, paths.Count); // 48 sayfa − 3 kimlikli − 4 menü dışı alt akış
+        Assert.Equal(42, paths.Count); // 49 sayfa − 3 kimlikli − 4 menü dışı alt akış
         var menu = MenuRegistry.Items.Where(o => o.Sahip == MenuRegistry.Spa).Select(o => o.Rota).ToHashSet(StringComparer.Ordinal);
         var missing = paths.Where(p => !menu.Contains("/app/" + p)).ToList();
         Assert.True(missing.Count == 0, "Menüde spa öğesi olmayan F11 ekranı: " + string.Join(", ", missing));

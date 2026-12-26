@@ -1,0 +1,15 @@
+@* A small round gauge: 270 degrees of scale, a needle at Share (0-1). Text on it is given by the caller. *@
+<svg class="kd-gauge" style="--v:@KadranScale.Css(Share)" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false">
+    <circle class="kd-gauge-face" r="48" />
+    <circle class="kd-gauge-ticks" r="40.5" pathLength="360" transform="rotate(135)" />
+    <path class="kd-gauge-needle" d="M-2.6 9 0-37 2.6 9Z" />
+    <circle class="kd-gauge-hub" r="5" />
+    <text class="kd-gauge-end" x="-13" y="39">@Low</text>
+    <text class="kd-gauge-end" x="13" y="39">@High</text>
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public double Share { get; set; }
+    [Parameter] public string? Low { get; set; }
+    [Parameter] public string? High { get; set; }
+}
