@@ -117,7 +117,7 @@ public sealed class TopluFinansTests(PostgresFixture fx)
         await Assert.ThrowsAsync<NoPermissionException>(() => cash.BatchCollectAsync([Row(Guid.NewGuid(), 100m)]));
     }
 
-    // ---- Cari varlığı (DEVIR §6 Low: Blazor BatchCollect/BatchPay cari kontrolü yoktu) ----
+    // ---- Cari varlığı (Blazor BatchCollect/BatchPay cari kontrolü yoktu) ----
 
     private static async Task<(int Tx, int Ledger)> RowCountsAsync(IServiceProvider sp)
     {

@@ -7,7 +7,7 @@
 # head SHA'yı basar, 0 ile çıkar. Head beklenenden farklıysa "HEAD DEĞİŞTİ" basar, 0 ile çıkar.
 # 45 dk içinde sonuçlanmazsa 1 ile çıkar.
 #
-# Neden bu kadar temkinli (bkz. docs/roadmap/DEVIR.md "Kalıcı dersler"):
+# Neden bu kadar temkinli (bkz. CLAUDE.md §3):
 # - `gh pr checks --watch` kontroller hâlâ pending iken erken çıkabiliyor.
 # - Ağ dalgalanınca `gh pr checks` BOŞ çıktı döndürüyor; boş çıktı "bitti" DEĞİLDİR.
 # - İzleme ile merge aynı komutta zincirlenirse kırmızı kontrol merge'den sonra fark edilir.

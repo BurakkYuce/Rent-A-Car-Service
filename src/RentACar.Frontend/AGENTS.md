@@ -1,7 +1,7 @@
 # AGENTS.md — RentACar.Frontend
 
 Angular 21.2 SPA, `/app/` altında servis edilir. Bu dosya bu klasörde çalışan her ajan/geliştirici için
-kısa kurallardır; genel bağlam kökteki `CLAUDE.md` ve `docs/roadmap/` altında.
+kısa kurallardır; genel bağlam kökteki `CLAUDE.md`.
 
 ## Kurallar (lint/tip kapısı zorlar)
 
@@ -23,13 +23,12 @@ kısa kurallardır; genel bağlam kökteki `CLAUDE.md` ve `docs/roadmap/` altın
   ve `@core/api/*` içe aktaramaz (lint). Yeni dış bağlantı gerekiyorsa kök bu dosyaya + lint seçicisine eklenir.
 - **CSP `script-src 'self'`:** inline script/handler yok. Bu yüzden production'da
   `inlineCritical: false` ve `fonts.inline: false`; fontlar self-host.
-- **Metinler Türkçe**, `lang="tr"`. Sınıf adları İngilizce olabilir, alan adları Türkçe.
+- **Ekran metni Türkçe**, `lang="tr"`; kodun tamamı İngilizce (`CLAUDE.md` §2).
 
-## Tasarım sistemi (F3.1)
+## Tasarım sistemi
 
 - **Tasarım dili "Yol"** — ÖNCE `docs/tasarim/TASARIM-DILI.md` (kısa kural kitabı: ilkeler, token katmanları,
-  durum sözlüğü, bileşen/düzen kullanımı, yap/yapma, ekran kalıpları); ayrıntılı spesifikasyon ve göç reçetesi
-  (§18) `docs/tasarim/YOL-PLANI-v2.md`, hedef görünüm `docs/tasarim/referans/`. Renk = durum. Sayfa başlığı
+  durum sözlüğü, bileşen/düzen kullanımı, yap/yapma, ekran kalıpları); hedef görünüm `docs/tasarim/referans/`. Renk = durum. Sayfa başlığı
   `rc-sayfa-bandi` (gövdede ikinci `<h1>` yok), gövde global düzen katmanı (`src/styles/_duzen.scss`: `.rc-sayfa`,
   `.rc-bolum`, `.rc-kart`, `.rc-tablo-kap > .rc-duz-tablo`, `.rc-num`…); feature SCSS'te `.sayfa/.ust/.kart/
 .tablo/.num/.bolum/.aciklama/.islemler` ya da `.rc-*` tanımlanmaz, `box-shadow` yazılmaz.
@@ -86,7 +85,7 @@ kısa kurallardır; genel bağlam kökteki `CLAUDE.md` ve `docs/roadmap/` altın
   `--ikon`, `rc-dugme-grubu`), `rc-rozet` (`--basari|uyari|hata|bilgi`), `rc-iskelet`; bileşen
   `rc-bos-durum`. Yerel `<button>`/`<a>` üstünde kullanılır.
 
-## Veri katmanı (F3.4)
+## Veri katmanı
 
 - **HTTP yalnız `ApiIstemcisi`** (`@core/api/api-client`): yol tip düzeyinde `/api/ui/v1/...`,
   `withCredentials`, XSRF (`XSRF-TOKEN` → `X-XSRF-TOKEN`), her hata tipli `ApiHatasi { status, kod,
@@ -106,7 +105,7 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
   `FetchPolicy` bağı (liste, özet, öneriler) + `CollectionAttempt`'lı "Tahsil Et" (`collect-panel.ts`). Yeni liste
   ekranı bu kablolamayı örnek alır.
 
-## Oturum ve geri bildirim (F3.3)
+## Oturum ve geri bildirim
 
 - **Oturum:** `SessionService` (`@core/session/session-service`) — `ben()` (üretilen `MeResponse`), `loggedIn()`,
   `izinVar('FinanceWrite')`, `context()` (= `SESSION_CONTEXT`), `login`, `logout` (tam temizlik: kayıtlı
@@ -135,7 +134,7 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
 - e2e: `e2e/session.spec.ts` `/api/ui/v1`'i Playwright ile sahteler (`e2e/common.ts`); vitrin formu
   `/app/vitrin/geri-bildirim` bu sözleşmeyi gösterir (canlıda uç yok).
 
-## Form seti (F3.6)
+## Form seti
 
 - **Typed Reactive Forms** (`FormGroup`/`FormControl<T | null>`); Signal Forms yok (deneysel).
 - **Kontroller** (`@shared/form/...`, hepsi CVA): `rc-metin-girdisi`, `rc-metin-alani`, `rc-sayi-girdisi`
@@ -158,7 +157,7 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
   anahtarı `deterministikAnahtar` ile dokunulmadan önce gelir), hata alanlara (`alanlar`), değerler
   korunur, 2xx'te form `pristine`.
 - **Seç veya yaz:** `<rc-metin-girdisi liste="dl-kimlik">` + sayfada `<datalist id="dl-kimlik">` (serbest
-  metin de kabul; Blazor ComboBox konvansiyonu).
+  metin de kabul).
 - **Kaydedilmemiş değişiklik:** sayfa `UnsavedChangesOwner` uygular, rotaya
   `canDeactivate: [unsavedChangesGuard]`, kurucuda `pageLeaveGuard(() => form.dirty)`.
 - **Yerleşim:** `rc-sekmeli-form` + `rcSekmePaneli` (derin bağlantı `#sekme=…`, gizli sekmedeki hatalı
@@ -167,7 +166,23 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
   `.rc-form-izgara`. Yazdırma: `_yazdir.scss` (gizli sekmeler başlığıyla basılır, `.rc-yazdirma-gizle`).
 - Vitrin: `/app/vitrin/form`, `/app/vitrin/tanim` (e2e bunların üstünde).
 
-## Kira formu (F4.3)
+## Para formları
+
+Her kural gerçek bir çift tahsilattan ya da yanlış tutardan geldi. Tek çekirdek `core/form/money-submission.ts`; kendi
+gönderimini yazma.
+
+- İşlem başına bir `Idempotency-Key`; yalnız başarılı yanıttan sonra yenilenir. Sonucu belirsiz deneme **aynı anahtar ve
+  aynı gövdeyle** tekrarlanır.
+- 409 `mukerrer`'de otomatik yeniden gönderim yok. `mevcut` gelmediyse de "yazılmadı" denmez: "daha önce kaydedildi,
+  hareketleri kontrol edin". Kullanıcıyı ikinci tahsilata yönlendiren metin yasak.
+- İstek uçuştayken form kilitlidir ve onu yok edebilecek düğmeler (Kapat, başka satır, süzgeç) pasiftir.
+- Döviz değişince kur, dövizi uymayan hesap ve bakiye önerisi temizlenir.
+- Satır değişince form yeniden oluşturulur (`@for (…; track id)`); `@if (x(); as y)` eski satırın tutarını taşır.
+- İşlemden sonra detay ve `surum` tazelenir; tazeleme bitene kadar Kaydet pasiftir. 409 `cakisma`'da kullanıcının
+  dokunmadığı alanlara sunucu değeri yazılır, dokundukları korunur.
+- Para formunda üç senaryo testi zorunlu: doğrulama hatasında form kalır, oturum düşünce form kalır, `cakisma` formu silmez.
+
+## Kira formu
 
 - `features/rental-form/`: TEK bileşen iki rotada (`/kiralar/yeni`, `/kiralar/:id`) + `/kiralar/:id/yazdir`
   (sunucu PDF ucuna tam sayfa). Durum/eylemler `RentalFormState`'te (sayfa `providers`), saf kurallar
@@ -200,7 +215,7 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
   - Paylaş barı (`rc-kf-paylas-bari`): hazır metin sunucudan (`paylasim.mesaj`), link varsa kendi kökünden eklenir;
     bağlantılar `@shared/external-links`.
 
-## Tablo motoru (F3.5)
+## Tablo motoru
 
 - **`<rc-tablo>`** (`@shared/table/table`), TanStack `table-core` + `virtual-core` doğrudan (bağdaştırıcı
   yok, sürümler sabit). Rota ile TEMBEL yüklenen sayfada kullanılır (ilk pakete girmez). Örnek kablolama:
@@ -222,7 +237,7 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
   seçer; başlıkta Enter sıralar, Alt+←/→ genişlik, Alt+Shift+←/→ sıra. Roving tabindex.
 - Dışa aktarma yalnız sunucu uçlarıyla (`/listeler/export/*`, `/raporlar/export/*`); istemcide dosya üretilmez.
 
-## Kabuk ve sekmeli çalışma alanı (F3.2)
+## Kabuk ve sekmeli çalışma alanı
 
 - **Rotalar:** `/giris` kabuk DIŞINDA; geri kalan her şey `canMatch: [sessionGuard]` olan kabuk rotasının
   (`shell/shell.routes.ts`, tembel) çocuğu. **Sayfa eklemek = `src/app/pages.ts`'e satır:** `title`
@@ -244,7 +259,7 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
   içe aktarılan modülün tüm dışa aktarımları canlı sayılır, `core.mjs` ve rxjs'in paylaşılan kısmı ilk pakete
   şişer (+12 kB ölçüldü). CDK tembel modülün içinde STATİK içe aktarılır, kabuk o modülü dinamik yükler.
 - **Mobil (≤ 900 px):** yan menü çekmece; açıkken içerik sütunu `inert`, Esc/perde kapatır, odak menü düğmesine döner.
-- **Yol v2 görünümü (`docs/tasarim/YOL-PLANI-v2.md` §5):** lacivert kenar çubuğu (`--rc-kenar-cubugu-*`; 240 px ↔
+- **Görünüm:** lacivert kenar çubuğu (`--rc-kenar-cubugu-*`; 240 px ↔
   56 px şerit, `rc.kabuk.dar`), akordeon tek grup (`rc.menu.acik`), grup ikonu `menu-icons.ts` (grup ADI →
   ikon; yeni sunucu grubu buraya). Kısayol çifti `+ Kira`/`+ Rezervasyon` sunucunun HIZLI bağlantılarından
   (`shortcuts.ts`; izin süzmesi sunucuda). SPA kira listesi Kira grubunda kayıtlı görünümlerle
@@ -271,7 +286,7 @@ detay, alanlar? }`. `features/**` içinde `HttpClient` içe aktarımı lint'le y
 - e2e: `logIn` menüyü de sahteler (`e2e/common.ts` `MENU`); Blazor ekranı `page.route('**/<yol>')` ile sahte
   HTML. `e2e/shell.spec.ts` menü/etkin sayfa/Ctrl+K/390 px çekmece/sekmeler.
 
-## Vitrin ve kontroller (F3.7)
+## Vitrin ve kontroller
 
 - **Vitrin** `/app/vitrin` (dizin) → `tokenlar`, `primitifler`, `form`, `tanim`, `tablo`, `geri-bildirim`, `kabuk`.
   Yeni çekirdek parçası = vitrinde sayfa + `pages.ts` satırı + dizine bağlantı + `e2e/showcase-pages.ts`
@@ -360,7 +375,7 @@ ASPNETCORE_URLS=http://localhost:5220 dotnet run --project src/RentACar.Web
 Sunucuda Node yok. `main`'e her push'ta (tüm CI kapıları yeşilse) `spa-surum` işi production derlemesini
 `spa-<sha>.tar.gz` + `.sha256` + `chunks.txt` olarak `spa-<sha>` GitHub release'ine yükler;
 `deploy/yayinla.sh` checkout edilen SHA'nınkini salt-okur token ile indirip doğrular. Ayrıntı:
-`docs/ops/deploy-checklist.md` §10, sunucu adımları `docs/ops/f2-2-sunucu-adimlari.md`.
+`docs/ops/deploy-checklist.md` §10, sunucu adımları `docs/ops/ilk-yayin.md`.
 
 ## Bilinçli kararlar
 

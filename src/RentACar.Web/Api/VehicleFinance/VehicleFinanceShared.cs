@@ -127,7 +127,7 @@ internal static class VehicleFinanceShared
     }
 
     /// <summary>
-    /// Açık kur: pozitif, sınır içinde; TEMEL PARADA (TRY) 1'den farklı kur REDDEDİLİR (DEVIR §5 — aksi halde baz tutar
+    /// Açık kur: pozitif, sınır içinde; TEMEL PARADA (TRY) 1'den farklı kur REDDEDİLİR (CLAUDE.md §6 — aksi halde baz tutar
     /// şişer ve dengeli görünen kayıt yanlış olur). Boş → döviz TRY ise 1, değilse <paramref name="defaultCurrency"/>.
     /// </summary>
     public static decimal Setup(decimal? exchangeRate, string currency, decimal defaultCurrency = 1m, string alan = "kur", int scale = 6)

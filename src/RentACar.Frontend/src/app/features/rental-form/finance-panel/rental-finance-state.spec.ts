@@ -413,7 +413,7 @@ describe('KiraFinansDurumu — başlık anahtarlı işlemler', () => {
     expect(dep?.secenek?.context?.get(DUPLICATE_CALLER_SHOWS)).toBe(true);
   });
 
-  it('409 mukerrer mevcutsuz (ödeme): otomatik tekrar yok; anahtar KORUNUR, gövde donar (DEVIR §5 gece dersi)', async () => {
+  it('409 mukerrer mevcutsuz (ödeme): otomatik tekrar yok; anahtar KORUNUR, gövde donar (AGENTS.md "Para formları")', async () => {
     let n = 0;
     const { f, cagrilar, detayVer } = await exchangeRate(() =>
       ++n === 1

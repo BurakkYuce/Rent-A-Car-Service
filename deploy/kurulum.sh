@@ -133,7 +133,7 @@ rol_parolasi racar_owner ConnectionStrings__Migrator
 tamam "Rol parolaları $ENV_FILE ile eşit"
 # Var olan dosya ezilmediği için F2.2'den önce kurulmuş sunucularda bu satır elle eklenir.
 grep -q '^RACAR_GH_TOKEN=' "$ENV_FILE" \
-    || uyari "$ENV_FILE içinde RACAR_GH_TOKEN yok — yayinla.sh SPA artifact'ını indiremez (docs/ops/f2-2-sunucu-adimlari.md)."
+    || uyari "$ENV_FILE içinde RACAR_GH_TOKEN yok — yayinla.sh SPA artifact'ını indiremez (docs/ops/ilk-yayin.md)."
 tamam "$ENV_FILE (0640 root:$APP_USER)"
 
 # ---------------------------------------------------------------- 5. systemd
@@ -175,7 +175,7 @@ cat <<SON
 
   1) $ENV_FILE içindeki 'DEGISTIR' kalanları doldur:
        Platform__AdminUser / Platform__AdminPasswordHash
-       RACAR_GH_TOKEN  (SPA artifact'ı için SALT-OKUR GitHub token'ı — docs/ops/f2-2-sunucu-adimlari.md)
+       RACAR_GH_TOKEN  (SPA artifact'ı için SALT-OKUR GitHub token'ı — docs/ops/ilk-yayin.md)
      grep DEGISTIR $ENV_FILE
 
   2) Caddyfile: deploy/Caddyfile.ornek → /etc/caddy/Caddyfile (domainleri kendi domaininle değiştir)

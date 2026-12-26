@@ -88,7 +88,7 @@ public interface IBookingRepository
         Func<RentalContract, ContractFeeData, NewRentalLines> buildLines, CancellationToken ct = default);
 }
 
-/// <summary>Yeni kirayla AYNI transaction'da yazılan alt satırlar (DEVIR §6: kira oluşturma atomik).</summary>
+/// <summary>Yeni kirayla AYNI transaction'da yazılan alt satırlar (kira oluşturma atomik).</summary>
 public sealed record NewRentalLines(IReadOnlyList<RentalAddOn> AddOns, IReadOnlyList<FaturaDonemi> Periods);
 
 /// <summary>Kira satır + fatura kilidi ALTINDA okunmuş bağlam (F4.1 adversarial M2/M3).</summary>

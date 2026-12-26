@@ -1,91 +1,44 @@
-# referans sistem ERP (yeniden inşa)
+# Araç kiralama ERP'si
 
-ASP.NET Core + EF Core + PostgreSQL ile sıfırdan inşa edilen, **çok-kiracılı (multi-tenant)**
-araç kiralama / filo yönetim ERP'si; arayüz Angular 21 SPA. Fiyat motoru, rezervasyon → kira → dönüş, fatura,
-tahsilat ve çift taraflı defter çalışır. Güncel durum `CLAUDE.md` §6, tanıtım `docs/MIMARI.md`, "X nerede?" `docs/harita.md`.
+Çok kiracılı araç kiralama ve filo yönetimi ERP'si: fiyat motoru, rezervasyon → kira → dönüş, fatura, tahsilat, çift taraflı
+defter ve her firmaya kendi halka açık sitesi.
 
-İlk sürüm (Faz 1 — operasyonel MVP, tarihsel):
-- **PR #1** — multi-tenant iskelet (RLS+FORCE, audit, Money/ledger şeması, 2-aşamalı auth, CI) + Araç CRUD.
-- **PR #2** — Cari (Müşteri) CRUD: Bireysel/Kurumsal/Servis, TC Kimlik checksum, tenant-içi TC/Vergi No benzersizliği.
-- **PR #3** — Müsaitlik + Rezervasyon→Kira durum makinesi; DB-seviyesi double-booking koruması
-  (GiST exclusion constraint) + eşzamanlılık testi; tenant-başına boşluksuz no (TenantSequence).
-- **PR #4** — Teslim (çıkış KM/yakıt) → Dönüş (fazla km/eksik yakıt/uzatma) → GenelToplam.
-- **PR #5** — Nakit Tahsilat + çift-taraflı cari ledger + ters kayıt + DB-seviyesi değişmezlik
-  (immutability trigger); çok-dövizli bakiye + ekstre.
-- **PR #6** — Faz 1 uçtan-uca kabul testi + entegrasyon adapter port'ları (e-Fatura/POS/KABIS/HGS/
-  SMS/WhatsApp/Calendar — v1 stub).
-
-## Mimari
-
-Clean Architecture, .NET 10 (LTS):
+.NET 10 · EF Core · PostgreSQL (Row Level Security) · Angular 21
 
 | Proje | Sorumluluk |
-|------|------------|
-| `RentACar.Domain` | Entity'ler, value object'ler (`Money`), arayüzler (`ITenantOwned`, `ITenantContext`, `ICurrentUser`, `IAuditable`). Referanssız. |
-| `RentACar.Application` | İş mantığı (`VehicleService`), DTO, doğrulama, repo arayüzleri. |
-| `RentACar.Infrastructure` | EF Core `AppDbContext`, interceptor'lar, repository, migration + RLS. |
-| `RentACar.Web` | Yönetim sunucusu: `/api/ui/v1` JSON API, dosya uçları, `/app` altında SPA barındırma, çerez oturumu. |
-| `RentACar.Frontend` | Yönetim arayüzü (Angular 21 SPA). |
-| `RentACar.Api` | JWT korumalı harici REST API (`/api/v1`). |
-| `RentACar.PublicSite` | Firmaya özel halka açık site. |
-| `RentACar.IntegrationTests` | Gerçek PostgreSQL'e karşı izolasyon / CRUD / audit testleri. |
+|---|---|
+| `src/RentACar.Domain` | Varlıklar, `Money`, saf kurallar |
+| `src/RentACar.Application` | İş kuralı, doğrulama, yetki |
+| `src/RentACar.Infrastructure` | EF Core, migration, RLS, arka plan üreticileri, dış adaptörler |
+| `src/RentACar.Web` | Yönetim sunucusu: `/api/ui/v1` ve `/app` altında arayüz |
+| `src/RentACar.Frontend` | Yönetim arayüzü (Angular) |
+| `src/RentACar.Api` | JWT'li dış API (`/api/v1`) |
+| `src/RentACar.PublicSite` | Firmaların halka açık siteleri |
+| `tests/RentACar.IntegrationTests` | Gerçek PostgreSQL'e karşı testler |
 
-### Tenant izolasyonu (iki katman)
-1. **EF Core global query filter** — her sorgu otomatik tenant'a daraltılır (ergonomi/perf).
-2. **Postgres Row-Level Security (RLS)** — asıl güvenlik sınırı. Uygulama **kısıtlı `racar_app`
-   rolüyle** bağlanır (NOSUPERUSER, NOBYPASSRLS). Her bağlantıda `app.tenant_id` GUC'u set edilir;
-   policy'ler satırları bu GUC'a göre filtreler. Tenant yoksa → **default-deny** (0 satır).
-   `FORCE ROW LEVEL SECURITY` ile tablo sahibi bile RLS'e tabidir. Migration/DDL ayrı `racar_owner`
-   rolüyle yapılır.
+## Başlangıç
 
-### Para & denetim
-`Money` (tutar + döviz + kur), `AccountLedgerEntry` (çift-taraflı defter),
-`AuditLog` (kim/ne zaman/eski-yeni; `SaveChanges` interceptor'ı ile otomatik). Hepsi tenant-owned + RLS.
-
-## Çalıştırma
-
-Önkoşullar: .NET 10 SDK, PostgreSQL 16 (yerel cluster **veya** docker). `scripts/setup.sh` bunları
-hazırlar (idempotent).
+Önkoşul: .NET 10 SDK, PostgreSQL 15+, Node 22 (yalnız arayüz için).
 
 ```bash
-# 1) Ortam (dotnet kur + restore + postgres başlat)
-bash scripts/setup.sh
-
-# 2) Uygulama (migration + seed otomatik; firma=yucerent/demo, kullanıcı=umit/operator)
-dotnet run --project src/RentACar.Web
+bash scripts/setup.sh                                                          # ortamı hazırlar, tekrar çalıştırılabilir
+ASPNETCORE_URLS=http://localhost:5220 dotnet run --project src/RentACar.Web    # migration ve seed açılışta
+cd src/RentACar.Frontend && npm ci && npm run watch                            # http://localhost:5220/app/
 ```
 
-Seed parolası repoda yoktur: `dotnet user-secrets set Seed:Parola '<parola>' --project src/RentACar.Web`
-ile verin; verilmezse ilk kurulumda rastgele üretilir ve açılış logunda `Seed kullanıcı parolası: …`
-WARNING satırı olarak bir kez basılır (seed yalnız boş veritabanında koşar).
+Kullanıcı adları ve parolanın nereden geldiği: `CLAUDE.md` §7. Testler: `CLAUDE.md` §8.
 
-Bağlantılar `src/RentACar.Web/appsettings.json` içinde: `Default` = racar_app (runtime, RLS),
-`Migrator` = racar_owner (DDL/seed).
+## Belgeler
 
-## Test
+| Belge | İçerik |
+|---|---|
+| [CLAUDE.md](CLAUDE.md) | Geçerli kurallar ve kilitli teknik kararlar |
+| [docs/KARARLAR.md](docs/KARARLAR.md) | Kullanıcı kararları, sıradaki işler, açık sorular |
+| [docs/MIMARI.md](docs/MIMARI.md) | Sistemin bütünü ve nedenleri |
+| [docs/harita.md](docs/harita.md) | "X nerede?" |
+| [docs/ops/](docs/ops/) | Kurulum, ilk yayın, yedek, izleme, KVKK notu |
 
-Testler gerçek PostgreSQL ister (RLS rol/policy doğrulaması için). Admin bağlantısı
-`RACAR_TEST_PG_ADMIN` env'inden ya da yerel varsayılandan (`postgres/postgres`) gelir. Fixture,
-çalıştırma başına benzersiz bir DB + rolleri oluşturup migration'ı uygular.
+## .NET sürümünü değiştirme
 
-```bash
-export RACAR_TEST_PG_ADMIN="Host=127.0.0.1;Port=5432;Username=postgres;Password=postgres;Database=postgres"
-dotnet test
-```
-
-> Not: Bu ortamda Docker Hub blob host'u egress politikasıyla engelli olduğundan Testcontainers
-> yerine ortam-sağlanan PostgreSQL kullanılır. CI'da `services: postgres` container'ı aynı env'i sağlar
-> (bkz. `.github/workflows/ci.yml`).
-
-## Migration
-
-```bash
-export RACAR_MIGRATOR_CONN="Host=127.0.0.1;Port=5432;Database=racar;Username=racar_owner;Password=racar_owner_pw"
-dotnet ef migrations add <Ad> --project src/RentACar.Infrastructure --startup-project src/RentACar.Infrastructure
-dotnet ef database update --project src/RentACar.Infrastructure --startup-project src/RentACar.Infrastructure
-```
-
-## .NET sürümünü değiştirme (TFM swap)
-Birlikte güncellenen yerler: `Directory.Build.props` (`<TargetFramework>`),
-`Directory.Packages.props` (EF Core/Npgsql major), `scripts/setup.sh` (apt paketi),
-`.github/workflows/ci.yml` (setup-dotnet).
+Birlikte güncellenir: `Directory.Build.props` (`TargetFramework`), `Directory.Packages.props` (EF Core / Npgsql),
+`scripts/setup.sh`, `.github/workflows/ci.yml`.

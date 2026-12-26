@@ -109,7 +109,7 @@ public sealed class RentalService(
         // FAZ-47: kayıtlı (FK) ve misafir (serbest metin) 2. sürücü BİRLİKTE olamaz.
         SecondDriverSinglePathGuard(input.IkinciSurucuId, input.IkinciSurucuSerbestAd, input.IkinciSurucuSerbestSoyad,
             input.IkinciSurucuSerbestTel, input.IkinciSurucuSerbestEhliyetSinifi);
-        // Varlık kontrolü (DEVIR §6 Low, harici RentalsApi): Rentals.MusteriId/VehicleId'de bileşik FK yok →
+        // Varlık kontrolü: Rentals.MusteriId/VehicleId'de bileşik FK yok →
         // hiç olmayan ya da BAŞKA KİRACININ kimliğiyle kira yazılabiliyordu. Kontrol artık servis GİRİŞİNDE —
         // harici API, /api/ui ve Blazor formu aynı kuraldan geçer (uçlardaki kopyalar kaldırıldı). RLS + tenant
         // query filter kapsamlı FindAsync: yabancı kiracının kaydı "yok" görünür (varlık sızmaz) → 400.
@@ -226,7 +226,7 @@ public sealed class RentalService(
             IkinciSurucuSerbestTel = Lim(input.IkinciSurucuSerbestTel, 32, "2. sürücü telefonu"),
             IkinciSurucuSerbestEhliyetSinifi = Lim(input.IkinciSurucuSerbestEhliyetSinifi, 16, "2. sürücü ehliyet sınıfı")
         };
-        // DEVIR §6 (kira oluşturma atomik): kira + sistem ücret satırları (FAZ 3.A3a genç/ek sürücü/drop —
+        // Kira oluşturma atomik: kira + sistem ücret satırları (FAZ 3.A3a genç/ek sürücü/drop —
         // RentalAddOn; KURAL A: BaseGross'a dokunmaz, FX kirada atlanır) + fatura dönem planı (FAZ 4.2-B1; uygun
         // uzun/aylık kirada) TEK transaction'da yazılır. Önceden ayrı adımlardı: ikinci adım patlarsa kira ücretsiz
         // ya da plansız kalıcı oluyor, araç bu yarım kirayla bloke kalıyordu.

@@ -72,6 +72,6 @@ public static partial class FinanceHubApi
             throw new ValidationException("Cari bulunamadı.", field);
     }
 
-    /// <summary>DB'ye giden an UTC (Npgsql timestamptz; DEVIR §5).</summary>
+    /// <summary>DB'ye giden an UTC (Npgsql timestamptz; CLAUDE.md §6).</summary>
     internal static DateTimeOffset? Utc(DateTimeOffset? value) => value?.ToUniversalTime();
 }

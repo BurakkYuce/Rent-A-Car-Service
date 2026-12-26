@@ -17,8 +17,8 @@ namespace RentACar.Application.Pricing;
 /// ile aynı konvansiyon.
 ///
 /// KALİBRASYON NOTU: Gün sayma (<see cref="BookingMath.ComputeDays"/>: 24h tam blok + ~3sa kısmi eşiği — referans sistem kalibre) ve
-/// kuruş yuvarlama "makul varsayılan"dır — canlı referans sistem Gun_Hesapla/kuruş örneğiyle henüz doğrulanmadı
-/// (docs/parite README "Kalibrasyon boşlukları"). Parite örneği gelince burada kalibre edilecek.
+/// kuruş yuvarlama "makul varsayılan"dır — canlı referans sistem Gun_Hesapla/kuruş örneğiyle henüz doğrulanmadı.
+/// Parite örneği gelince burada kalibre edilecek.
 ///
 /// Hesap akışı:
 ///   gün = ComputeGun(bas,bit)

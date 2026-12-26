@@ -76,7 +76,7 @@ const PAGES = [
   },
 ] as const;
 
-test('envanter: 26 rapor sayfası (F10.md tablosu)', () => {
+test('envanter: 26 rapor sayfası', () => {
   expect(PAGES).toHaveLength(26);
 });
 

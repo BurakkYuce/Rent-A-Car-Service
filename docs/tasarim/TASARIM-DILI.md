@@ -1,13 +1,13 @@
 # Tasarım dili "Yol" — kurallar
 
-Durum: yürürlükte (PR-E, 2026-09-26) · Kapsam: Angular SPA (`src/RentACar.Frontend`); Blazor dondurulmuş, kapsam dışı.
+Kapsam: yönetim paneli (`src/RentACar.Frontend`). Firma siteleri kapsam dışı; onların kuralı
+`src/RentACar.PublicSite/Components/Themes/README.md`.
 
-Bu dosya **kısa kural kitabıdır**: yeni ekran yazan ya da mevcut ekranı değiştiren herkes buradan başlar. Gerekçeler,
-tam token tablosu, kabuk ayrıntısı ve PR geçmişi `YOL-PLANI-v2.md`'de (§ işaretleri o dosyaya aittir). Hedef görünüm:
-`referans/panel.png`, `referans/kira-listesi.png` (piksel değil dil referansı). Kurallar `npm run lint` içinde
+Yeni ekran yazan ya da mevcut ekranı değiştiren herkes buradan başlar. Renk ve ölçü değerleri `src/styles/_tokenlar.scss`'te,
+hedef görünüm `referans/panel.png` ve `referans/kira-listesi.png`'de (piksel değil dil referansı). Kurallar `npm run lint` içinde
 **hata kipinde** denetlenir (`scripts/stil-denetimi.mjs --kati`, `scripts/kontrast-denetimi.mjs`).
 
-## 1. İlkeler (§1.1)
+## 1. İlkeler
 
 1. **Kağıt üstüne yazı.** Sıcak nötr zemin; sayfa içinde gölge yok, 1 px kenar + yüzey farkı. Gölge yalnız katmanlarda
    (açılır panel, diyalog, toast, yapışkan finans paneli → `.rc-bolum--katman`).
@@ -18,7 +18,7 @@ tam token tablosu, kabuk ayrıntısı ve PR geçmişi `YOL-PLANI-v2.md`'de (§ i
 6. **Cümle düzeni.** BÜYÜK HARF etiket, eyebrow, "→" eki, emoji yok.
 7. **Sarı-lacivert marka çifti yok.** Sarı yalnız "serviste / uyarı".
 
-## 2. Token katmanları (§2)
+## 2. Token katmanları
 
 Tek dosya: `src/styles/_tokenlar.scss`. Bileşen ve feature stilinde **yalnız `var(--rc-*)`** — hex/rgb/hsl yazılmaz.
 
@@ -36,7 +36,7 @@ Tek dosya: `src/styles/_tokenlar.scss`. Bileşen ve feature stilinde **yalnız `
 - **Tema:** `:root` açık; `prefers-color-scheme: dark` + `:root:not([data-theme=light])` koyu; `[data-theme=dark]` her
   durumda koyu. Renk değiştiren PR kontrast tablosunu yeşil tutar (metin ≥ 4.5, kontrol kenarı/odak ≥ 3).
 
-## 3. Durum sözlüğü (§1.2 — tek kaynak)
+## 3. Durum sözlüğü (tek kaynak)
 
 | Durum                 | Rozet                                       | Tabela kartı                       | Anlam                         |
 | --------------------- | ------------------------------------------- | ---------------------------------- | ----------------------------- |
@@ -88,7 +88,7 @@ Durum → rozet eşlemesi SAF fonksiyonda hesaplanır (ör. kira listesi `satirG
 aynı ya da bir önceki satıra `// stil-denetimi: izin — <gerekçe>` yazılarak işaretlenir; çıktı bunları "izinli"
 olarak sayar. Gerekçesiz işaret geçmez.
 
-## 6. Ekran kalıpları (§8, reçete §18)
+## 6. Ekran kalıpları
 
 - **Liste:** bant (dışa aktarma ikincil, "Yeni x" birincil) → görünüm çipleri → filtre paneli → `rc-tablo` (araç
   yuvasında `<p rcTabloAraclari class="ozet">`, plaka hücresi `rc-plaka sm`, bugünün işi `rc-satir-bugun`).
@@ -100,14 +100,12 @@ olarak sayar. Gerekçesiz işaret geçmez.
 - **Rapor:** bant (Excel/CSV/PDF ikincil) → açıklama `.not` → görünüm çipleri (düğme kipi) → süzgeç `.rc-bolum` +
   `.rc-filtre-izgara` → özet kutuları (`.rc-kart`) → `.rc-bolum` içinde `.rc-duz-tablo` ya da `rc-tablo`.
 - **Tanım / sistem CRUD:** bant ("Yeni" birincil) → `rc-tanim-crud` ya da `.rc-bolum` form + `.rc-duz-tablo`.
-- **Bandsız ekranlar:** giriş (§5.5: sol lacivert panel, sağ kağıt form), platform girişi, yazdırma belgeleri —
+- **Bandsız ekranlar:** giriş (sol lacivert panel, sağ kağıt form), platform girişi, yazdırma belgeleri —
   başlık gövdede `<h1>`; kabuktan bağımsız.
 - **Platform konsolu:** kendi kabuğu korunur; sayfa başlığı yine `rc-sayfa-bandi`, gövde aynı düzen katmanı.
 
 ## 7. Nereye bakmalı
 
-- Tam spesifikasyon, token değerleri, kabuk: `YOL-PLANI-v2.md` (§2 token, §5 kabuk, §6 bileşen, §17 kod gerçeği).
-- Göç reçetesi (önce/sonra tablosu + örnek şablon): `YOL-PLANI-v2.md` §18.
-- Canlı örnekler: `/app/vitrin` (bileşen ve token vitrinleri); göçmüş ekranlar `features/rentals`, `features/panel`,
+- Canlı örnekler: `/app/vitrin` (bileşen ve token vitrinleri); örnek ekranlar `features/rentals` (liste), `features/rental-form` (form), `features/panel`,
   `features/vehicles`, `features/finance`, `features/reports`.
 - Frontend genel kuralları (i18n, biçim, test): `src/RentACar.Frontend/AGENTS.md`.

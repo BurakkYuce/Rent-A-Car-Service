@@ -272,7 +272,7 @@ kur ≠ 1 red, döviz poliçede boş kur `ExchangeRateResolver`, `(prim + zeyil)
 ### `/api/ui/v1` finans belge uç eşlemesi (F8.1b)
 
 Kilit: `tests/RentACar.IntegrationTests/UiFinanceDocumentTests*.cs`. Uç kodu: `Web/Api/FinanceDocuments/`.
-Sıra (DEVIR §5): kapsam (başka şube 403, başka kiracı 404) → anahtarla yazılmış kayıt (409 `mukerrer` +
+Sıra (`CLAUDE.md` §6): kapsam (başka şube 403, başka kiracı 404) → anahtarla yazılmış kayıt (409 `mukerrer` +
 `mevcut{…, ayniIcerik}`) → tarih/dönem kilidi → servis. Ceza ödemesinde envanter LOW-1 bu uçta kapalıdır.
 
 | Uç | Satır | Anahtar | İkinci gönderim |
@@ -294,7 +294,6 @@ entegrasyonu yapılandırılmamışken 400 döner (dürüst stub).
 
 ## Açık işler
 
-- **LOW-2 (e-Fatura hayalet gönderimi):** dönem faturası yarışında kaybeden istek `eInvoice.SendAsync`'i (`InvoiceService.cs:353`) çağırıyor. Bu çağrı, `PostDonemAsync` mevcut id'yi dönmeden **önce** yapılıyor. Stub bugün `false` döndüğü için etkisi yok. Gerçek GİB bağlanınca yazılmayan bir fatura için ETTN alınır. **Gerçek e-Fatura açılmadan önce düzeltilmeli:** gönderimi commit'ten sonraya taşı ya da yalnız yazılan faturada yap. Aynı desen kira/fark faturası yarışında da (`CreateFromRentalAsync` / `PostFarkFaturasiAsync`) geçerli.
 - **LOW-1 (anahtardan önce çalışan doğrulamalar):** bazı servis doğrulamaları anahtar kontrolünden önce çalışıyor:
   - `VehicleLoanService.cs:84`: iptal kredi;
   - `VehicleLoanService.cs:86`: tarih politikası;

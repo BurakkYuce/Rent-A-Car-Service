@@ -219,7 +219,7 @@ test('sipariş: Bekliyor → Onayla → Teslim Al; ikinci sipariş İptal (onayl
   expect(s0.durum).toBe('Bekliyor');
   expect(Number(s0.toplam)).toBe(1_500_000); // 2 × 750.000 (elle)
   // Servisin tek geçiş tablosu: Bekliyor → Onaylandı | TeslimAlındı | İptal (Blazor Teslim Al'ı yalnız onaylıda
-  // gösteriyordu; SPA sunucunun `yetkiler`ini izler — bilinçli fark, F6-parite.md).
+  // gösteriyordu; SPA sunucunun `yetkiler`ini izler — bilinçli fark).
   expect(s0.yetkiler).toMatchObject({ onayla: true, teslimAl: true, iptal: true });
 
   await page.getByRole('button', { name: 'Onayla', exact: true }).click();

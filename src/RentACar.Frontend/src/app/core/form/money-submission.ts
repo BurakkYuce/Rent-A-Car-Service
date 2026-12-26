@@ -126,7 +126,7 @@ const RETRY_REJECTED_NOTICE = customNotice('paraIslemi.tekrarReddedildi');
 const SESSION_REJECTED_NOTICE = customNotice('paraIslemi.oturumUyusmadi');
 
 /**
- * Para yazan formların TEK gönderim çekirdeği (DEVIR §5 "Para formu yaşam döngüsü"; işlem başına rastgele anahtar):
+ * Para yazan formların TEK gönderim çekirdeği (AGENTS.md "Para formları"; işlem başına rastgele anahtar):
  *
  * - İşlem başına bir `Idempotency-Key`; 2xx ya da `mevcut`lu 409 sonrası yenilenir; kesin redde (400/403) KORUNUR
  *   (düzeltilmiş gövde aynı işlemdir); `cakisma`da yenilenir.

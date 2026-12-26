@@ -55,7 +55,7 @@ public class Customer : ITenantOwned, IAuditable
     public bool Uyari { get; set; }
     public string? UyariNedeni { get; set; }
 
-    // ---- CRM parite zenginleştirme (docs/parite/03; additive, NULLABLE) ----
+    // ---- CRM parite zenginleştirme (additive, NULLABLE) ----
     /// <summary>Müşteri sınıfı/segment (canlı Mst_Sinif: Düşük/Orta/Yüksek/VIP/Personel/Problemli).</summary>
     public string? Sinif { get; set; }
     /// <summary>Kanal-bazlı izin: e-posta (İYS'den ayrı, kanal granülerliği).</summary>

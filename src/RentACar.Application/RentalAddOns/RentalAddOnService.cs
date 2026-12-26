@@ -40,7 +40,7 @@ public sealed class RentalAddOnService(
         // kapsam-guard'sız, reprice yollarıysa üstte zaten guard'lı (çift sorguya gerek yok).
         if (!system && await _bookings.FindRentalAsync(rentalId, ct) is { } rental)
             BranchScope.RequireInScope(_currentUser, rental.CikisSubeId, rental.CikisOfisi);
-        // Low-B idempotency (DEVIR §5 sırası): kapsamdan SONRA, tüm iş kuralı/durum çitlerinden ÖNCE "bu anahtarla
+        // Low-B idempotency (CLAUDE.md §6 sırası): kapsamdan SONRA, tüm iş kuralı/durum çitlerinden ÖNCE "bu anahtarla
         // kayıt var mı". Önce: anahtarsız çift gönderim İKİ kalem yazıyordu; kaybolan yanıttan sonraki doğru tekrar,
         // arada kira faturalanınca 400 "faturalanmış" alırdı. Eşzamanlı yarışı repo kira kilidi altında yeniden
         // denetler; en son savunma kısmi unique index (IdempotencyKisiti → 409 mükerrer).

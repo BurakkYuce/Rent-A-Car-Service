@@ -8,8 +8,7 @@ namespace RentACar.Web.Reports;
 
 /// <summary>
 /// Liste export sütun tanımları — saf, test-edilebilir projeksiyonlar. Her export'un başlıkları + hücre eşlemesi
-/// TEK yerde: "sütun değiştir/ekle" burada yapılır. Tam referans sistem sütun setleri docs/parite/09-export-karsilastirma.md'de
-/// (genişletme menüsü — şimdi anlamlı alt-küme). KVKK: cari TC/ehliyet/pasaport gibi hassas PII bu
+/// TEK yerde: "sütun değiştir/ekle" burada yapılır. KVKK: cari TC/ehliyet/pasaport gibi hassas PII bu
 /// ViewReports-gate'li export'a DAHİL EDİLMEZ (kaynakta zaten *Enc kolonlarında şifreli; düz kolonlar prod'da
 /// null). Yalnız kurumsal Vergi No dahil. Hassas PII yalnız Personel export'unda (ManageUsers-gate + decrypt) çıkar.
 /// </summary>

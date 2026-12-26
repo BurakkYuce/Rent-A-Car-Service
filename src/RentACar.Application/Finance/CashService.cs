@@ -217,7 +217,7 @@ public sealed class CashService(
             postings.Add(new CashPosting(tx, Natural(tx)));
         }
 
-        // Cari varlığı (DEVIR §6 Low): tekil yoldaki kuralın AYNISI, TÜM satırlar için defter yazımından ÖNCE.
+        // Cari varlığı: tekil yoldaki kuralın AYNISI, TÜM satırlar için defter yazımından ÖNCE.
         // Olmayan ya da başka kiracının carisi → tüm parti reddedilir (hep-ya-hiç; yetim AccountRef'li küme yok).
         // Diğer satır doğrulamalarından SONRA: onların mesajları/önceliği değişmez.
         await EnsureCustomersExistAsync(rows.Select(s => s.CariId).ToList(), i => $"satirlar[{i}].cariId", ct,
@@ -226,7 +226,7 @@ public sealed class CashService(
         await _repository.PostBatchAsync(postings, ct);
     }
 
-    /// <summary>F4.4a adversarial MEDIUM-2 (tekil) + DEVIR §6 Low (toplu): cari kiracı içinde GERÇEKTEN var olmalı
+    /// <summary>F4.4a adversarial MEDIUM-2 (tekil) + toplu yol: cari kiracı içinde GERÇEKTEN var olmalı
     /// (tenant sorgu filtresi + RLS → başka kiracının ya da hiç olmayan kimlik "yok" sayılır). Önce rastgele ya da
     /// başka kiracının cari kimliğiyle tahsilat/ödeme yazılabiliyor, defterde hiçbir ekstrede görünmeyen yetim
     /// AccountRef'li küme kalıyordu. İlk eksik satır <paramref name="alan"/>(index) ile reddedilir.</summary>

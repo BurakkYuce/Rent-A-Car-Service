@@ -24,7 +24,7 @@ const PAGES: readonly (readonly [source: string, target: string, heading: string
   ['/platform/belgeler', '/app/platform/belgeler', 'Belge Merkezi'],
 ];
 
-test('envanter: 4 sayfa (F12.md tablosu; giriş dahil)', () => {
+test('envanter: 4 sayfa (giriş dahil)', () => {
   expect(PAGES.length + 1).toBe(4);
 });
 

@@ -50,7 +50,7 @@ public sealed class VehicleGroupRuleTests(PostgresFixture fx)
         using var scope = host.ScopeFor(Guid.NewGuid());
         var svc = scope.ServiceProvider.GetRequiredService<VehicleGroupService>();
 
-        // Canlı parite ek alanları (docs/parite/02). Beklenenler senaryodan.
+        // Canlı parite ek alanları. Beklenenler senaryodan.
         var id = await svc.CreateAsync(new VehicleGroupInput
         {
             Kod = "lux", Ad = "Lüks", Marka = "BMW", Tipi = "5.20i",

@@ -6,7 +6,7 @@ Bir soru ya da iş geldiğinde önce burada konuya uyan satırı bul, yalnız o 
 - Satır eklemek de düzeltmek de normal iştir; haritayı değiştiren PR'a dahil et.
 
 Kurallar ve kararlar burada TEKRARLANMAZ. Kurallar için `CLAUDE.md`, mimarinin anlatımı için `docs/MIMARI.md`,
-kalıcı kararlar için `docs/KARARLAR.md`, son durum için `docs/roadmap/DEVIR.md` §1.
+kararlar ve sıradaki işler için `docs/KARARLAR.md`.
 
 ## Katmanlar (yön içe doğru)
 | Katman | Yol | Ne var |
@@ -38,7 +38,7 @@ kalıcı kararlar için `docs/KARARLAR.md`, son durum için `docs/roadmap/DEVIR.
 | Fiyat motoru, kampanya, doluluk çarpanı | `Application/Pricing/PricingService.cs`, `Application/OccupancyPricing/`, `Application/RentalRules/` |
 | Kur (TCMB, sabit kur) | `Application/ExchangeRates/ExchangeRateResolver.cs`, `Web/Jobs/TcmbExchangeRateJob.cs` |
 | Dönemsel faturalama | `Application/InvoicePeriods/`, `Infrastructure/Persistence/PeriodInvoiceGenerator.cs` |
-| HGS içe aktarma ve yansıtma | `Application/Hgs/`; canlıda önce `docs/ops/blazor-saat-kaymasi.md` §5 |
+| HGS içe aktarma ve yansıtma | `Application/Hgs/` |
 | KABİS kuyruğu | `Application/Kabis/`, `Infrastructure/Persistence/KabisNotificationGenerator.cs`, `Web/Jobs/KabisRetryJob.cs` |
 | Dış entegrasyon portları (SMS, POS, e-posta, stub'lar) | `Application/Integrations/`, `Infrastructure/Integrations/StubAdapters.cs` (dürüst stub kuralı) |
 | Müşteri bildirimleri, şablonlar | `Application/Notifications/`, `Infrastructure/Persistence/CustomerNotificationGenerator.cs` |
@@ -48,14 +48,15 @@ kalıcı kararlar için `docs/KARARLAR.md`, son durum için `docs/roadmap/DEVIR.
 | Menü (rol → görünen ekran) | `Web/Api/Menu/MenuRegistry.cs` |
 | Bir ekranın SPA kodu | `Frontend/src/app/features/<modül>/`, rota `pages.ts`, çeviri `src/i18n/bloklar/<blok>.json` |
 | SPA çekirdeği (API istemcisi, form, oturum) | `Frontend/src/app/core/`, `src/app/shared/` |
-| Eski Blazor adresi nereye gidiyor | `Web/Spa/Cutover.cs`, `SpaHosting.cs` |
+| Eski adres nereye yönleniyor (silinecek) | `Web/Spa/Cutover.cs`, `SpaHosting.cs` |
 | Firma sitesi teması, paleti, önizleme | `PublicSite/Components/Themes/README.md` (sözleşme), `PublicSite/SitePaletteCss.cs`, `SitePreview.cs` |
 | Firma sitesi alan adı, sertifika | `PublicSite` doğrulama ucu `/dogrulama/ask`, `deploy/Caddyfile.ornek` |
 | Platform (süper admin) konsolu | `Web/Api/Platform/`, `Frontend/src/app/features/platform/` |
 | Migration ekleme | `CLAUDE.md` §5 reçetesi |
-| Yayın, sunucu, yedek | `deploy/` (`yayinla.sh`, `kurulum.sh`, `systemd/`), `docs/ops/f2-2-sunucu-adimlari.md`, `docs/ops/yedekleme.md` |
+| Yayın, sunucu, yedek | `deploy/` (`yayinla.sh`, `kurulum.sh`, `systemd/`), `docs/ops/ilk-yayin.md`, `docs/ops/deploy-checklist.md`, `docs/ops/yedekleme.md` |
 | Gözlemlenebilirlik (log, metrik, sağlık) | `docs/ops/observability.md`, `Web/Jobs/OpsWatchdogJob.cs` |
-| Para PR'ı inceleme şablonu | `docs/roadmap/DEVIR.md` §4 |
+| Para PR'ı inceleme şablonu | `docs/para-incelemesi.md` |
+| Dış API sözleşmesi, çift gönderim kuralları | `docs/api/dis-api.md`, `docs/api/idempotency-envanteri.md` |
 
 ## Repo dışı
 | Konu | Yer |
