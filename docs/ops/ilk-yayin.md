@@ -1,12 +1,12 @@
-# F2.2 — Sunucu adımları (yeni arayüz artifact'ı ile yayın)
+# İlk yayın — sunucu adımları
 
-> Bu belge, F2.2 `main`'e girdikten sonra **sunucu sahibinin elle yapacağı** adımlardır. Sıra önemlidir.
+> **Sunucu sahibinin elle yapacağı** adımlar; ajan çalıştırmaz. Sıra önemlidir. Boş veritabanıyla ilk kurulum varsayılır.
 > Genel kurulum ve güncelleme akışı: [deploy-checklist.md](deploy-checklist.md) (§1, §3, §10).
 >
 > Aşağıda `<repo>` sunucudaki repo checkout'u (ör. `/opt/racar/src`), `<host>` ERP alan adıdır
 > (ör. `erp.senindomainin.com`).
 
-**Ne değişti:** Yeni arayüz (SPA) sunucuda DERLENMEZ, sunucuda Node olmaz. CI, `main`'e her push'ta
+**Nasıl çalışır:** Yönetim arayüzü (SPA) sunucuda DERLENMEZ, sunucuda Node olmaz. CI, `main`'e her push'ta
 (tüm kapılar yeşilse) SPA'yı derleyip `spa-<sha>` adlı GitHub release'ine yükler. `deploy/yayinla.sh`
 checkout edilen commit'in artifact'ını **salt-okur** bir token ile indirir, sha256 doğrular ve
 `/opt/racar/releases/<zaman>/app/`'e açar. Token yoksa, artifact yoksa ya da checksum tutmazsa yayın
@@ -97,11 +97,6 @@ git -C <repo> rev-parse HEAD      # bu SHA için GitHub'da spa-<sha> release'i O
 sudo <repo>/deploy/yayinla.sh
 ```
 
-> **ZORUNLU — Blazor saat kayması düzeltmesi:** Blazor dönemi kira/rezervasyon/teklif saatleri 3 saat kayık saklandı;
-> SPA onları 3 saat ileri gösterir. İLK yayında, `yayinla.sh`'tan ÖNCE [blazor-saat-kaymasi.md](blazor-saat-kaymasi.md)
-> §5'in 1–4. adımları (sunucu saat dilimi, kuru çalışma, Migrator bağlantısına `Options=-c racar.saat_kaymasi_kesis=simdi`),
-> sonra 6–7. adımlar (doğrula, `Options` ekini kaldır). Atlanırsa sonradan elle ve kesiş anı bulunarak yapılmak zorunda kalır.
-
 Beklenen satırlar (sırayla): `SPA token'ı tanımlı (değer yazdırılmaz)` → `Commit: <sha>` →
 `sha256 doğrulandı` → `SPA açıldı: N hash'li dosya` → (ilk seferde) `Önceki sürümde SPA chunks.txt yok`
 (normal) → publish satırları → `Yeni arayüz /app/ hazır` → `YAYIN TAMAM`.
@@ -122,12 +117,11 @@ curl -si https://<host>/api/ui/v1/oturum/ben | head -n 12
 <repo>/deploy/dogrula.sh <host>                                           # "Hepsi temiz."
 ```
 
-Tarayıcıda `https://<host>/app/` → "Yeni arayüz yapım aşamasında"; DevTools konsolunda CSP hatası yok.
+Tarayıcıda `https://<host>/app/` → giriş ekranı; giriş yap, Panel açılıyor, DevTools konsolunda CSP hatası yok.
 
 ## 6. Geri alma provası
 
-İlk F2.2 yayınından önceki release'te `app/` yoktur; ona dönünce `/app/` 404 verir (beklenen). Anlamlı prova
-için **ikinci bir yayın** yap (aynı SHA ile tekrar `sudo <repo>/deploy/yayinla.sh` yeterli), sonra:
+İlk yayında dönülecek önceki sürüm yoktur. Anlamlı prova için **ikinci bir yayın** yap (aynı SHA ile tekrar `sudo <repo>/deploy/yayinla.sh` yeterli), sonra:
 
 ```bash
 ls -1t /opt/racar/releases                          # en yeni üstte

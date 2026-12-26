@@ -165,7 +165,7 @@ public static class FinanceOpsApi
             await IfAlreadySavedAsync(incoming, rental!, input, kasa, kurCozucu, ct);
             await IsCollectionKeyCurrentAsync(incoming, rental!, kasa, ct);
         }
-        // F8.1a M1 (R2-L3 sırası, DEVIR §5): otomatik kur çözümü + baz sınırı "bu anahtarla kayıt var mı"dan SONRA —
+        // F8.1a M1 (R2-L3 sırası, CLAUDE.md §6): otomatik kur çözümü + baz sınırı "bu anahtarla kayıt var mı"dan SONRA —
         // kaybolan yanıttan sonraki tekrar, kur değişmiş olsa bile önce 409 + mevcut alır.
         await FinanceHub.FinanceHubApi.ResolvedBaseLimitAsync(kurCozucu, input.Tutar, input.Doviz, input.Kur, input.Tarih, ct);
         input.IslemAnahtari = key;

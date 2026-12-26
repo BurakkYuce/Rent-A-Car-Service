@@ -1,9 +1,8 @@
-# RentPro — Mimari ve Proje Tanıtımı
+# Mimari ve proje tanıtımı
 
 > Bu belge projeyi ilk kez görecek biri için yazıldı: **ne olduğu, nasıl kurulduğu, hangi
 > kararların neden verildiği.** Kod okumadan sistemin bütününü anlamayı hedefler.
-> Günlük çalışma kuralları için `CLAUDE.md`, kalıcı kararlar için `docs/KARARLAR.md`, yol haritası
-> (Blazor → Angular geçişi) için `docs/roadmap/` klasörüne bakın.
+> Çalışma kuralları `CLAUDE.md`, kararlar ve sıradaki işler `docs/KARARLAR.md`.
 
 ---
 
@@ -22,9 +21,8 @@ Ekranlar bu defterin etrafında duruyor.
 | | |
 |---|---|
 | **Hedef** | Çok kiracılı (multi-tenant) SaaS — her kiralama firması aynı kurulumda, verileri birbirinden yalıtılmış |
-| **Durum** | Çekirdek akış uçtan uca çalışıyor; 68 fazlık derinleştirme planı ve Angular geçişi tamamlandı, canlıya yayın bekliyor |
-| **Ölçek** | ~2.100 entegrasyon testi, 103 tablo, 183 veritabanı migration'ı, ~150 ekran |
-| **Kalan** | Kimlik bilgisi bekleyen dış entegrasyonlar (e-Fatura/GİB, KABİS, canlı HGS, banka/POS) — bölüm 14 |
+| **Durum** | Çekirdek akış uçtan uca çalışıyor; canlıda kullanan yok, ilk yayın bekliyor |
+| **Kalan** | Kimlik bilgisi bekleyen dış entegrasyonlar (e-Fatura/GİB, KABİS, canlı HGS, banka/POS) — bölüm 13 |
 
 ---
 
@@ -34,32 +32,19 @@ Ekranlar bu defterin etrafında duruyor.
 |---|---|---|
 | Platform | **.NET 10 (LTS)**, C# | Uzun destek, tek dil |
 | Web | **ASP.NET Core** — JSON API (`/api/ui/v1`) + dosya uçları | Arayüz sunmaz; SPA'yı `/app` altında statik barındırır |
-| Arayüz | **Angular 21 SPA** (`src/RentACar.Frontend`) | Aşağıya bakınız — Blazor'dan geçiş (F13'te söküldü) |
+| Arayüz | **Angular 21 SPA** (`src/RentACar.Frontend`) | Uzun formda yazılan kaybolmaz, durum tarayıcıda tutulur |
 | Veri | **EF Core 10 + PostgreSQL** (Npgsql) | Row Level Security için Postgres şart |
 | Para | `decimal` / `numeric(19,4)` | `double` ile para tutmak yasak |
 | Mimari | Temiz mimari (4 katman) | Bağımlılık yönü daima içe doğru |
 | Test | xUnit + **gerçek PostgreSQL** | In-memory DB, RLS'i test edemez |
 | Paketler | Central Package Management (`Directory.Packages.props`) | Sürümler tek dosyada |
 
-### Arayüz: Blazor statik SSR'den Angular SPA'ya (2026-09, F0–F13)
+### Yönetim arayüzü nasıl çalışır
 
-İlk arayüz **Blazor statik SSR** idi: interaktif circuit yok, formlar klasik `method="post"` ile
-minimal-API uçlarına gidiyordu (dayanıklılık, ölçek, öngörülebilirlik gerekçesiyle). Canlı kullanımda
-iki kök sorun ölçüldü: hata olunca `Redirect("?hata=…")` yazılanları siliyordu (kira formunda 172 alan)
-ve tarayıcıda durum tutulamadığı için tasarımın tavanı alçaktı.
-
-Karar: arayüz modül modül **Angular 21 SPA**'ya taşındı (`docs/roadmap/`, F0–F12), F13'te Blazor
-tamamen söküldü (2026-09-26). Bugün:
-
-- SPA `/app` altında Web sunucusundan statik barınır (`Spa/SpaHosting.cs`, anonim kabuk — veri
-  kapısı API'de). Veri yalnız **`/api/ui/v1`**: aynı oturum çerezi, `X-XSRF-TOKEN` CSRF, ProblemDetails
-  hata sözleşmesi (`dogrulama`, `yetki_yok`, `cakisma`, `mukerrer`…), her uçta açık izin kararı.
-- Eski Blazor adresleri `Spa/Cutover.cs` haritasıyla **301** → `/app/...` (yer imleri ve bildirim
-  bağlantıları çalışır). Giriş `/app/giris`; 401/403/404/500 tarayıcıda SPA Panel'ine hata bandıyla.
-- **Formül yine istemcide değil** — canlı hesap (`GET /api/ui/v1/kiralar/hesapla` vb.) sunucu motorundan
-  gelir; SPA sorar, cevabı gösterir. Para formları idempotency anahtarı ve donmuş denemeyle çalışır
+- SPA `/app` altında Web sunucusundan statik barınır (`Spa/SpaHosting.cs`). Kabuk herkese açıktır, veri kapısı API'dedir.
+- Veri yalnız `/api/ui/v1`'den gelir: oturum çerezi, `X-XSRF-TOKEN`, ProblemDetails hata sözleşmesi, her uçta açık izin kararı.
+- **Formül istemcide değildir.** SPA sorar, sunucu hesaplar. Para formları işlem anahtarıyla gönderilir
   (`docs/api/idempotency-envanteri.md`).
-- Yayın: söküm main'de; canlıya yayın F2.2 sunucu adımları tamamlanınca (`docs/roadmap/DEGISIKLIKLER.md`).
 
 ---
 
@@ -71,25 +56,21 @@ RentACar.Domain          →  Application  →  Infrastructure  →  Web / Api /
     bağımlı değil)                            Postgres)
 ```
 
-| Proje | Satır | İçerik |
-|---|---:|---|
-| `RentACar.Domain` | ~6.400 | Varlıklar (103 tablo), enum'lar, `Money` tipi. Hiçbir dış bağımlılığı yok. |
-| `RentACar.Application` | ~23.900 | 93 servis — doğrulama, iş kuralı, yetki, fiyat motoru, raporlar. Repository *arayüzleri* burada. |
-| `RentACar.Infrastructure` | ~16.300 (+183 migration) | EF Core yapılandırması, repository *gerçeklemeleri*, RLS, arka plan işleri. |
-| `RentACar.Web` | — | Yönetim arayüzünün sunucusu: `/api/ui/v1` JSON API, dosya uçları (PDF/export/indir), SPA barındırma, eski adres yönlendirmesi. F13'te Blazor sayfaları ve form uçları silindi. |
-| `RentACar.Frontend` | — | Angular 21 SPA (yönetim arayüzü, `/app`). |
-| `RentACar.Api` | ~1.300 | JWT korumalı REST API (mobil/entegrasyon için). |
-| `RentACar.PublicSite` | ~2.100 | Kiracıya özel halka açık site: vitrin, blog, müsaitlik/fiyat sorgu, talep formu. |
-| `tests/RentACar.IntegrationTests` | ~52.400 | 325 dosya, ~2.100 test. Kod tabanının en büyük parçası. |
+| Proje | İçerik |
+|---|---|
+| `RentACar.Domain` | Varlıklar, enum'lar, `Money` tipi. Hiçbir dış bağımlılığı yok. |
+| `RentACar.Application` | Doğrulama, iş kuralı, yetki, fiyat motoru, raporlar. Repository *arayüzleri* burada. |
+| `RentACar.Infrastructure` | EF Core yapılandırması, repository *gerçeklemeleri*, RLS, arka plan işleri. |
+| `RentACar.Web` | Yönetim arayüzünün sunucusu: `/api/ui/v1` JSON API, dosya uçları (PDF/export/indir) ve SPA barındırma. |
+| `RentACar.Frontend` | Angular 21 SPA (yönetim arayüzü, `/app`). |
+| `RentACar.Api` | JWT korumalı REST API (mobil/entegrasyon için). |
+| `RentACar.PublicSite` | Firmanın halka açık sitesi: vitrin, blog, müsaitlik/fiyat sorgusu, talep formu. Blazor statik SSR. |
+| `tests/RentACar.IntegrationTests` | Gerçek PostgreSQL'e karşı testler. Uygulama kodundan büyüktür; neden, bölüm 8'de. |
 
-**Dikkat çeken oran:** test kodu, uygulama kodundan büyük. Bu tesadüf değil — bkz. bölüm 8.
+### Adlandırma
 
-### Adlandırma kuralı
-
-Sınıf adları İngilizce (`Vehicle`, `Customer`, `Reservation`), **alan ve form adları Türkçe**
-(`Plaka`, `Cari`, `Tutar`, `Sube`). Sebep: alan adları doğrudan iş dilinden geliyor; "Plaka"yı
-"LicensePlate"e çevirip formda tekrar "Plaka" yazmak, iki kez düşünmeye zorlayan gereksiz bir
-katman olurdu.
+Kod tamamen İngilizcedir; Türkçe kalan yalnız ekran metni, belgeler ve çevirisi olmayan resmî adlardır. Mevcut veri alanları
+(`Plaka`, `Tutar`, `Sube`) henüz Türkçedir ve toplu çevrilecektir (`docs/KARARLAR.md`).
 
 ---
 
@@ -120,7 +101,7 @@ CREATE POLICY tenant_isolation ON "Vehicles"
   WITH CHECK ("TenantId" = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 ```
 
-78 tabloda bu politika kurulu.
+Bütün kiracı tablolarında bu politika kuruludur; bir test hepsini tarar.
 
 ### İki veritabanı rolü
 
@@ -172,13 +153,13 @@ Cari bakiye = `Σ İşaretli Baz` (Borç +, Alacak −). Pozitif = müşteri bor
   yazılır. Mali geçmiş yeniden yazılamaz.
 - **Veritabanı seviyesinde değişmezlik.** Fatura/defter tablolarında `rc_prevent_mutation()`
   BEFORE UPDATE OR DELETE trigger'ı. Uygulama hatalı olsa bile `UPDATE` geçmez.
-- **Boşluksuz sıra numarası.** `RZ-000001`, `TH-000042`… `SequenceAllocator` ile, kaydın kendisiyle
-  **aynı transaction'da**. Mali belgede numara atlaması denetimde soru işaretidir.
+- **Boşluksuz sıra numarası.** Belge no yıl + gün + ay + tür + günlük sıra (`2026260801001`), fatura no GİB biçiminde;
+  sayaç kaydın kendisiyle **aynı transaction'da**. Mali belgede numara atlaması denetimde soru işaretidir.
 - **P&L yalnız defterden okunur.** Kârlılık, Araç Karnesi, Filo Analiz gibi raporlar tutarları
   kaynak belgeden (sözleşme, sipariş) değil **yalnız defterden** toplar. Kaynak belge tutarını
   rapora eklemek çift sayım demektir ve bu proje geçmişinde tam olarak bu sınıf bir hata yaşandı.
-- **İdempotency.** Formlar her render'da bir işlem anahtarı basar; kısmi unique index aynı anahtarla
-  ikinci yazımı reddeder ve uygulama bunu sessizce yutar. Çift tıklama iki tahsilat üretemez.
+- **Çift gönderim.** Her para işlemi bir anahtar taşır; kısmi unique index aynı anahtarla ikinci yazımı engeller. İçerik
+  aynıysa sonuç başarıdır, farklıysa 409 döner. Çift tıklama iki tahsilat üretemez.
 
 ### Bilgi alanı vs. defter alanı
 
@@ -203,7 +184,7 @@ Eşleme `RolePermissions` matrisinde; kullanıcı bazında istisna (izin ver/al)
 Yine **iki katman**:
 
 1. **Servis:** `PermissionGuard.Require(user, Permission.FinanceWrite)` → `ValidationException`
-2. **Web:** `RequirePermission(...)` / `[Authorize(Roles = …)]`
+2. **Uç:** `RequirePermission(...)`
 
 Web katmanı atlanabilir (doğrudan API çağrısı, bir uç unutulmuş olabilir); servis katmanı atlanamaz.
 
@@ -294,10 +275,8 @@ Kaynak sistemdeki `Kiralama.aspx` ekranının eşdeğeri: **tek sayfada** 8 ana 
 8 alt sekme, artı sağda yapışkan bir finans paneli (5 alt sekme). Bir kiralama sözleşmesinin
 bütün alanları burada.
 
-Yeni arayüzde (Angular, F4) aynı ekran `/app/kiralar/:id`: sekmeler istemci durumunda, form hata
-alınca korunur; sabit finans paneli para işlemlerini idempotency anahtarı ve donmuş denemeyle yapar.
-**Hesaplama yine sunucuda** (`/api/ui/v1/kiralar/hesapla`, `.../donus-hesapla`). Blazor dönemindeki
-statik SSR kurgusu (tek ana form + `form="..."` bağlı ikincil işlemler) F13'te kalktı.
+Ekran `/app/kiralar/:id`: hata alınca form korunur, finans paneli para işlemlerini işlem anahtarıyla yapar.
+**Hesaplama sunucudadır** (`/api/ui/v1/kiralar/hesapla`, `.../donus-hesapla`).
 
 ### Fiyat motoru
 
@@ -311,67 +290,13 @@ kayıt arasında fark oluşması yapısal olarak imkânsız.
 
 ---
 
-## 11. Yerelde çalıştırma
+## 11. Yerelde çalıştırma ve yeni tablo ekleme
 
-**Önkoşul:** .NET 10 SDK, PostgreSQL 15+ (`brew services start postgresql@15`)
-
-```bash
-# Roller + veritabanı (tek seferlik, idempotent)
-psql -d postgres -f scripts/db-init-roles.sql
-#   racar_owner / racar_owner_pw   → migration
-#   racar_app   / racar_app_pw     → uygulama (NOBYPASSRLS)
-#   veritabanı: racar
-
-# Çalıştır — migration ve seed açılışta otomatik uygulanır
-ASPNETCORE_URLS=http://localhost:5220 dotnet run --project src/RentACar.Web
-```
-
-**Giriş** (`http://localhost:5220/app/giris`; SPA derlemesi gerekir — `src/RentACar.Frontend/AGENTS.md`) — firma kodu,
-kullanıcı adı ve parola tek formda.
-
-| Firma | Kullanıcı | Rol |
-|---|---|---|
-| `yucerent` | `umit` | Admin |
-| `yucerent` | `operator` | Operatör |
-| `demo` | `umit` | Admin |
-
-Parola repoda **yoktur**: `Seed:Parola` user-secret'ı (`dotnet user-secrets set Seed:Parola '<parola>' --project src/RentACar.Web`)
-ya da — verilmemişse — ilk kurulumun açılış logundaki `Seed kullanıcı parolası: …` WARNING satırı (Development'ta
-rastgele üretilir, bir kez basılır). Seed yalnız boş veritabanında koşar; mevcut kullanıcıların parolası değişmez.
-
-**Testler:**
-
-```bash
-RACAR_TEST_PG_ADMIN="Host=localhost;Port=5432;Username=burak;Database=postgres" \
-  dotnet test RentACar.slnx -c Debug
-```
-
-`PostgresFixture` her test sınıfı için gerçek bir veritabanını rolleriyle birlikte kurar.
+Tek kopyası `CLAUDE.md` §5, §7 ve §8'dedir.
 
 ---
 
-## 12. Yeni bir tablo eklemenin reçetesi
-
-Bu sıra **atlanmamalı** — özellikle 3. ve 4. adım, EF'in üretmediği ve unutulduğunda sessizce
-güvenlik açığı bırakan kısımlardır.
-
-1. `Domain/Entities/X.cs` — `ITenantOwned, IAuditable`
-2. `AppDbContext`'e `DbSet<X>` + `Persistence/Configurations/` altına yapılandırma
-   (**`HasQueryFilter` YAZMA** — merkezî döngü hallediyor)
-3. `dotnet ef migrations add AddX`
-4. **Migration'a RLS bloğunu ELLE ekle** — EF üretmez: `ENABLE` + `FORCE ROW LEVEL SECURITY` +
-   `tenant_isolation` politikası + `GRANT … TO racar_app`. Mali belgeyse ayrıca değişmezlik
-   trigger'ı.
-5. Repository arayüzü (Application) + gerçeklemesi (Infrastructure)
-6. Servis (doğrulama + yetki guard'ı + iş kuralı)
-7. DI kaydı (iki tarafta)
-8. Web: `/api/ui/v1` ucu (`Api/<Modül>/`, izin metadatası, OpenAPI anlık görüntüsü) + SPA ekranı
-   (`src/RentACar.Frontend`, rota `pages.ts`, menü `Api/Menu/MenuRegistry.cs`)
-9. Test: CRUD + benzersizlik + **kiracı izolasyonu (`racar_app` ile)** + yetki
-
----
-
-## 13. Pahalıya öğrenilmiş dersler
+## 12. Pahalıya öğrenilmiş dersler
 
 Bunlar teorik değil; her biri gerçek bir hatadan geliyor ve kod tabanında karşılığı olan bir
 korumaya dönüştü.
@@ -390,7 +315,7 @@ korumaya dönüştü.
 
 ---
 
-## 14. Bilinçli olarak yapılmayanlar
+## 13. Bilinçli olarak yapılmayanlar
 
 | Konu | Durum |
 |---|---|
@@ -405,13 +330,12 @@ korumaya dönüştü.
 
 ---
 
-## 15. Nereye bakmalı
+## 14. Nereye bakmalı
 
 | Soru | Dosya |
 |---|---|
 | Günlük çalışma kuralları, kilitli kararlar | `CLAUDE.md` |
-| Yol haritası, faz sırası (Angular geçişi) | `docs/roadmap/README.md` |
-| Verilmiş kararlar, bilinçli "yapılmaz"lar, açık işler | `docs/KARARLAR.md` |
+| Kararlar, sıradaki işler, bilinçli "yapılmaz"lar | `docs/KARARLAR.md` |
 | Yedekleme / operasyon | `docs/ops/` |
 | Defterin kalbi | `src/RentACar.Application/Finance/CashService.cs` |
 | Fiyat motoru | `src/RentACar.Application/Pricing/RentalQuoteEngine.cs` |

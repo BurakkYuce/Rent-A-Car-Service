@@ -588,7 +588,7 @@ test('r300 P4 ceza ödemesi: mevcut\'suz 409 → "daha önce kaydedildi", anahta
   await form.getByRole('button', { name: 'Öde' }).click();
   await expect(form.getByText('İşlemin sonucu bilinmiyor')).toBeVisible();
   await form.getByRole('button', { name: 'Aynı işlemi tekrar gönder' }).click();
-  // Tek çekirdek (DEVIR §5 gece dersi): mevcut'suz 409 metni tüm para ekranlarında aynı.
+  // Tek çekirdek (AGENTS.md "Para formları"): mevcut'suz 409 metni tüm para ekranlarında aynı.
   await expect(
     form.getByText(
       'Bu işlem daha önce kaydedildi; ikinci kez yazılmadı. Hareketleri kontrol edin.',

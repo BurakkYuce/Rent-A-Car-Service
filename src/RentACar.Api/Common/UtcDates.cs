@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace RentACar.Api.Common;
 
 /// <summary>
-/// Harici API sınırında gelen her <see cref="DateTimeOffset"/>'i UTC'ye çevirir (DEVIR §5: DB'ye giden tarih UTC
+/// Harici API sınırında gelen her <see cref="DateTimeOffset"/>'i UTC'ye çevirir (CLAUDE.md §6: DB'ye giden tarih UTC
 /// olmalı; <c>/api/ui/v1</c>'deki <c>.ToUniversalTime()</c> deseninin sınırdaki tek noktası). Npgsql
 /// <c>timestamptz</c>'a ofseti sıfır olmayan değeri yazmayı reddeder; <c>+03:00</c> girdi 500 üretiyordu.
 /// Çeviri ANI korur: <c>Z</c> girdi aynen kalır, ofsetsiz girdi bugünkü gibi ayrıştırılır (yorumu değişmez) ve

@@ -49,7 +49,7 @@ public sealed class VehicleEnrichmentTests(PostgresFixture fx)
         using var scope = host.ScopeFor(Guid.NewGuid());
         var svc = scope.ServiceProvider.GetRequiredService<VehicleService>();
 
-        // Canlı arac_kayit parite alanları (docs/parite/01). Beklenenler senaryodan.
+        // Canlı arac_kayit parite alanları. Beklenenler senaryodan.
         var registration = new DateTimeOffset(2021, 3, 15, 0, 0, 0, TimeSpan.Zero);
         var purchase = new DateTimeOffset(2021, 2, 1, 0, 0, 0, TimeSpan.Zero);
         var entry = new DateTimeOffset(2021, 2, 5, 0, 0, 0, TimeSpan.Zero);

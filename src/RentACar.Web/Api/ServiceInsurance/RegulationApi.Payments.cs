@@ -15,7 +15,7 @@ using S = RentACar.Web.Api.ServiceInsurance.ServiceInsuranceShared;
 namespace RentACar.Web.Api.ServiceInsurance;
 
 /// <summary>
-/// F9.1 — PARA: sigorta / MTV / muayene ödemesi (dengeli defter: Borç Gider[araç] / Alacak Kasa-Banka). DEVIR §5 sırası:
+/// F9.1 — PARA: sigorta / MTV / muayene ödemesi (dengeli defter: Borç Gider[araç] / Alacak Kasa-Banka). CLAUDE.md §6 sırası:
 /// kapsam (403) → (1) ÖNCE bu anahtarla / bu poliçe için yazılmış ödeme VAR mı (409 <c>mukerrer</c> + <c>mevcut</c> —
 /// kaybolan yanıttan sonraki tekrar ikinci ödeme YAZMAZ) → (2) giriş kuralları (2 ondalık, 0 red, hesap-döviz çiti,
 /// tutar × ÇÖZÜLEN kur baz sınırı) → (3) servis: satır kilidi altında anahtar + durum + bayatlık (<c>beklenenKalan</c>

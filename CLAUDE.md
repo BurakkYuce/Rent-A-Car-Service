@@ -1,167 +1,166 @@
-# CLAUDE.md — RentACar (referans sistem fonksiyonel klonu)
+# CLAUDE.md
 
-> Bu dosya, bu repoda çalışan her Claude Code / geliştirici oturumunun **ilk okuması gereken** bağlam ve kurallardır. Kod yapısını tekrar anlatmaz; **kararları, sözleşmeleri ve "neden"leri** taşır.
+Bu depoda çalışan her oturumun ilk okuduğu dosya. Yalnız **bugün geçerli kuralları** taşır; geçmiş git'tedir, kararların
+gerekçesi `docs/KARARLAR.md`'dedir. Bölüm numaraları kod yorumlarından atıf alır: numarayı değiştirme.
+Buraya PR günlüğü ya da "şu tarihte şu bitti" yazma; bir satır artık doğru değilse sil.
 
-## 1. Proje nedir
-`referans-sistem.example` adresindeki **referans sistem** (ASP.NET WebForms, ~155 ekran, rent-a-car/filo ERP) yazılımının **sıfırdan, fonksiyonel eşdeğeri**. Hedef: **çok-kiracılı (multi-tenant) SaaS**, .NET 10 üzerinde temiz mimari.
+## 1. Proje
+Çok kiracılı (SaaS) araç kiralama ve filo yönetimi ERP'si. Her kiralama firması kendi verisiyle yalıtılmış çalışır ve
+kendi halka açık web sitesine sahiptir.
+- **Pazar:** önce Türkiye, sonra yurt dışı. Türkiye'ye özel olan (KDV, TC kimlik, e-Fatura, KABİS, HGS) kendi modülünde
+  kalır; ortak koda "ülke Türkiye'dir" varsayımı ekleme.
+- **Ürün adı belli değil.** Panelde "RentACar", site ve e-postalarda "RentPro" yazar; kullanıcı adı verene kadar ikisine
+  de dokunma, yeni yer ekleme.
+- **Canlıda kullanan yok.** İlk yayın boş veritabanıyla yapılacak. Eski veri ya da eski adres uyumluluğu için kod yazma.
 
-## 2. Yığın (locked — değiştirmeyin)
-- **.NET 10 (LTS)**, ASP.NET Core Web sunucusu (`src/RentACar.Web`) — **arayüz sunmaz**, JSON API + dosya uçları sunar.
-- **Arayüz: Angular 21 SPA** (`src/RentACar.Frontend/`, `/app` altında Web sunucusundan statik barınır — `Spa/SpaHosting.cs`). Veri **yalnız `/api/ui/v1`** (aynı `racar.session` çerezi, `X-XSRF-TOKEN` CSRF, ProblemDetails; her uçta `IzinMetadata`/`IzinMuaf`). Web'de yazma ucu yalnız `/api/ui/v1`'de (+ makine webhook'u `/internal/alert`; `UcIzinKapsamaTests` kilitler; eski `/auth/logout` #352'de CSRF'siz olduğu için kaldırıldı). Hata/bilgi bandı yalnız KOD taşır (`?hata=yetki_yok` …; serbest metin taşınmaz — içerik sahteciliği); `/api/ui` dışındaki GET'ler dosya/indirme uçları (PDF, export, belge indir, `/sozlesme/{token}`, iCal).
-- **Blazor SÖKÜLDÜ (F13, 2026-09-26, #348–#350):** `Components/`, `wwwroot/`, Radzen, form POST uçları ve pilot kapısı yok (`@page` = 0). Eski Blazor adresleri `Spa/Cutover.cs` haritasıyla **301** → `/app/...`; giriş `/app/giris`, 401/403/404/500 tarayıcıda SPA'ya (`Cutover.StatusTarget`/`ErrorTarget`, Panel + `?hata=` bandı). `TenantSettings.YeniArayuzPilot` kolonu `DropYeniArayuzPilot` migration'ıyla düştü (2026-10-29; `ben.pilot` sözleşmede kalır, hep `true`). Harici JWT API `src/RentACar.Api` (`/api/v1`) ve halka açık site `src/RentACar.PublicSite` (kendi Blazor'u) AYRI projelerdir, bu söküme dahil değil.
-- **YAYIN NOTU:** söküm main'de; canlıya yayın, F2.2 sunucu adımları (`docs/ops/f2-2-sunucu-adimlari.md`) tamamlanıp `/app`'in üretimde çalıştığı doğrulanana kadar YAPILMAZ (kullanıcı kararı, `docs/roadmap/DEGISIKLIKLER.md`). Aksi halde kullanıcılar arayüzsüz kalır.
-- Geçiş planı ve kararlar `docs/roadmap/` (README + `F0`–`F13.md`, `DEGISIKLIKLER.md`). Backend (Domain/Application/Infrastructure) geçiş boyunca yalnız eklemeli değişti.
-- **EF Core 10 + PostgreSQL (Npgsql)**. Para = `decimal`/`numeric`.
-- **Temiz mimari**, katmanlar: `RentACar.Domain` → `Application` → `Infrastructure` → `Web` (+ `tests/RentACar.IntegrationTests`). Bağımlılık yönü içe doğru; Domain hiçbir şeye bağımlı değil.
-- Central Package Management (`Directory.Packages.props`), `.slnx` çözüm dosyası.
-- Form alan adları ve domain alanları **Türkçe** (Plaka, Cari, Tutar, Sube…); sınıf adları İngilizce (Vehicle, Customer, Quotation).
+## 2. Yığın (değiştirme)
+- **.NET 10**, temiz mimari: `RentACar.Domain` ← `Application` ← `Infrastructure` ← `Web` / `Api` / `PublicSite`.
+  Bağımlılık içe doğru; Domain hiçbir şeye bağlı değil.
+- **EF Core 10 + PostgreSQL.** Para `decimal` / `numeric(19,4)`.
+- **`RentACar.Web`:** ERP sunucusu. Arayüz üretmez; `/api/ui/v1` JSON API, dosya uçları ve `/app` altında SPA barındırır.
+- **`RentACar.Frontend`:** Angular 21 SPA. Kurallar `src/RentACar.Frontend/AGENTS.md`.
+- **`RentACar.Api`:** JWT'li dış API `/api/v1`. Sözleşme `docs/api/dis-api.md`.
+- **`RentACar.PublicSite`:** firma siteleri, Blazor statik SSR, JavaScript'siz.
+- Paket sürümleri `Directory.Packages.props`, çözüm `RentACar.slnx`.
 
-## 3. Çalışma modeli / güven sözleşmesi (EN ÖNEMLİ)
-Kullanıcı **C# kodunu incelemez**. Doğruluk şuradan gelir:
-1. **Testler** — her modül entegrasyon testiyle gelir (gerçek PostgreSQL).
-2. **Canlı parite** — uygulama çalıştırılıp gözle doğrulanır.
-3. **Bağımsız oracle ilkesi**: testteki *beklenen değerler*, kodu yazan mantıktan DEĞİL, elle kurulmuş senaryodan türetilir (ör. "3 gün × 100 = 300" sabiti, `BookingMath`'ten değil). Beklenen değeri asla rapor/servis kodundan üretme.
-4. **Küçük, gözden geçirilebilir PR'lar** — her biri ayrı commit.
-5. **Para tutan her PR için zorunlu adversarial inceleme**: ayrı bir ajan, kodu *çürütmeye* çalışır (işaret hatası, çok-döviz, idempotency, RLS sızıntısı, yetki) — canlı DB'ye karşı ampirik. Critical/High/Medium bulgu varsa düzeltilmeden commit yok.
+**Kodun dili İngilizce (kullanıcı kararı, 2026-12-26).** Sınıf, metot, değişken, dosya, test adı, yorum **ve veri alanları**
+(entity, kolon, JSON, form alanı) İngilizce. Türkçe kalan: kullanıcının gördüğü metin, belgeler, commit mesajları ve
+çevirisi olmayan resmî adlar (KDV beyanı, TC kimlik, KABİS, HGS gibi).
+Mevcut Türkçe alanlar toplu çevrilecek; sıradaki ilk büyük iş budur (`docs/KARARLAR.md` "Sıradaki işler"). O ana kadar da
+**yeni** alan İngilizce açılır, çevredeki Türkçe ad örnek alınmaz.
 
-**Süreç notları:**
-- Commit mesajları detaylı ve Türkçe (ne + neden + test özeti). Son satır: `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`.
-- Varsayılan dal `main`. Yeni iş için **önce feature branch** aç, sonra commit/push (kullanıcı onayıyla).
-- Tarihsel olarak push engelliydi → bundle ile teslim ediliyordu. **Artık Mac'te `gh` ile push açık** (origin = `github.com/BurakkYuce/Rent-A-Car-Service`).
+## 3. Çalışma modeli
+Kullanıcı C# kodunu incelemez. Doğruluk şuradan gelir:
+1. **Gerçek PostgreSQL'e karşı testler.** Her modül testiyle gelir.
+2. **Bağımsız oracle:** testteki beklenen değer elle kurulmuş senaryodan gelir ("3 gün × 100 = 300"), servis kodundan asla.
+3. **Çalıştırıp bakmak:** değişiklik gerçek uygulamada denenir. Arayüz işi, müşteri gibi baştan sona kullanılarak biter.
+4. **Para ve yetki değişikliğinde bağımsız inceleme:** kodu yazmayan bir ajan çürütmeye çalışır (`docs/para-incelemesi.md`).
+   Critical/High/Medium bulgu kapanmadan birleştirme yok.
+5. **Küçük, tek konulu PR.**
 
-## 4. Kilitli teknik kararlar (non-negotiable)
-### Çok-kiracılık (gün-0)
-- Her tenant verisi `ITenantOwned` (`Guid TenantId`).
-- **İki savunma katmanı**: (a) EF global query filter `HasQueryFilter(x => x.TenantId == TenantId)`; (b) **Postgres RLS** — her tenant tablosunda `ENABLE` + `FORCE ROW LEVEL SECURITY` + `tenant_isolation` policy.
-- **İki rol**: `racar_owner` (DDL/migration, RLS bypass edebilir — uygulama KULLANMAZ) ve `racar_app` (runtime, `NOSUPERUSER NOBYPASSRLS` — uygulama DAİMA bununla bağlanır).
-- Tenant, bağlantı başına `set_config('app.tenant_id', …)` ile taşınır (`TenantConnectionInterceptor`). RLS policy bunu `NULLIF(current_setting('app.tenant_id',true),'')::uuid` ile okur.
-- `Tenants` ve `Users` **platform tablolarıdır** (RLS yok; owner yazar, app okur).
+Akış:
+- Yeni iş `main`'den dal açılarak yapılır. Commit mesajı Türkçe: ne, neden, test özeti.
+  Son satır `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`.
+- Yerelde yalnız dokunulan şeyin testleri koşar; tam paket CI'da.
+- CI yalnız `scripts/pr-izle.sh <pr> 6 <sha>` ile izlenir, çıktısı okunur. Yeşil ve testli PR sormadan `main`'e birleştirilir,
+  ama **ayrı komutta**: `gh pr merge <no> --merge --match-head-commit <sha>`.
+- `gh` hesabı `BurakkYuce` olmalı (`gh auth switch --user BurakkYuce`).
+- **Depo herkese açık (kullanıcı kararı).** Commit, PR ve belgeye şifre, anahtar, müşteri verisi ya da rakip ürünün adı
+  yazılmaz; "referans sistem" denir. Testlerde sabit parola yok, çalışma anında üretilir (GitGuardian geçmişi de tarar).
+- Yayın kullanıcıya aittir: ajan `deploy/yayinla.sh` çalıştırmaz. Adımlar `docs/ops/ilk-yayin.md`.
+- Gerçek dış bağlantı (e-Fatura, KABİS, banka/POS) kullanıcıya sorulmadan açılmaz; kimlik bilgisi sohbete yazılmaz.
+- Aynı anda en fazla 4 ajan. Paralel derlemede `UseSharedCompilation=false DOTNET_CLI_USE_MSBUILD_SERVER=0`.
 
-### Para & muhasebe
-- `Money` = `readonly record struct (decimal Amount, string Currency, decimal Rate)`; `AmountInBase => Amount * Rate`.
-- **Çift-taraflı defter**: `AccountLedgerEntry` (`AccountType`, `AccountRef`, `Direction` Debit/Credit, `Money`, `SourceType`, `SourceId`). `LedgerAccountType`: Cari/Kasa/Banka/Gelir/Kdv/Gider. `LedgerDirection` **`AccountLedgerEntry.cs` içinde** (Domain.Entities, Enums'ta DEĞİL).
-- Her işlem **DENGELİ** küme yazar: `Σ Borç(base) == Σ Alacak(base)` — repo `PostAsync`/`LedgerPoster` bunu zorlar.
-- **Cari bakiye** = `Σ SignedBase` (Debit:+, Credit:−), AccountRef=cariId. Pozitif = müşteri borçlu.
-- Düzeltme **ters kayıtla** yapılır (silme/update yok). İdempotency: kısmi unique index + `UniqueViolation` yutma.
-- **DB-immutability**: fatura/defter gibi tablolarda `rc_prevent_mutation()` BEFORE UPDATE OR DELETE trigger.
-- **Boşluksuz sıra no** (per tenant): `SequenceAllocator.NextAsync(db, tenant, "XNo")` → `RZ-000001` vb. Insert ile AYNI transaction.
+## 4. Kilitli teknik kararlar
+### Çok kiracılık
+- Kiracı verisi `ITenantOwned` (`Guid TenantId`). İki bağımsız savunma: EF global filtresi (merkezî döngü ekler) ve
+  Postgres RLS (`ENABLE` + `FORCE` + `tenant_isolation`).
+- `racar_owner` yalnız migration; uygulama daima `racar_app` (`NOSUPERUSER NOBYPASSRLS`) ile bağlanır.
+- Kiracı kimliği bağlantı başına `set_config('app.tenant_id', …)` ile taşınır (`TenantConnectionInterceptor`).
+- `Tenants` ve `Users` platform tablosudur, RLS yok: owner yazar, app okur.
+- Migration `racar_owner` ile koşar ve RLS'e tabidir: düz `UPDATE` **sessizce 0 satır** değiştirir. Kiracı döngüsü kur,
+  etkilenen satırı say (`docs/ops/deploy-checklist.md` §10.2).
+
+### Para ve muhasebe
+- `Money(Amount, Currency, Rate)`, `AmountInBase = Amount × Rate`. TRY'de kur 1'den farklıysa reddedilir.
+- Çift taraflı defter `AccountLedgerEntry`. Her işlem dengeli küme yazar, `LedgerPoster` zorlar. Cari bakiye = Borç(+) − Alacak(−).
+- Kâr/zarar **yalnız defterden** okunur; kaynak belgenin tutarı rapora eklenmez (çift sayım).
+- Yeni tutar alanı bilgi alanıdır, deftere yazmaz (`docs/KARARLAR.md` genel politika).
+- Düzeltme ters kayıtla yapılır; fatura/defter tablolarını `rc_prevent_mutation()` tetikleyicisi korur.
+- **Çift gönderim:** aynı anahtar + aynı içerik sessiz başarı, aynı anahtar + farklı içerik 409 `mukerrer`. Uç uç liste
+  `docs/api/idempotency-envanteri.md`.
+- **Belge no** `{yyyy}{dd}{MM}{TT}{sss}` (`DocumentNo`); gün bir kez hesaplanır, sayaç kayıtla aynı transaction'dadır. Fatura no
+  GİB biçimindedir (seri + yıl + 9 hane). Numaraya göre **sıralama yapılmaz**, `CreatedAtUtc` kullanılır.
+- Kasa/banka eksiye düşebilir; bu bilinçlidir, engel eklenmez.
 
 ### Yetki
-- `UserRole`: Admin/Yonetici/Operator/Muhasebe. `Permission`: ManageUsers/OperationsWrite/FinanceWrite/ViewReports. Matris: `RolePermissions`.
-- Servis guard: `PermissionGuard.Require(user, Permission.X)` → `ValidationException`. Web ayrıca `RequirePermission`/`[Authorize(Roles=…)]` (çift savunma).
-- **Şube kapsamı**: `BranchScope.Effective(user)` → Operatör yalnız `AssignedBranch`'ini görür; diğerleri tümünü.
+- Roller Admin, Yonetici, Operator, Muhasebe. İzinler `ManageUsers`, `OperationsWrite`, `OperationsDelete`, `FinanceWrite`,
+  `FinanceReverse`, `ViewReports`. Matris `RolePermissions`; kullanıcı bazında istisna verilebilir.
+- Çift savunma: serviste `PermissionGuard.Require`, uçta `RequirePermission`. Her `/api/ui` ucunda `IzinMetadata` ya da `IzinMuaf`.
+- **Şube kapsamı** `BranchScope` tek kuraldır: operatör yalnız atandığı şubeyi görür. Şubeye bağlı kullanıcıya firma geneli
+  rapor kapalıdır.
 
-### PII / KVKK (F2 — blind-index)
-- Customer `TcKimlik/EhliyetNo/PasaportNo` at-rest **şifreli** (`*Enc`, `ISecretProtector`); düz-metin kolonlar legacy (uygulama YAZMAZ, açılışta `PiiBackfill` şifreleyip null'lar; ileride düşecek). Personel `TcKimlikEnc/MaasEnc` aynı desen.
-- TC benzersizliği+tam-eşleşme araması **blind-index**: `TcKimlikHash` (HMAC-SHA256, `IPiiHasher`), kısmi unique index `(TenantId, TcKimlikHash)`. Kısmi TC araması bilinçli YOK.
-- Anahtar `Pii:HmacKey` — **üretimde zorunlu** (Web/Api açılışta reddeder); dev/test sabit anahtar. Anahtar + DataProtection key-ring'i yedek kapsamında (bkz. `docs/ops/yedekleme.md`).
-- Okumalar `CustomerRepository.Decrypt` ile bellekte çözülür — tüketiciler düz değeri görür; DB'de yalnız cipher+hash.
+### Kişisel veri (KVKK)
+- TC, ehliyet, pasaport, maaş şifreli saklanır (`*Enc`, `ISecretProtector`). TC araması yalnız tam eşleşme (`TcKimlikHash`,
+  HMAC). `Pii:HmacKey` üretimde zorunlu; anahtar kaybı veri kaybıdır (`docs/ops/yedekleme.md`).
+- TC hiçbir API yanıtında dönmez. Anonim cari her listede, aramada, dosyada ve dış API'de maskelidir.
+- Loga, metrik etiketine ve `localStorage`'a kişisel veri yazılmaz.
 
-## 5. Yeni tenant-owned tablo ekleme reçetesi
-1. `Domain/Entities/X.cs` : `ITenantOwned, IAuditable`, `Id` Guid (ValueGeneratedNever), audit timestamp'leri.
-2. `AppDbContext`: `DbSet<X>` + config'i `Persistence/Configurations/` altında ilgili alan-dosyasına `internal sealed class XConfig : IEntityTypeConfiguration<X>` olarak ekle (kolon tipleri `numeric(19,4)`, `HasIndex (TenantId, doğal-anahtar) IsUnique`). **`HasQueryFilter` YAZMA** — `OnModelCreating`'deki merkezi döngü tüm `ITenantOwned` entity'lere tenant filtresini otomatik uygular (`ModelGuardTests` kapsamı doğrular).
-3. `dotnet ef migrations add AddX --project src/RentACar.Infrastructure --startup-project src/RentACar.Infrastructure`.
-4. **Migration'a RLS bloğunu ELLE ekle** (EF üretmez): `ENABLE`+`FORCE ROW LEVEL SECURITY` + `CREATE POLICY tenant_isolation … USING/WITH CHECK (NULLIF(current_setting('app.tenant_id',true),'')::uuid)` + `GRANT … TO racar_app`. (Mali belgeyse ayrıca immutability trigger; değilse tam CRUD grant.)
-5. `IXRepository` (Application) + `XRepository` (Infrastructure, `IDbContextFactory<AppDbContext>`, `AsNoTracking`).
-6. `XService` (Application) — doğrulama + guard + iş kuralı.
-7. DI: `Application/DependencyInjection.cs` (`AddScoped<XService>`) + `Infrastructure/DependencyInjection.cs` (`AddScoped<IXRepository, XRepository>`).
-8. Web (API): `src/RentACar.Web/Api/<Modül>/XApi.cs` — `/api/ui/v1` grubuna uçlar (`UiApiExtensions.MapUiApi` ya da `IUiApiEndpointRegistration`); her uçta `RequirePermission`/`IzinMetadata` ya da `IzinMuaf`; alt kayıtta üst kaydın şube kapsamı, kapsam kontrolü durum kontrolünden ÖNCE; alan hataları `errors[alan]`; uç sınırları (`numeric(19,4)`, varchar); tam değiştirme PUT'unda `surum` + 409 `cakisma`. Sonra `RACAR_OPENAPI_GUNCELLE=1` ile `UiApiOpenApiTests` ve frontend'de `npm run tipler`.
-9. SPA ekranı: `src/RentACar.Frontend/src/app/features/<modül>/` (çekirdek bileşenler, form seti, `TemelStore`; kurallar `src/RentACar.Frontend/AGENTS.md`), rota `pages.ts` (tembel parça), çeviri kendi i18n bloğunda (`npm run i18n:tipler`), menü `Api/Menu/MenuRegistry.cs`. Yıkıcı çağrı onaylı olmalı (`npm run yikici`, lint zincirinde).
-10. Test: `tests/…/XTests.cs` — bağımsız oracle (CRUD + benzersizlik + **tenant izolasyon** `racar_app` ile + yetki: başka şube 403, başka kiracı 404) + SPA Vitest/e2e.
+### Diğer
+- `/api/ui` hataları ProblemDetails + `kod`: `cakisma` (form korunur) ile `mukerrer` (kayıt yenilenir) farklıdır.
+- Yapılandırma yoksa entegrasyon stub'ı **başarı dönmez** (`IntegrationStubTests`).
+- JSON'dan sayfa ya da form üreten kurucu yapılmaz; ekran kodla yazılır.
+- Arayüzde, belgede ve yanıtta emoji yok.
 
-## 6. Mevcut durum (2026-10-29, PR #405 itibarıyla; ayrıntılı kontrol listesi `docs/roadmap/DEVIR.md` §1)
-**Tamam (ilk seri Faz 1–5, ~29 PR):**
-- İskelet: çok-kiracılık (RLS+FORCE), audit log, boşluksuz no, 2-aşamalı login, rol/yetki matrisi, şube kapsamı.
-- Araç, Cari, Rezervasyon→Kira→Teslim/Dönüş, çift-taraflı defter, Kasa/Banka (tahsilat/ödeme/virman/ters), Fatura (KDV), Gider.
-- Sigorta/MTV/Muayene + vade panosu, Ceza + HGS yansıtma, Araç satış + BAF, Servis/bakım.
-- Raporlar: kasa/banka defteri, gelir-gider, cari bakiye+yaşlandırma, filo doluluk, servis maliyeti.
-- Müsaitlik arama, detay sayfaları, liste arama/filtre/sayfalama, sözleşme/fatura yazdırma, denetim görünümü.
-- **Şube master** (PR #27, additive — metin alanları korundu, FK'ye çevrilmedi), **Teklif→rezervasyon** (PR #28), **Rezervasyon takvimi** (PR #29).
-- **Kira MEGA-FORMU** (2026-07-10, PR #28-#31, 1044 test): `/kiralar/yeni` + `/kiralar/{id}` TEK sözleşme ekranı (referans sistem Kiralama.Aspx paritesi; RentalDetail emekli). 8 ana sekme + Ayrıntılar'da 8 alt-sekme + sticky finans paneli (5 alt-sekme). Desenler: tek ana form tüm panelleri sarar (hidden attr — submit'e girer); ikincil işlem formları ana formun DIŞINDA + kontroller `form=` attribute'üyle (iç içe form yasak); sekme/ayna/arama JS'i `rc-kira-tabs.js` (hash deep-link `#sekme=`, gizli-panel `invalid` yakalama, `[data-mirror]` iki yönlü senkron flatpickr-farkındalıklı, datalist id-çözümü); CANLI hesap SUNUCU motorundan — `GET /kiralar/hesapla` (KiraHesapService→PricingService) + `GET /kiralar/donus-hesapla` (PreviewReturnAsync→ReturnMath), UI formül taşımaz. Açık kira güncelleme: `RentalService.UpdateOpenAsync` + `RentalUpdateInput` (whitelist TİP düzeyinde — para/tarih alanları tipte yok). RentalContract'a 31 bilgi kolonu (Kaynak fix dahil). TUZAKLAR: hash yazımı `location.pathname+search+'#'` ile (çıplak `#` Blazor'da base href'e çözülüp path'i köke düşürür); datetime-local prefill `.UtcDateTime` (binding AssumeUniversal — LocalDateTime basmak hayalet +1 gün uzatma üretiyordu); Personel dropdown `ListForSelectAsync` (OperationsWrite, PII'sız — ListAsync ManageUsers'lı, operatörde patlar).
-- **Araç ÖN MUHASEBE** (2026-07-13, PR #37-#42, 1085 test): (1) Karlilik ATIF düzeltmesi — fark faturası (`KaynakKiraId`), ServisYansitma, ceza RentalId-fallback gelirleri "(Atanmamış)"tan doğru araca (toplam değişmez, dağıtım düzelir). (2) **Araç Karnesi** `/raporlar/arac-karne/{id}` (finans-rol kapılı; Karlilik/VehicleList/VehicleDetail'den drill-down): defterden P&L (yıllık + kaynak/kategori kırılım %'li) + "neyi ne zaman" olay çizelgesi (`DeftereYansir` bayraklı; kira=faturalanmış-mı) + kurumsal KPI (Doluluk cap-100, RevPACD, ADR, km-maliyet, marj, ROI [satılmışta kapanış: satış gelirde−alım düşülür], geri-ödeme ayı [decimal, >1200→null — int-taşma dersi], TCO, gerçekleşen amortisman [satılmışta =AlimBedeli — kalıntı çift sayılmaz], EKONOMİK kâr) + `CostCalculationService` başabaş modeli. (3) **Filo Analiz** `/raporlar/filo-analiz`: TÜM filodan tohumlu satırlar (hareketsiz araç 0-P&L görünür; silinmiş "(bilinmeyen araç)" mutabakat satırı, kohort-dışı) + sıralama + yaş kohortu (gün-hassas ay). (4) Export'lar (`ScorecardExportCatalog`, test-edilebilir). DESENLER: P&L yalnız DEFTERDEN (kaynak-varlık tutarı asla toplanmaz → çift-sayım sıfır; karne==Karlilik parite testi kalıcı kilit); KPI'lar sahiplik-penceresi ÖMÜR-BOYU — sayfa dönem-filtresi P&L'i daraltır KPI'yı DARALTMAZ (karışık-payda yasak; ömür toplamları repo'dan ayrı döner); olay tutarları bilgi amaçlı brüt/native. TUZAKLAR: ledger'da VehicleId kolonu yok — gider `AccountRef`'te, gelir `SourceId`→kaynak-varlık→araç zinciriyle; `ServiceRecord` deftersiz (gerçek maliyet ayrıca Expense'le girer, yoksa gider-kategoride 0 görünür — doğru); dövizli ödeme uçları (Sigorta/Servis/Depozito/Satış) kur'u çağırandan alır default `1m` — yazma-yolu zaafı AÇIK İŞ (öneri: KurService'e bağla); oranlar yalnız POZİTİF paydayla (negatif dönem-neti yüzdesi yanıltır → null).
+## 5. Yeni kiracı tablosu ekleme reçetesi
+1. `Domain/Entities/X.cs`: `ITenantOwned, IAuditable`, `Id` Guid (`ValueGeneratedNever`).
+2. `AppDbContext`'e `DbSet<X>`, `Persistence/Configurations/` altına `IEntityTypeConfiguration<X>`; `numeric(19,4)`,
+   `(TenantId, doğal anahtar)` unique. **`HasQueryFilter` yazma**, merkezî döngü ekler (`ModelGuardTests`).
+3. `dotnet ef migrations add AddX --project src/RentACar.Infrastructure --startup-project src/RentACar.Infrastructure`
+4. **RLS bloğunu migration'a elle ekle** (EF üretmez): `ENABLE` + `FORCE ROW LEVEL SECURITY` + `tenant_isolation`
+   (`USING` ve `WITH CHECK`: `NULLIF(current_setting('app.tenant_id',true),'')::uuid`) + `GRANT … TO racar_app`.
+   Mali belgeyse değişmezlik tetikleyicisi de.
+5. `IXRepository` (Application) + `XRepository` (Infrastructure, `IDbContextFactory`, okumada `AsNoTracking`).
+6. `XService`: doğrulama, yetki guard'ı, iş kuralı.
+7. DI: `Application/DependencyInjection.cs` ve `Infrastructure/DependencyInjection.cs`.
+8. API: `src/RentACar.Web/Api/<Modül>/`. İzin, üst kaydın şube kapsamı (durum kontrolünden **önce**), alan hataları
+   `errors[alan]`, kolon sınırları, tam değiştirmede sürüm + 409 `cakisma`. Sonra `RACAR_OPENAPI_GUNCELLE=1` ile
+   `UiApiOpenApiTests` ve frontend'de `npm run tipler`.
+9. Ekran: `src/RentACar.Frontend/src/app/features/<modül>/`, rota `pages.ts`, menü `Api/Menu/MenuRegistry.cs`.
+10. Test: CRUD, benzersizlik, `racar_app` ile kiracı yalıtımı, yetki (başka şube 403, başka kiracı 404), ekran testi.
 
-- **"HEPSİ" SERİSİ** (2026-07-14/15, PR #43-#76, 1242 test — eksik/ertelenmiş işlerin tam kapanışı, 6 faz):
-  - **FAZ 1 para**: `ExchangeRateResolver` (açık kur>0 kazanır; null→TRY=1, değilse KurService; bulunamazsa gürültülü red — dövizli ödeme uçlarındaki `kur=1m` zaafı KAPANDI); depozito İRAT→Gelir (`DepozitoIrat` tablosu, karne atfı); AracKredi taksiti GERÇEK gider postlar (ExpenseType.Finansman, idempotent `kredi:{id}:taksit:{sira}`); kira-seviyesi `OzelKdvOran`/`DamgaVergisi` → fatura varsayılanı.
-  - **FAZ 2 analitik**: vade panosu araç boyutu + karne vade bloğu + bakım-km; **Tut/Sat sinyali** (3 kural: gider/İkinciEl>0.45, sınıf-ortalamasının 1.5 katı, km-maliyet trendi — `HoldSellCalculation` saf, eşikler `TutSat` appsettings-override); `SinifEndeks` + filo HAVUZ KPI (Σ havuz, ortalama değil); kalıntı projeksiyonu (azalan bakiye); `VehicleKmLog` zaman serisi (Dönüş/Servis/Manuel; dönem-km).
-  - **FAZ 3 fiyat motoru v1 tamam**: A0 kampanya-kodu çiti (kodlu kural otomatik seçime SIZMAZ — canlı bug fix); `GunHaftalik`(8-29)/`GunAylik`(30+) kademeleri; müşteri segment indirimi (`Customer.Sinif`+`RentalRule.MusteriSegment`, segment-birebir öncelik); Kaynak→Kanal bağlama (yalnız aktif `ReservationSource` eşleşirse); promosyon kodu (REPLACE, kapsam-dışı gürültülü red); genç/ek-sürücü + drop ücretleri = sistem `RentalAddOn` satırları (`SYS-*`, `FeeLineService`, BaseGross'a dokunmaz, önizleme==kayıt); tenant KDV varsayılan zinciri `kdvRate ?? OzelKdvOran ?? TenantSettings.VarsayilanKdvOrani ?? 0.20` + `KdvOranSnapshot` (net-mod kilidi); doluluk çarpanı (`DolulukFiyatKural` tablosu, CHECK≤50 + uygulama kemeri, rezervasyon-update'te surge atlanır).
-  - **FAZ 4 mega-form S2**: manuel provizyon yaşam döngüsü (`PreAuthStatus`, deftere yazmaz); **dönemsel faturalama** B1-B4 (`FaturaDonemi` planı [ProRata + kalan-yöntemi son dönem], kesim=fark-with-cap [`KaynakKiraId` unique → çift-faturalama yapısal imkânsız], StickyPanel dönem paneli + kes-ve-tahsil, `PeriodInvoiceJob` ayar-kapılı [`DonemselFaturalamaJob`/`DonemselOtomatikTahsilat` TenantSettings kolonları, default false]); **B2B Dış Hizmet Alımı** TAM DEFTERLİ (`DisHizmetAlimi`, gapless `DH-`, bedel Borç Gider[araç]/Alacak Cari + komisyon Borç Cari/Alacak Gelir, iptal ters-kayıt SourceType korunur; GelirGider İKİ YÖNLÜ netleme dersi); mega-form küçükleri (HGS listesi, doluluk kutuları, Opsiyon, Risk guard [giriş noktasında, onay rolü sunucuda], Ek Koşullar PDF); OTA 8 bileşen kolonu (`Reservation.Ota*`).
-  - **FAZ 5 Şube-FK yetki geçişi C1-C5 TAMAM** (#70-#74): `assigned_sube_id` claim çift-yazım → `BranchScope.BranchFilter`+`InScope` TEK kural → tüm liste yüzeyleri FK-farkındalı (ICS dahil) → booking belgelerinde türetilmiş `CikisSubeId` (`IOfficeScoped`+`OfficeBranchInterceptor`: CikisOfisi→Location→SubeId; composite FK; backfill; operatör artık şubesinin TÜM ofislerini görür — bilinçli genişletme) → **C5 daraltma: iki FK doluysa FK TEK BAŞINA karar verir** (rename-çakışması sızıntısı F2 kapalı; FK'sız satırda metin yolu KALICI). Adversarial kapanışları: `RentalAddOnService` + `QuotationService` tekil şube-guard'ları.
-  - **FAZ 6 genişlik**: `/tarife-aktar` toplu fiyat içe aktarım (Beklemede-çitli — onay kolonu enjeksiyonu yok sayılır, motor onaysızı seçmez); Home filo KPI şeridi (havuz Doluluk/RevPACD/ADR) + 6-ay gelir mini-trend (`GetAylikGelirTrendAsync`); `FleetNotificationGenerator` 2 yeni bildirim türü ("Bakım-Km" kalan≤1000 [sentetik anahtar: hedef-km Unix-saniye → döngü başına tek] + "Tut/Sat" ≥2 sinyal [ay-çıpası anahtar]) — rapor sayfalarıyla AYNI kaynaklar (`SharedQueries.PeriyodikServisAsync`/`TutSatHamAsync`).
-  - DESENLER: para PR'larında zorunlu adversarial inceleme (probe'lar kalıcı teste çevrilir); üreticiler servis DEĞİL `Uretici.RunAsync(db, tenant, now)` (yetki yüzeyi büyümez); paylaşımlı sorgular `SharedQueries`'da (O12a); guard GİRİŞ noktasında + rol doğrulaması SUNUCUDA.
+## 6. Kalıcı dersler (her biri gerçek bir hatadan)
+**Para ve eşzamanlılık**
+- Önce "bu anahtarla kayıt var mı", sonra bayatlık ve durum kontrolü. Ters sıra ikinci tahsilat yazdırdı.
+- Kontrol kilidin arkasında, yazmayla aynı transaction'da. Dışarıda kalan kontrol dönem tahsilatını ikiye katladı.
+- Deterministik anahtarda artan bir bileşen olmalı; yalnız tutar ve tarih iki meşru aylık tahsilatı birbirine yutturur.
+- Oranlar yalnız pozitif paydayla. Dönem süzgeci kâr/zararı daraltır, ömür boyu göstergeleri daraltmaz.
+- Araç kârlılığında gelir doğru araca atfedilir; "(Atanmamış)" satırı büyürse atıf bozulmuştur.
 
-- **BİLDİRİM OMURGASI** (2026-08-17): `ISmsService` artık **gerçek** — `TwilioSmsService` (WhatsApp ile AYNI Twilio hesabı; ayrı sağlayıcı sözleşmesi yok; gönderen önceliği tenant `SmsBaslik` → `Twilio:SmsFrom` → `Twilio:MessagingServiceSid`; teslim durumu SID ile doğrulanır). **E-posta sıfırdan açıldı**: `IEmailSender` portu + `MailKitEmailSender` (port 465→SslOnConnect, 587→STARTTLS; istisna sızmaz, Türkçe hata döner) + `NotificationChannelService` (tenant SMTP ayarını okur/çözer; **`TenantSettingsService` üzerinden GEÇMEZ** — o ManageUsers ister, bildirimi tetikleyen akışlar operatör/kullanıcısızdır). `TenantSettings`e `SmtpGonderenAdres`/`SmtpGonderenAd` eklendi (kimlik kullanıcı adı ≠ gönderen; SPF/DKIM gönderen adrese bakar). Ayarlar'a E-posta + SMS test butonları (WhatsApp testiyle aynı desen: gerçek kod yolu + teslim doğrulaması).
-- **MÜŞTERİ BİLDİRİMLERİ** (2026-08-17): `MesajSablon` (tenant × tür × kanal, tek şablon) + `GidenMesaj` (gönderim kaydı; **idempotency ŞEMADA** — `(TenantId,Anahtar)` unique). `CustomerNotificationService` TEK giriş: şablon çöz → yer tutucu doldur → **önce KAYIT sonra GÖNDERİM** (ters sırada çökme çift mesaj üretir) → durum kalıcılaştır. `TemplateFiller` saf: bilinmeyen yer tutucu AYNEN kalır (sessiz boşluk yerine görünür hata), e-postada DEĞERLER html-kaçışlı / şablonun kendi HTML'i korunur, SMS'te kaçış yok. `GidenMesaj.DegerlerJson` KRİTİK: şablon olay anında yoksa mesaj **Kuyrukta** bekler ve şablon yazılınca doğru içerikle gider — bu kolon olmasa kurulumun ilk günündeki tüm mesajlar kalıcı ölürdü. Durumlar: Kuyrukta/Gonderildi/Basarisiz/**IzinYok** (KVKK terminal). Tetikleyici: public talep → `TalepAlindi`; job → `TeslimHatirlatma` (yarın çıkış) + `IadeHatirlatma` (bugün dönüş) + kuyruk yeniden deneme (max 5, 3 günden eski denenmez). Hatırlatma anahtarı GÜN bileşeni taşır (yoksa çok günlük kirada tek mesaj çıkardı). Job yolu scoped servis kullanamadığı için `DirectMessageRepository`/`DirectSettingsRepository` var — mantık KOPYALANMAZ, aynı servis job'ın context'i üzerine kurulur. Ekran: `/mesaj-sablonlari` (ManageUsers). SMTP göndericisi Web'den **Infrastructure'a taşındı** (Web/Api/PublicSite üçü de kullanıyor).
-- **ÖDEME ADAPTÖRÜ — iyzico** (2026-08-17): `IPosService` **BARINDIRILAN ödeme sayfası** modeline göre yeniden şekillendi (`BaslatAsync`/`SonucAsync`/`KapatAsync`/`IptalAsync`/`IadeAsync`). Kart verisi sunucumuza UĞRAMAZ — doğrudan `/payment/preauth` ucu kart numarası ister, o yol PCI kapsamını üstümüze alacağı için BİLİNÇLİ kullanılmıyor (`RentalContract.cs:162` kararıyla tutarlı). Uç haritası sandbox'a karşı **AMPİRİK** doğrulandı: preauth `/payment/iyzipos/checkoutform/initialize/preauth/ecom`, auth `.../auth/ecom`, sonuç `/payment/iyzipos/checkoutform/auth/ecom/detail`, kapama `/payment/postauth`, iptal `/payment/cancel`, iade `/payment/refund`. TUZAKLAR: imza yükü SIRALI (`randomKey+uriPath+requestBody`) ve gövde BİREBİR aynı metin olmalı (yeniden serileştirme → "Geçersiz imza 1000"); imza küçük-harf HEX; `status=success` yalnız SORGU başarılı demek, ödeme başarısı `paymentStatus=="SUCCESS"` (karıştırmak ödenmemiş kiralamayı ödenmiş sayar); iade `paymentId` DEĞİL `itemTransactions[].paymentTransactionId` ister; tutar biçimi InvariantCulture nokta-ondalık (tr-TR virgül üretip isteği reddettirir); `basketItems` toplamı `price`a eşit olmalı; `itemType` `VIRTUAL`/`PHYSICAL` (VIRTUAL_PRODUCT → 5057). `IyzicoSignature` saf ve dokümandaki örnek başlıkla birebir kilitli. Kimlikler repo DIŞINDA (`~/.racar-iyzico.env`); `IyzicoLiveSandboxTests` kimlik yoksa ATLANIR (CI). **Para yoluna henüz BAĞLI DEĞİL** — provizyon/defter bağlama ayrı PR ve zorunlu adversarial inceleme.
-  **DÜRÜST STUB KURALI (kalıcı):** yapılandırma yokken hiçbir stub "başarılı" dönmez — SMS/POS/KABİS `false`'a çevrildi (e-Fatura zaten öyleydi). Sahte başarı kalıcı kayda yanlış yazdırır: sahte ETTN, var olmayan POS işlem referansı, yapılmamış KABİS bildirimi. `IntegrationStubTests` bunu port başına kilitler.
+**Tarih**
+- DB'ye giden her `DateTimeOffset` UTC; gün sınırı İstanbul takvimiyle (`TenantDay`). `+03:00` parametre bildirimleri beş
+  hafta durdurdu.
+- Test tarihleri tam saniyeye hizalı ve bugüne göre kurulur (Linux'ta 100 ns, Postgres'te 1 µs).
 
-- **CANLI KULLANIM DÜZELTMELERİ** (2026-08-26, 8 PR, 2566 test): kullanıcının canlı kullanımda bildirdiği 4 sorun.
-  - **"Durduk yere ana ekrana atıyor"** — ÜÇ bağımsız kök neden. (1) `<meta http-equiv="refresh">`: Blazor enhanced navigation GERÇEK belge navigasyonu yapmadığı için (pushState) tarayıcının bekleyen refresh'i İPTAL OLMUYOR ve kullanıcıyı terk ettiği sayfaya geri fırlatıyordu — kira formunun ortasında, tüm veriyle. Yerine `rc-tazele.js` + `data-rc-tazele="<sn>"`: zamanlayıcı JS'te, `enhancedload`'da clearTimeout. Kullanıcı bir alana YAZIYORSA tazeleme ertelenir. **META-REFRESH ARTIK YASAK** (`KacakYonlendirmeTests` çiti). (2) `<base href="/">` altında `href="."` ve `href="#"` KÖKE çözülüyor — hata bandındaki "Yenile" ve kira formundaki "Yazdır" böyleydi; çıplak `.`/`#` de yasak (aynı çit). (3) yetkisiz POST → 403 → `AccessDeniedPath="/login"` → kullanıcı ZATEN girişli → `Login.razor` onu `/`'a atıyor. Artık `/yetkisiz` sayfası; karar `Identity/PermissionRedirect.cs`'te SAF fonksiyon (Program.cs test edilemez).
-  - **Yetki sızıntısı (üçüncü kök nedenin KAYNAĞI)**: grup kapısından dar izin isteyen uçların düğmeleri grup izniyle gate'lenmişti. Yapısal tarama elle bulunan 13'ten fazlasını, **17** buldu — kaçırdığım varyant: operasyon grubunda oturup `FinanceWrite` isteyen uçlar (`/arac-kredi/create`, `/servisler/kalem`, `/regulasyon/muayene`), operatör FORMU doldurup gönderiyor sonra 403 yiyordu. `UcIzinKapsamaTests` kalıcı çit (kaynak taraması; `EndpointDataSource` yolu tüm DI'yı şart koştuğu için reddedildi). `RequirePermission` artık `IzinMetadata` da yazıyor. TUZAK: tek regex ile "MapPost→RequirePermission" aralığı yakalamak ÇALIŞMAZ, örtüşmeyen eşleşmeler aradaki uçları yutar (ilk denemede 17 yerine 3 bulundu) → her uç BİR SONRAKİ uç başlangıcına kadarki pencerede incelenir.
-  - **İşlem sonucu bildirimi**: 335 POST ucundan yalnız ~67'si başarı sinyali veriyordu. `Common/Sonuc.cs` (Tamam/Hata; `?` vs `&`, kaçışlama, fragment DAİMA sonda) + MainLayout'ta `position:fixed` şerit + `rc-bildirim.js` (5 sn, tıkla-kapat, `bilgi` parametresini URL'den düşürür). **Anahtar `ok` DEĞİL `bilgi`**: 27 sayfa hâlâ `?ok=1` okuyup kendi mesajını basıyor; farklı anahtar sayesinde bir uç geçtiğinde yerel mesaj kendiliğinden susuyor → 158 sayfada SIFIR düzenleme, sıfır çift-render. Ana akış ~60 uç bağlandı, kalan ~275 tek satırla eklenebilir. TUZAK: MainLayout routable DEĞİL → `[SupplyParameterFromQuery]` orada ÇALIŞMAZ, query `Nav.Uri`'den okunur.
-  - **Kabuk (scroll + "taban")**: gördüğü şey footer değildi (uygulamada hiç yok) — `.app` grid satırı içerikle uzarken `.sidebar` `height:100vh`'de kalıyor, sol kolonun altında arka plan şeridi bırakıyordu. Klasik app-shell: `.app{height:100svh;overflow:hidden}` + `.sidebar{height:100%}` + `.main{overflow-y:auto}`. **@media print İSTİSNASI ZORUNLU** (`.app,.main{height:auto;overflow:visible}`) — yoksa çok sayfalı sözleşme TEK SAYFAYA kırpılır (Playwright `emulateMedia` ile ölçüldü: ekran 720px, yazdırma 1845px).
-  - **BELGE NUMARASI YENİ DESEN**: `{yyyy}{dd}{MM}{TT}{sss}` — 26.08.2026 kira sözleşmesi = `2026260801001`. `Domain/Common/DocumentNoType.cs` (17 tür, değer = 2 haneli tip kodu, **KALICI**, 18-20 rezerve; ad "BelgeTuru" DEĞİL çünkü `Domain.Enums.BelgeTuru` PDF şablon türü) + `DocumentNo.cs` (saf) + `Infrastructure/TenantDay.cs` (İSTANBUL günü, UTC değil) + `DocumentNoGenerator.cs`. Günlük sıfırlama SAYAÇ ANAHTARINA gömülü tarihle (`"01:20260826"`) — `SequenceAllocator` ve `TenantSequences` şeması DEĞİŞMEDİ, sıfırlama kodu YAZILMADI (yarış koşulu kaynağı olurdu). **EN KRİTİK SATIR**: gün TEK KEZ hesaplanıp hem anahtarı hem metni besler; iki kez hesaplansa gece yarısı çift numara üretirdi. `BAF-` çakışması bitti (HasarDosyasi 11, Baf 12 ayrı). Tahsilat(05)/Tediye(06) ayrı sayaç.
-  - **FATURA AYRI — GİB FORMATI**: e-Fatura/e-Arşiv numarası 16 hane ZORUNLU: seri(3)+yıl(4)+sıra(9) → `RNT2026000000001`; sıra HER YIL 1'den başlar, her seri kendi içinde boşluksuz. 13 haneli desen bunu karşılamıyor. `TenantSettings.FaturaSeriKodu` (varsayılan `RNT`; ayar satırı LAZY oluştuğu için zorunlu tutmak fatura kesmeyi bozardı — seri firmanın SERBEST seçimi, GİB harfleri belirlemez, bu yüzden varsayılan dürüst-stub kuralıyla çelişmez). Ayar DOLU ama biçimsizse gürültülü red.
-  - **SIRALAMA DERSİ**: `yyyyddMM` kronolojik SIRALAMAZ (20262608 vs 20260109) ve 999 taşmasında `"1000"<"999"`. Numaraya göre "en yeni" sıralayan 7 yer `CreatedAtUtc`'ye taşındı. Fatura No≥/No≤ aralık süzgeci KALDIRILDI (karışık formatta "aralık" tanımsız) — yerini tarih aralığı + metin araması aldı.
-  - **CSV**: 11+ haneli TAMAMI RAKAM dizeler `="…"` ile yazılıyor (belge no/TC/telefon Excel'de bozuluyordu). Parasal değerler bu yoldan GEÇMEZ. Sıra tuzağı: `="…"` `Quote`'tan geçmemeli.
-  - **MEVCUT KAYITLAR DOKUNULMADI**: eski numaralar harf içerir, yeni genel desen tamamı rakam → iki uzay kesişemez, `(TenantId, No)` unique güvende. Testlerde `DocumentNoOracle` (üretim kodunu ÇAĞIRMAYAN ikinci uygulama) + gece yarısı için iki-gün toleransı.
+**Form ve doğrulama**
+- Guard giriş noktasına konur, sonraki adıma değil; yoksa eskiyen kayıt akışta kilitlenir.
+- "Bu form o alanı göndermiyor" yorumu bayatlar; güvence kodda guard olarak durur.
+- Bir alanı bağlarken onu yazan **bütün** formları tara. Formu değiştirmeden iki kez kaydet, hiçbir alan kaymamalı.
+- Personel seçim listesi `ListForSelectAsync`'ten gelir (kişisel veri taşımaz, operatörde çalışır).
+- Tam değiştirme isteği sürüm taşır; bayat sekme başkasının para değişikliğini sessizce ezmişti. Kolon sınırı uçta denetlenir.
+- Kayıt için müşteri ve araç varlığı servis girişinde denetlenir (`BookingPartyCheck`).
 
-- **DEVAM (2026-08-27, 2 PR, 2577 test):**
-  - **ValidationException artık 500 DEĞİL**: sayfa render'ında (OnInitializedAsync) atılan doğrulama hatası boru hattına çıkıp 500 üretiyordu — operatör kapsam dışı kirayı açınca böyleydi. `Common/ValidationErrorMiddleware` + `/hata` sayfası: sayfa isteği → 302 `/hata?mesaj=`, JSON bekleyen → 400 `{ok:false,hata}` (fetch 302'yi izleyip HTML alır ve SESSİZCE bozulurdu), gövde başladıysa/`/hata`nın kendisiyse yeniden fırlat. **YALNIZ ValidationException** yakalanır — gerçek arıza 500 kalmalı, aksi halde middleware bugları gizler (test kilitliyor). `ValidationException`'ın kendi XML dokümanı zaten "500 değil" diyordu; sözleşme artık sayfa yolunda da tutuluyor.
-  - **Bildirim şeridi tüm modüllerde**: kalan 79 uç + 44 paylaşımlı `Run`/`Act` yardımcısı bağlandı (61 uç dosyası). Platform (ayrı layout — şerit MainLayout'ta), PublicSite, Identity bilinçli dışarıda. Mesaj uç adından türetilir.
-  - **BETİKLE TOPLU DÖNÜŞÜM ÜÇ SINIF HATA ÜRETTİ** (hepsi düzeltildi + çitlendi): (1) guard/catch dalına başarı mesajı — "dosya seçilmedi"yken "Araçlar içe aktarıldı." diyordu → `BasariMesajiDogruDaldaTests`; (2) son `MapPost` penceresi EOF'a taşıp paylaşımlı yardımcıyı yuttu → aksesuar EKLERKEN "Kayıt silindi." (canlıda görüldü), yardımcılara `mesaj` parametresi eklendi; (3) **PR-4'ten kalan çift render** — `VehicleGroupList`/`BranchList` zaten `?bilgi=` okuyup yerel basıyordu, global şeritle mesaj iki kez görünüyordu → `BilgiTekKaynakTests` (hem "sayfa okumaz" hem ters yönde "layout okur").
-  - **DERS**: merkezî mekanizma eklerken "bu anahtarı kim OKUYOR" sorusu "kim YAZIYOR"dan önemli. Betikle toplu dönüşümde başarı/başarısızlık dalları makine tarafından ayırt edilemez — çıktı mutlaka gözden geçirilmeli.
-
-- **ANGULAR GEÇİŞİ BAŞLADI (2026-09-21):** canlıda iki kök sorun ölçüldü — (1) 148 Blazor sayfasının hiçbiri Blazor form mekanizmasını kullanmıyor; 334 POST ucu hata olunca `Redirect("?hata=…")` yapıp yazılanları siliyor (kira formunda 172 alan); (2) statik SSR'de tarayıcıda durum tutulamadığı için tasarım tavanı. Karar: Angular 21, kullanıcının kendi Revlo projesinden (`~/Desktop/revlo-market-ai/revlo-angular`) yalnız sağlam parçalar yapraktan köke seçilerek taşınır (kopyala-buda DEĞİL: kalite kapıları kırık, çekirdek otel/ses/Firebase'e bağlı). Plan ve kilitli kararlar `docs/roadmap/README.md`; iki adversarial turda doğrulanan tuzaklar orada (`IslemAnahtari` uuid, deterministik `CollectionKey` önceliği, `/app` anonim kabuk, sunucuda npm yok, `cakisma` ≠ `mukerrer`).
-
-- **F0.2 — Blazor son kritik düzeltmeler (2026-09-21; Blazor F13'e kadar canlı, bu kurallar geçerli):** `data-confirm` artık GÖNDEREN DÜĞMEDE de çalışır (eskiden yalnız `<form>`'daydı — 6 geri alınamaz işlem onaysız geçiyordu); yıkıcı POST formu onaysız olamaz (`YikiciFormOnayTests` etiket etiket tarar + gerekçeli `OnayZorunluYollar`). POST formlarında global gönderim kilidi (`rc-ui.js`): kilit ERTELENİR (gönderen düğmenin name/value'su düşmesin), `target=_blank` atlanır, sayfa değiştirmeyen yanıtlar için ~10 sn emniyet çözmesi; muafiyet `data-kilit="yok"`. Giriş → `/` + güvenli `ReturnUrl` (`PermissionRedirect.GuvenliDonus`, yalnız GET'te taşınır, indirme ucu dönüş olamaz). `td/th.num` sağa yaslı. 404/500 Türkçe. Panel: gecikmiş dönüş varsa varsayılan sekme Gecikmiş (`PanelTab`).
-
-- **F1 — `/api/ui/v1` temeli TAMAM (2026-09-21, PR #238–#245):** hata sözleşmesi `ValidationException` alt tipleri — `NoPermissionException` (403 `yetki_yok`), `DuplicateOperationException` (409 `mukerrer`), çakışma istisnaları (409 `cakisma`); `Web/Api/UiError.cs` kod tablosu (+`xsrf_gecersiz`). **xUnit `Assert.ThrowsAsync<T>` birebir tip eşler** — yetki reddini `ThrowsAsync<NoPermissionException>` ile bekle. Mükerrer sınıflandırması KISIT ADIYLA (`IdempotencyConstraint`: `_IslemAnahtari`/`_Anahtar`/`_Idem` + iki açık ad). `/api/ui`: JSON ProblemDetails, CSRF her ortamda (`X-XSRF-TOKEN`), `no-store`, pilot kapısı (`TenantSettings.YeniArayuzPilot`), her uçta `IzinMetadata`/`IzinMuaf` (yapısal test). Idempotency envanteri `docs/api/idempotency-envanteri.md`: sessiz başarı YALNIZ hedef+tutar birebir aynıysa, farklı içerik → 409. Testlerde SABİT KİMLİK BİLGİSİ YOK (GitGuardian; seed parolası canlı bir hesapla aynı) — kullanıcıyı çalışma anında rastgele parolayla üret (`WebFixture`).
-
-- **F13 — BLAZOR SÖKÜLDÜ, ANGULAR GEÇİŞİ KAPANDI (2026-09-26, #348–#351):** F4–F12 kodu ve kesişleri main'de; F13.0 karar kaydı + F12 kesiş (#348), F13.1a 145 `@page` rotası + 345 form yazma ucu (#349; yapısal çitler SPA'ya: `scripts/yikici-onay-denetimi.mjs`, `NonApiEndpointAuthorizationTests`), F13.1b kabuk + pilot kapısı + 301 + SPA'ya bağlı giriş/yetki/hata yolları (#350), F13.2 belgeler. Pilot doğrulaması beklenmeden (kullanıcı kararı); **canlıya yayın F2.2 sunucu adımlarından sonra**. Yukarıdaki F0.2 maddesindeki Blazor kuralları (data-confirm, rc-ui.js kilidi, `YikiciFormOnayTests`) tarihseldir — karşılıkları SPA'da.
-
-- **GEÇİŞ SONRASI (2026-09-30 – 10-29, #353–#405) — canlıya yayın HÂLÂ YOK (kullanıcı kararı):**
-  - **Firma sitesi (PublicSite) temaları:** firma kimliği + kontrast güvenceli palet (#353), SEO (#354, #359), tema altyapısı (`SiteTemasi`, `?tema=` önizleme, slotlar; #355–#358, #386), **palet altyapısı** (tema başına hazır renk setleri + firmanın ana rengi, #387), firma bilgi alanları (#399), dolu + saatli arama formu ve WhatsApp bağlantısı (#400). Yeni temalar **Anahtar** (varsayılan, #401), **Kıyas** (#403), **Paket** (#404); eski temalar (Pazar/Rota/Vitrin) söküldü, kayıtlı değerler kalıcı eşleme + veri migration'ıyla yeni temalara geçer (#405). Sözleşme `src/RentACar.PublicSite/Components/Themes/README.md`.
-  - **Kabul testi düzeltme serisi (2026-10-04, #361–#383):** fiyat/para (#361, #362, #365, #368), araç/kira kuralları, rapor ve export KVKK maskesi, yetki (OperationsDelete, rol/şube güncelleme, şube adı tek kural), SPA düzeltmeleri.
-  - **KABİS iç akış (#393)** ve **e-Fatura/e-Arşiv altyapısı (#394)** kimliksiz: kuyruk, ayarlar, durum; gerçek adaptör YOK. e-Fatura'da `TestGonderildi` ≠ gönderildi; adaptör öncesi Low bulguları kapandı (#410, #414).
-  - **HGS (#391, PARA)** dosyadan içe aktar + eşleştir + yansıt ve **Blazor dönemi saat kayması veri düzeltmesi (#397)** (kapılı, geri alınabilir). **Canlıda HGS'den önce `docs/ops/blazor-saat-kaymasi.md` §5 adım 6 doğrulaması ŞART** (kayık veriyle HGS yanlış kiraya borç yazar).
-  - **Yetki tur 3 (#395):** şube yazmaları yalnız Admin, dönem kilidini açmak FinanceReverse.
-  - **`docs/harita.md` (#398):** "X nerede?" sorusunun tek giriş noktası.
-  - Satış (pazarlama) sitesi ayrı repo: `github.com/BurakkYuce/rentpro-site`.
-
-**Bilerek ertelendi (kullanıcı kararıyla):**
-- **Gerçek entegrasyonlar** (e-Fatura/GİB, gerçek HGS/banka/POS) — **stub**; kimlik/credential gerektirir, açmadan önce kullanıcıya sor. (SMS ve e-posta 2026-08-17'de kapandı.)
-- **Canlı referans sistem kuruş-kalibrasyonu** (fiyat motoru oranlarının canlıyla birebir doğrulanması).
-
-**Eksik (genişlik) — 2026-08-06 canlı taramasıyla ÖLÇÜLDÜ:** canlıda 156 ekran; bizde **6 tam · 28 kısmi · 48 yok · 57 para-sınıfı · 5 erişilemez · 8 canlıda-bozuk · 4 doğrulanamadı**. Eksiklerin çoğu ekranın hiç olmaması değil **alan derinliği**; çekirdek akış (araç→müşteri→rezervasyon→kira→dönüş→fatura→tahsilat) uçtan uca çalışıyor. Taramanın kaynağı `docs/parite` klasörü depodan ve `main` geçmişinden çıkarıldı; yukarıdaki sayılar o günkü ölçümdür. Ekleme reçetesi §5.
+**Test ve süreç**
+- "Bazen kırmızı" para testi gerçek hata olabilir: yeniden koşmadan önce nedenini bul.
+- Açılış uyarılarını say; 200 dönmesi yetmez.
+- `ThrowsAsync<T>` tipi birebir ister; yetki reddi `NoPermissionException`.
+- Betikle toplu değişiklikten sonra çıktıyı gözle tara; başarı ve hata dalı makineye aynı görünür.
+- İnceleyen ajan yerel `racar` veritabanına yazmaz.
 
 ## 7. Yerelde çalıştırma (Mac)
-Önkoşul: .NET 10 SDK + PostgreSQL (Homebrew `postgresql@15` çalışıyor).
 ```bash
-# postgres çalışmıyorsa:
-brew services start postgresql@15
-# roller + db + grant (tek seferlik, idempotent) — bkz. scripts/db-init-roles.sql + bu reçete
-# (racar_owner / racar_owner_pw, racar_app / racar_app_pw, db racar)
-# migration + seed açılışta otomatik:
-ASPNETCORE_URLS=http://localhost:5220 dotnet run --project src/RentACar.Web
+brew services start postgresql@15                      # roller: scripts/db-init-roles.sql
+ASPNETCORE_URLS=http://localhost:5220 dotnet run --project src/RentACar.Web   # migration + seed açılışta
 ```
-**Bağlantı (appsettings.json):** runtime = `racar_app`, migrator = `racar_owner`, db `racar`, port 5432.
-**Giriş (seed):** firma `yucerent` / kullanıcı `umit` (Admin) ve `operator` (Operatör); firma `demo` / `umit` (Admin). **Parola repoda YOK** (eski sabit parola gerçek bir dış sistemle çakışıyordu; `SabitParolaYokTests` çiti): `Seed:Parola` user-secret'ı (`dotnet user-secrets set Seed:Parola '<parola>' --project src/RentACar.Web`, ya da ortamda `Seed__Parola`) verilirse o; verilmezse Development'ta ilk kurulumda rastgele üretilir ve açılış logunda `Seed kullanıcı parolası: …` WARNING satırı olarak BİR KEZ basılır. Seed yalnız BOŞ DB'de koşar → mevcut kullanıcıların parolası hiçbir açılışta değişmez. Development dışında `Seed:Parola` yoksa demo firma/kullanıcı hiç oluşturulmaz. **Arayüz:** `http://localhost:5220/app/` (Angular derlemesi gerekir — `src/RentACar.Frontend/AGENTS.md` yerel çalıştırma bölümü, `Spa:Dizin`); kök ve eski Blazor adresleri oraya 301 verir. Platform konsolu (`/app/platform`, eski `/platform` 301): kullanıcı `admin`; `Platform:AdminPasswordHash` yoksa parola her açılışta üretilip `Platform operatörü parolası` WARNING satırında basılır.
+- Arayüz `http://localhost:5220/app/`; önce `src/RentACar.Frontend` içinde `npm run watch` (Node 22).
+- Giriş: firma `yucerent`, kullanıcı `umit` (Admin) ya da `operator`. Parola depoda yok: `Seed:Parola` user-secret'ı, verilmezse
+  ilk açılış logunda bir kez basılır. Seed yalnız boş veritabanında koşar.
+- Platform konsolu `/app/platform`: kullanıcı `admin`, parola açılış logunda (`Platform:AdminPasswordHash` yoksa).
 
 ## 8. Test
 ```bash
 RACAR_TEST_PG_ADMIN="Host=localhost;Port=5432;Username=burak;Database=postgres" \
-  dotnet test RentACar.slnx -c Debug
+  dotnet test tests/RentACar.IntegrationTests -c Debug --filter "FullyQualifiedName~<Sınıf>"
 ```
-- `PostgresFixture` test başına gerçek DB + roller (RLS dahil) kurar; `[Collection("postgres")]`.
-- `host.ScopeFor(tenant, userId, userName, role=Admin, assignedBranch)` ile servis çağır.
-- İzolasyon testleri MUTLAKA `racar_app` ile bağlanır (fixture öyle ayarlı).
-- `RACAR_TEST_PG_ADMIN` superuser admin bağlantısı (Mac'te kullanıcı adın superuser, ör. `burak`, trust auth).
+- `PostgresFixture` gerçek veritabanı ve rolleri kurar; `[Collection("postgres")]`.
+- Servis çağrısı `host.ScopeFor(tenant, userId, userName, role, assignedBranch)`. Yalıtım testi mutlaka `racar_app` ile.
 
-## 9. Sıradaki iş
-**"X nerede?" sorusu:** önce `docs/harita.md` (konu → dosya), satır yoksa `graphify query "<soru>"`, en son grep.
-
-**KALDIĞIN YER: `docs/roadmap/DEVIR.md`** — güncel durum kontrol listesi (bitti / açık PR'lar / sırada / kullanıcı kararları), bir PR'ı baştan sona yürütme adımları, para PR'ı adversarial şablonu ve bu geçişte ödenmiş kalıcı dersler. Boş bağlamla başlıyorsan önce onu oku; kısayol `/roadmap-devam` becerisi (`.claude/skills/roadmap-devam/`). CI izleme yalnız `scripts/pr-izle.sh` ile (merge ayrı komutta).
-
-**Ana hat: Angular geçiş roadmap'i** — `docs/roadmap/README.md`. G0 ✔; F0 (hazırlık) → F1 (API temeli) → F2 (frontend iskeleti; F2.1 F1'le paralel) → F3 (çekirdek) → F4 (pilot: Panel + Kira) → F5–F12 (modüller) → F13 (Blazor söküm). 60 PR. Her işte önce ilgili `docs/roadmap/F*.md` dosyasını oku; Exit kriterleri dışına çıkma. Faz sayfa listeleri `scripts/roadmap-envanteri.py` ile üretildi (taban 2026-09-21; yeniden üretilmez).
-
-Geçişten bağımsız açık işler: `docs/KARARLAR.md` "Açık işler" — gerçek entegrasyonlar (kimlik gerekir; açmadan önce kullanıcıya sor), canlı referans sistem kuruş-kalibrasyonu, FAZ-24/50/51/74 kararları.
+## 9. Nereye bakılır
+| Soru | Yer |
+|---|---|
+| "X nerede?" | `docs/harita.md`, satır yoksa `graphify query "<soru>"`, en son arama |
+| Verilmiş kararlar, sıradaki ve açık işler | `docs/KARARLAR.md` |
+| Sistemin bütünü nasıl çalışıyor | `docs/MIMARI.md` |
+| Arayüz kuralları, panelin görünümü | `src/RentACar.Frontend/AGENTS.md`, `docs/tasarim/TASARIM-DILI.md` |
+| Firma sitesi temaları | `src/RentACar.PublicSite/Components/Themes/README.md` |
+| Kurulum, yayın, yedek, izleme | `docs/ops/` |

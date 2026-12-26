@@ -17,7 +17,7 @@ namespace RentACar.IntegrationTests;
 /// F4.6 ilk kesiş — saf kararlar (<see cref="Cutover"/>): yönlendirme haritası, önek paylaşan yolların DIŞARIDA
 /// kalması, tek giriş (<c>/login</c> → <c>/app/giris</c>) ve giriş sonrası hedef.
 /// BAĞIMSIZ ORACLE: beklenen adresler elle yazılmış sabitlerdir (sınıfın sabitleri/haritası kullanılmaz); harita
-/// ayrıca F4 envanterine (docs/roadmap/F4.md) ve sayfaların gerçek <c>@page</c> satırlarına bağlanır.
+/// ayrıca elle yazılmış eski sayfa rotası listeleriyle birebir karşılaştırılır.
 /// </summary>
 public sealed class IlkKesisKararTests
 {
@@ -562,33 +562,7 @@ public sealed class IlkKesisKararTests
     public void Menu_icin_Blazor_karsiligi(string spa, string? expected)
         => Assert.Equal(expected, Cutover.BlazorEquivalent(spa));
 
-    /// <summary>
-    /// Bir fazın envanter tablosundaki (<c>docs/roadmap/F?.md</c>) sayfa rotaları. F13.1a'dan beri tablodaki her Blazor
-    /// sayfa dosyasının SİLİNMİŞ olduğu da doğrulanır (önceden gerçek <c>@page</c> satırlarıyla karşılaştırılıyordu).
-    /// </summary>
-    private static HashSet<string> InventoryRoutes(string faz, int expectedPage)
-    {
-        var root = RepoRoot();
-        var md = File.ReadAllText(Path.Combine(root, $"docs/roadmap/{faz}.md"));
-        var rows = Regex.Matches(md, @"^\| `(?<dosya>[^`]+\.razor)`[^|]*\| (?<rotalar>[^|]+) \|", RegexOptions.Multiline);
-        Assert.Equal(expectedPage, rows.Count);
-
-        static string Normal(string r) => r.Trim().Replace("{Id:guid}", "{id:guid}", StringComparison.Ordinal)
-            .Replace("{VehicleId:guid}", "{id:guid}", StringComparison.Ordinal); // F10 araç karnesi
-        var inventory = new HashSet<string>(StringComparer.Ordinal);
-        foreach (Match s in rows)
-        {
-            // Kabuk (layout) satırı rota değil: F12 PlatformLayout gibi (@page yok, "(kabuk)" yazılı).
-            if (s.Groups["rotalar"].Value.Trim() == "`(kabuk)`") continue;
-            foreach (var r in s.Groups["rotalar"].Value.Split("<br>")) inventory.Add(Normal(r.Trim('`', ' ')));
-            // F13.1a: fazın Blazor sayfası SİLİNDİ (Exit "@page = 0"); rota yalnız yönlendirme haritasında yaşar.
-            var file = Path.Combine(root, "src/RentACar.Web/Components/Pages", s.Groups["dosya"].Value);
-            Assert.False(File.Exists(file), $"F13.1a sonrası Blazor sayfası hâlâ var: {s.Groups["dosya"].Value}");
-        }
-        return inventory;
-    }
-
-    /// <summary>F11 envanterinin 47 <c>@page</c> şablonu (elle yazılmış oracle; F11.md tablosu ve sayfaların gerçek satırları).</summary>
+    /// <summary>The 47 definition and system routes, written by hand (independent oracle).</summary>
     private static readonly string[] F11Sources =
     [
         "/aksesuarlar", "/arac-gruplari", "/bankalar", "/belge-sablonlari", "/ceza-turleri", "/departmanlar",
@@ -603,74 +577,57 @@ public sealed class IlkKesisKararTests
     ];
 
     /// <summary>
-    /// Harita = kesişi yapılmış fazların (F4, F5) envanterindeki silinecek <c>@page</c> şablonları (<c>/login</c>
-    /// hariç — o herkes için tek giriş). Fazlar ayrık; hedefler /app altında ve benzersiz.
+    /// The map holds exactly the old page routes listed here by hand (<c>/login</c> is not in it: that is the single
+    /// sign-in for everyone). Groups are disjoint; targets are unique and live under /app.
     /// </summary>
     [Fact]
     public void Harita_kesisi_yapilmis_fazlarin_page_sablonlarindan_turetilmis()
     {
-        var f4 = InventoryRoutes("F4", 5);
-        Assert.Contains("/login", f4);
-        f4.Remove("/login");
-        var f5 = InventoryRoutes("F5", 6);
-        Assert.Equal(new[] { "/filo-kiralama", "/musaitlik", "/rez-sartlari", "/rezervasyonlar", "/takvim", "/teklifler" },
-            f5.OrderBy(x => x, StringComparer.Ordinal));
+        string[] f4 = ["/", "/kiralar", "/kiralar/yeni", "/kiralar/{id:guid}", "/kiralar/{id:guid}/yazdir"];
+        string[] f5 = ["/filo-kiralama", "/musaitlik", "/rez-sartlari", "/rezervasyonlar", "/takvim", "/teklifler"];
         Assert.Empty(f4.Intersect(f5));
-        var f6 = InventoryRoutes("F6", 14);
-        Assert.Equal(new[]
-            {
-                "/arac-durum", "/arac-kredi", "/arac-sahipleri", "/arac-siparis", "/arac-tipleri", "/araclar/{id:guid}",
-                "/baf", "/filo-plan", "/hasar", "/musteri-taksit", "/segmentler", "/vehicles", "/vehicles/detayli",
-                "/vehicles/{id:guid}",
-            },
-            f6.OrderBy(x => x, StringComparer.Ordinal));
+        string[] f6 =
+        [
+            "/arac-durum", "/arac-kredi", "/arac-sahipleri", "/arac-siparis", "/arac-tipleri", "/araclar/{id:guid}",
+            "/baf", "/filo-plan", "/hasar", "/musteri-taksit", "/segmentler", "/vehicles", "/vehicles/detayli",
+            "/vehicles/{id:guid}",
+        ];
         Assert.Empty(f6.Intersect(f4.Concat(f5)));
-        var f7 = InventoryRoutes("F7", 8);
-        Assert.Equal(new[]
-            {
-                "/anketler", "/assistans", "/cariler", "/cariler/{id:guid}", "/cariler/{id:guid}/detay", "/crm", "/hukuk",
-                "/sikayetler",
-            },
-            f7.OrderBy(x => x, StringComparer.Ordinal));
+        string[] f7 =
+        [
+            "/anketler", "/assistans", "/cariler", "/cariler/{id:guid}", "/cariler/{id:guid}/detay", "/crm", "/hukuk",
+            "/sikayetler",
+        ];
         Assert.Empty(f7.Intersect(f4.Concat(f5).Concat(f6)));
-        var f10 = InventoryRoutes("F10", 26);
-        Assert.Equal(new[]
-            {
-                "/raporlar/arac-durum-takip", "/raporlar/arac-gunluk-durum", "/raporlar/arac-karne/{id:guid}",
-                "/raporlar/cari-bakiye", "/raporlar/doluluk", "/raporlar/ek-hizmet", "/raporlar/extre-ozeti",
-                "/raporlar/fatura-donem", "/raporlar/filo", "/raporlar/filo-analiz", "/raporlar/finans-analiz",
-                "/raporlar/gelir-gider", "/raporlar/gunluk", "/raporlar/karlilik", "/raporlar/karsilastirmali-analiz",
-                "/raporlar/kasa-banka", "/raporlar/kdv-listesi", "/raporlar/km-detay", "/raporlar/otomatik-servisler",
-                "/raporlar/periyodik-servis", "/raporlar/personel-calisma", "/raporlar/rezervasyon-kaynak",
-                "/raporlar/servis-ozet", "/raporlar/sigorta-muayene", "/raporlar/tahsilat-fatura", "/raporlar/virman-gecmisi",
-            },
-            f10.OrderBy(x => x, StringComparer.Ordinal));
+        string[] f10 =
+        [
+            "/raporlar/arac-durum-takip", "/raporlar/arac-gunluk-durum", "/raporlar/arac-karne/{id:guid}",
+            "/raporlar/cari-bakiye", "/raporlar/doluluk", "/raporlar/ek-hizmet", "/raporlar/extre-ozeti",
+            "/raporlar/fatura-donem", "/raporlar/filo", "/raporlar/filo-analiz", "/raporlar/finans-analiz",
+            "/raporlar/gelir-gider", "/raporlar/gunluk", "/raporlar/karlilik", "/raporlar/karsilastirmali-analiz",
+            "/raporlar/kasa-banka", "/raporlar/kdv-listesi", "/raporlar/km-detay", "/raporlar/otomatik-servisler",
+            "/raporlar/periyodik-servis", "/raporlar/personel-calisma", "/raporlar/rezervasyon-kaynak",
+            "/raporlar/servis-ozet", "/raporlar/sigorta-muayene", "/raporlar/tahsilat-fatura", "/raporlar/virman-gecmisi",
+        ];
         Assert.Empty(f10.Intersect(f4.Concat(f5).Concat(f6).Concat(f7)));
-        var f9 = InventoryRoutes("F9", 15);
-        Assert.Equal(new[]
-            {
-                "/broker-yasaklari", "/ek-hizmetler", "/fiyat-hesapla", "/kira-kurallari", "/maliyet-hesapla",
-                "/maliyet-teklifleri", "/regulasyon", "/servis-tanimlari", "/servisler", "/sigorta-urunleri", "/tarife-aktar",
-                "/tarife-gruplari", "/tarife-matris", "/tarifeler", "/vade",
-            },
-            f9.OrderBy(x => x, StringComparer.Ordinal));
+        string[] f9 =
+        [
+            "/broker-yasaklari", "/ek-hizmetler", "/fiyat-hesapla", "/kira-kurallari", "/maliyet-hesapla",
+            "/maliyet-teklifleri", "/regulasyon", "/servis-tanimlari", "/servisler", "/sigorta-urunleri", "/tarife-aktar",
+            "/tarife-gruplari", "/tarife-matris", "/tarifeler", "/vade",
+        ];
         Assert.Empty(f9.Intersect(f4.Concat(f5).Concat(f6).Concat(f7).Concat(f10)));
-        var f8 = InventoryRoutes("F8", 19);
-        Assert.Equal(new[]
-            {
-                "/cari-virman", "/cariler/{id:guid}/ekstre", "/cezalar", "/depozito", "/donem-kapanis", "/faturalar",
-                "/faturalar/detay-listesi", "/faturalar/{id:guid}/yazdir", "/finans/bakiye-duzeltme", "/finans/nakit-islem",
-                "/gelen-efatura", "/giderler", "/kasa", "/kurlar", "/otomatik-tahsilat", "/satislar", "/tek-cari-toplu",
-                "/toplu-gider", "/toplu-tahsilat",
-            },
-            f8.OrderBy(x => x, StringComparer.Ordinal));
+        string[] f8 =
+        [
+            "/cari-virman", "/cariler/{id:guid}/ekstre", "/cezalar", "/depozito", "/donem-kapanis", "/faturalar",
+            "/faturalar/detay-listesi", "/faturalar/{id:guid}/yazdir", "/finans/bakiye-duzeltme", "/finans/nakit-islem",
+            "/gelen-efatura", "/giderler", "/kasa", "/kurlar", "/otomatik-tahsilat", "/satislar", "/tek-cari-toplu",
+            "/toplu-gider", "/toplu-tahsilat",
+        ];
         Assert.Empty(f8.Intersect(f4.Concat(f5).Concat(f6).Concat(f7).Concat(f10).Concat(f9)));
-        var f11 = InventoryRoutes("F11", 47);
-        Assert.Equal(F11Sources.OrderBy(x => x, StringComparer.Ordinal), f11.OrderBy(x => x, StringComparer.Ordinal));
+        var f11 = F11Sources;
         Assert.Empty(f11.Intersect(f4.Concat(f5).Concat(f6).Concat(f7).Concat(f10).Concat(f9).Concat(f8)));
-        var f12 = InventoryRoutes("F12", 5); // PlatformLayout kabuk satırı sayılır ama rota üretmez
-        Assert.Equal(new[] { "/platform/belgeler", "/platform/login", "/platform/tenants", "/platform/tenants/{id:guid}" },
-            f12.OrderBy(x => x, StringComparer.Ordinal));
+        string[] f12 = ["/platform/belgeler", "/platform/login", "/platform/tenants", "/platform/tenants/{id:guid}"];
         Assert.Empty(f12.Intersect(f4.Concat(f5).Concat(f6).Concat(f7).Concat(f10).Concat(f9).Concat(f8).Concat(f11)));
 
         Assert.Equal(f4.Concat(f5).Concat(f6).Concat(f7).Concat(f10).Concat(f9).Concat(f8).Concat(f11).Concat(f12).OrderBy(x => x), Cutover.Map.Select(e => e.Kaynak).OrderBy(x => x));

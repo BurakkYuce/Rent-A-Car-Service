@@ -7,7 +7,7 @@ using RentACar.IntegrationTests.Infrastructure;
 namespace RentACar.IntegrationTests;
 
 /// <summary>
-/// DEVIR §6 Low (#328 inceleme Low-1): rezervasyon oluştur/düzenle ve teklif oluştur, müşteri/araç varlığını SERVİS
+/// rezervasyon oluştur/düzenle ve teklif oluştur, müşteri/araç varlığını SERVİS
 /// girişinde denetler — harici API, <c>/api/ui</c> ve Blazor formu aynı kuraldan geçer. Hiç olmayan ya da BAŞKA
 /// KİRACININ kimliği 400 (<c>musteriId</c> / <c>vehicleId</c>) ile reddedilir ve hiçbir satır yazılmaz; geçerli
 /// kimlikle aynı istek başarılı olur. <c>racar_app</c> (RLS) + iki kiracı. Beklenen tutar elle: 2 gün × 100 = 200.

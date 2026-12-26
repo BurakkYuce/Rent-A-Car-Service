@@ -44,7 +44,7 @@ public sealed class QuotationService(
         // kapalı + ≤+1yıl). Kabul/convert TEKRAR guard'lamaz → gün sonra yaşlanmış teklifin kabulü kilitlenmez.
         DatePolicy.ReservationStart(input.BasTar);
         await tenantRules.EnsureDaysAsync(input.BasTar, input.BitTar, ct: ct); // like the date policy: here, not at acceptance
-        // Varlık kontrolü (DEVIR §6 Low): teklif → rezervasyon → kira zinciri kimlikleri taşır; müşteri/araç bu
+        // Varlık kontrolü: teklif → rezervasyon → kira zinciri kimlikleri taşır; müşteri/araç bu
         // kiracıda var olmalı. /api/ui ve Blazor aynı kuraldan geçer (uç kopyası kaldırıldı).
         await BookingPartyCheck.RequireAsync(customers, vehicles, input.MusteriId, input.VehicleId, ct);
         // Fiyat motoru: manuel >0 kazanır, yoksa tarife → booking.GunlukUcret efektif ücretle güncellenir.

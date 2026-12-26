@@ -52,7 +52,7 @@ Secret'ları **appsettings.json'a KOYMA** (repo'ya sızar). Env değişkeni veya
 | `Jwt:Key` | **yalnız Api** | `openssl rand -base64 48` (≥32 bayt, özgün) | API token imzalama. Dev/zayıf anahtar prod'da reddedilir. |
 | `Platform:AdminUser` | Web | — | Platform süper-admin (/platform konsolu) kullanıcı adı. |
 | `Platform:AdminPasswordHash` | Web | app'in hasher'ı (`PlatformCredentials.HashPassword`) | Düz şifre DEĞİL, hash. Üretmek için yardım iste (ya da geçici snippet). |
-| `RACAR_GH_TOKEN` (env var) | **yalnız `yayinla.sh`** | GitHub → fine-grained token, **yalnız bu repo, Contents: Read-only** | Yeni arayüz artifact'ını (`spa-<sha>`) indirmek için. Uygulama OKUMAZ. Yoksa/geçersizse yayın reddedilir. Adımlar: [f2-2-sunucu-adimlari.md](f2-2-sunucu-adimlari.md). Süresi dolunca yenile. |
+| `RACAR_GH_TOKEN` (env var) | **yalnız `yayinla.sh`** | GitHub → fine-grained token, **yalnız bu repo, Contents: Read-only** | Yeni arayüz artifact'ını (`spa-<sha>`) indirmek için. Uygulama OKUMAZ. Yoksa/geçersizse yayın reddedilir. Adımlar: [ilk-yayin.md](ilk-yayin.md). Süresi dolunca yenile. |
 
 Örnek `/etc/racar/racar.env` (systemd `EnvironmentFile`):
 ```
@@ -380,17 +380,16 @@ Hepsi `deploy/spa-testi.sh` ile sahte bir GitHub API'sine karşı sınanır (CI 
 
 ### 10.1 Geri dönüşü OLMAYAN göçler (yükseltmeden önce oku)
 
-Migration'ların çoğu şema ekler ve `Down()` ile geri alınabilir. **Veriye dokunanlar alınamaz.**
+İlk kurulum boş veritabanıyla yapıldığı için bu tablo ancak sonraki yükseltmelerde önem taşır. Migration'ların çoğu şema ekler ve `Down()` ile geri alınabilir. **Veriye dokunanlar alınamaz.**
 Bu tabloya, veri değiştiren her yeni migration eklenmelidir.
 
 | Migration | Ne yapar | Geri alınabilir mi |
 |---|---|---|
 | `YakitNullable` (PR-21) | `Vehicles.Yakit` nullable yapar **ve tüm satırları NULL'a çeker** | **HAYIR.** Hangi satırın gerçekten "Benzin" olduğu bilinmiyordu (kolon NOT NULL + varsayılanlıydı, hiçbir değer bilinçli giriş sayılamaz). `Down()` kolonu NOT NULL'a döndürüp hepsini Benzin yapar — yani eski hâli DEĞİL, eski hâlin tahminini üretir. **Yükseltmeden önce yedek şart.** Yükseltme sonrası personel araç ekranından doğru yakıtları girer. |
 | `AddMtvMuayeneKismiOdeme` | `Vehicles.Durum` 0 (kaldırılmış "Stokta") → 1 (Müsait) | **HAYIR.** Hangi aracın 0 olduğu tutulmaz. |
-| `YakitOlcegiOnIki` | Kira ve BAF yakıt seviyelerini yüzdeden 0–12 ölçeğine, açık kiraların yakıt birim ücretini aynı ölçeğe çevirir | **HAYIR.** Çeviri kayıplı, `Down()` boş. SQL'i elle ikinci kez KOŞMA (BAF değerleri yeniden küçülür). Otomatik çözülemeyen kiralar için elle kontrol sorguları: `docs/roadmap/DEVIR.md` ("#329 dağıtımı ÖNCESİ elle kontrol"). |
+| `YakitOlcegiOnIki` | Kira ve BAF yakıt seviyelerini yüzdeden 0–12 ölçeğine, açık kiraların yakıt birim ücretini aynı ölçeğe çevirir | **HAYIR.** Çeviri kayıplı, `Down()` boş. SQL'i elle ikinci kez KOŞMA (BAF değerleri yeniden küçülür). |
 | `NormalizeGelenEFaturaEttn` | Gelen e-Fatura ETTN'lerini büyük harfe çevirir | **HAYIR** (anlam değişmez). Yalnız yazımı farklı iki ETTN varsa göç hatayla DURUR; kayıtlar elle birleştirilir. |
 | `RenameSiteThemeKeys`, `RetireOldSiteThemes` | Kayıtlı site temasını yeni temalara eşler; yeni temada olmayan paleti NULL yapar | **HAYIR.** İkincinin `Down()`'ı boş; firma temasını/paletini ayarlardan yeniden seçer. |
-| `FixBlazorSaatKaymasi` | Blazor dönemi saatlerini 3 saat düzeltir — **yalnız `racar.saat_kaymasi_kesis` verilirse**; verilmezse veriye dokunmaz | **EVET**, düzeltme defterinden; sonradan değişmiş alan varsa geri almayı reddeder. Adımlar: `docs/ops/blazor-saat-kaymasi.md` §5. |
 | `DropYeniArayuzPilot` | Kullanılmayan `Ayarlar.YeniArayuzPilot` kolonunu düşürür | Kolon geri gelir, değerler gelmez (hepsi `false`). |
 
 Yalnız kendi eklediği kolonu/tabloyu dolduran göçler (ör. `AddKmSinirsizVeGunlukKm`) tabloda yok: `Down()` o kolonu düşürür.
@@ -422,23 +421,6 @@ END $$;
 **Kural:** veri değiştiren her migration'dan sonra, etkilenen satır sayısını DOĞRULA
 (`select count(*) … where <yeni durum>`). Migration'ın "uygulandı" yazması, veriyi değiştirdiği
 anlamına GELMEZ.
-
-### 10.3 Bu sürüme özel doğrulama (PR-15…21)
-
-Genel kontroller §9'da. Bu sürümde değişen ve **canlıda ayrıca bakılması gereken** üç şey:
-
-1. **Statik varlıklar (PR-19 — `UseStaticFiles` → `MapStaticAssets`).** PublicSite'ın statik dosya
-   servisi değişti. Yükseltme sonrası:
-   ```bash
-   curl -sI https://<tenant-domaini>/site.css | head -3     # 200 + content-type: text/css
-   curl -so /dev/null -w '%{http_code}\n' https://<tenant-domaini>/favicon.svg
-   ```
-   **200 değilse site CSS'siz kalır.** (Yerelde bu tam olarak yaşandı: eski API sıkıştırılmış `.gz`
-   varyantını çözemeyince istek kök-slug rotasına düşüp 500 veriyordu.)
-2. **`blazor.web.js` artık YOK (PR-19).** Sayfa kaynağında `_framework/blazor.web.js` referansı
-   **olmamalı**; formlar (müsaitlik araması, talep formu) ve SSS `<details>` JS'siz çalışmalı.
-3. **Yakıt alanı (PR-21).** Yükseltme sonrası araç listesinde yakıt sütunu `—` görünür; bu BEKLENEN
-   davranıştır (bkz. 10.1). Personel doğru değerleri girene kadar ilan başlıklarında yakıt yazmaz.
 
 ### 10.4 Geri alma (rollback)
 

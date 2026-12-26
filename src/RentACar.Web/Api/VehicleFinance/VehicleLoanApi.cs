@@ -20,7 +20,7 @@ namespace RentACar.Web.Api.VehicleFinance;
 /// OperationsWrite; taksit ödeme FinanceWrite (defter yazar — Blazor adversarial 1.3 M2); iptal OperationsDelete.</para>
 /// <para><b>Kapsam:</b> kredi ARACIN şubesinden geçer (alt kayıt kuralı). Araçsız kredi yalnız şube kısıtsız kullanıcıya
 /// görünür. Tekil uçlarda kapsam durumdan ÖNCE (403).</para>
-/// <para><b>Para (DEVIR §5):</b> taksit ödeme = gerçek gider + dengeli defter (Borç Gider[araç] / Alacak Kasa-Banka),
+/// <para><b>Para (CLAUDE.md §6):</b> taksit ödeme = gerçek gider + dengeli defter (Borç Gider[araç] / Alacak Kasa-Banka),
 /// <c>Idempotency-Key</c> zorunlu. Sıra: (1) bu anahtarla yazılmış gider VAR mı → 409 <c>mukerrer</c> + <c>mevcut</c>
 /// (kaybolan yanıttan sonraki tekrar ikinci taksidi ödemez); (2) SONRA bayatlık: istemcinin ödemek istediği
 /// <c>sira</c> kilit altında <c>OdenenTaksit + 1</c> ile karşılaştırılır → 409 <c>cakisma</c>. Kur servisteki

@@ -145,8 +145,8 @@ public static class Cutover
     public sealed record Eslem(string Kaynak, string Hedef);
 
     /// <summary>
-    /// Kesişi yapılmış fazların envanteri — her faz kendi bloğu; <c>IlkKesisTests</c> listeyi fazların envanter
-    /// tablolarıyla (<c>docs/roadmap/F*.md</c>) ve sayfaların gerçek <c>@page</c> satırlarıyla karşılaştırır.
+    /// Kesişi yapılmış fazların envanteri — her faz kendi bloğu; <c>IlkKesisTests</c> listeyi elle yazılmış
+    /// rota listeleriyle karşılaştırır.
     /// <list type="bullet">
     /// <item><b>F4</b> (F4.6): <c>Home.razor</c> <c>/</c>, <c>RentalList.razor</c> <c>/kiralar</c>, <c>KiraForm.razor</c>
     /// <c>/kiralar/yeni</c> + <c>/kiralar/{Id:guid}</c>, <c>RentalPrint.razor</c> <c>/kiralar/{Id:guid}/yazdir</c>.

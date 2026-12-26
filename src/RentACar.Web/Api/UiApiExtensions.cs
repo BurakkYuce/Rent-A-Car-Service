@@ -187,7 +187,7 @@ public static class UiApiExtensions
 
     /// <summary>
     /// Hata günlük seviyesi (SAF, public: test edilebilsin). 22001/22003 güvenlik ağı <b>Warning</b>: 400 dönse de
-    /// bir uçta sınır denetiminin EKSİK olduğunu gösterir (DEVIR §5 "uç sınırları") — Information'da kaybolmasın.
+    /// bir uçta sınır denetiminin EKSİK olduğunu gösterir (CLAUDE.md §6 "uç sınırları") — Information'da kaybolmasın.
     /// Diğer istemci hataları Information, eşlenmeyen istisna Error.
     /// </summary>
     public static LogLevel LevelFor(Exception ex)

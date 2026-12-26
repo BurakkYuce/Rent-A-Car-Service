@@ -9,7 +9,7 @@ using RentACar.IntegrationTests.Infrastructure;
 namespace RentACar.IntegrationTests;
 
 /// <summary>
-/// DEVIR §6 Low (harici RentalsApi): müşteri/araç varlık kontrolü artık <see cref="RentalService.CreateDirectAsync"/>
+/// müşteri/araç varlık kontrolü artık <see cref="RentalService.CreateDirectAsync"/>
 /// GİRİŞİNDE — harici API, /api/ui ve Blazor formu aynı kuraldan geçer. Olmayan ya da BAŞKA KİRACININ kimliği
 /// <see cref="ValidationException"/> (Alan dolu) ile reddedilir ve hiçbir kira yazılmaz (racar_app ile okunur).
 /// Uç düzeyi 400 kilidi <c>LowTemizligiBTests.Harici_api_yabanci_ya_da_olmayan_musteri_arac_400_ve_kayit_yazilmaz</c>.

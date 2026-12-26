@@ -57,7 +57,7 @@ public sealed class ReservationService(
         // #366 M2: sınırsızlık AÇIK bayrak (form ya da KmSinirsiz kaynak); limit 0 = BOŞ → dönüşümde tarife/grup.
         var kmUnlimited = (input.KmSinirsiz ?? false) || source is { KmSinirsiz: true };
         var kmLimit = kmUnlimited ? 0 : input.KmLimit;
-        // Varlık kontrolü (DEVIR §6 Low): müşteri/araç bu kiracıda var olmalı — kiraya çevrilince aynı kimlikler
+        // Varlık kontrolü: müşteri/araç bu kiracıda var olmalı — kiraya çevrilince aynı kimlikler
         // kiraya taşınır. Harici API, /api/ui ve Blazor aynı kuraldan geçer (uç kopyaları kaldırıldı).
         await BookingPartyCheck.RequireAsync(customers, vehicles, input.MusteriId, input.VehicleId, ct);
         var pr = await _pricing.PriceAsync(input, ct: ct); // fiyat motoru: manuel >0 kazanır, yoksa tarife
@@ -188,7 +188,7 @@ public sealed class ReservationService(
         // FAZ 3.A7 adversarial B4: FİYAT-ETKİLEYEN girdiler değişmedikçe REPRICE ATLANIR — no-op/not
         // düzenlemesi kabul edilmiş fiyatı (create'te kilitlenen surge dahil) SESSİZCE düşüremez/yükseltemez.
         // Girdiler değiştiyse (tarih/araç/müşteri/ücret/mod/kod/kaynak/ofis) yeni koşullarla reprice —
-        // ama DOLULUK ÇARPANI (surge) UYGULANMAZ (kullanıcı kararı 2026-09-25, DEVIR Karar (4)):
+        // ama DOLULUK ÇARPANI (surge) UYGULANMAZ (kullanıcı kararı 2026-09-25, docs/KARARLAR.md):
         // rezervasyon müşteriye verilmiş bir taahhüttür; düzenleme anındaki doluluk ona zam bindiremez.
         // Surge yalnız YENİ rezervasyon/kira/teklif fiyatlamasında (CreateAsync) uygulanır.
         var priceChanged =
@@ -381,7 +381,7 @@ public sealed class ReservationService(
             RiskOnay = riskApproved
         };
 
-        // DEVIR §6: ücret satırları + dönem planı dönüşümle AYNI transaction'da (doğrudan kirayla aynı yol). Önceden
+        // Ücret satırları + dönem planı dönüşümle AYNI transaction'da (doğrudan kirayla aynı yol). Önceden
         // ücret ayrı adımdı (patlarsa rezervasyon çevrilmiş, kira ücretsiz kalıyordu) ve dönüşen kiraya plan HİÇ
         // kurulmuyordu (uzatmaya kadar dönem paneli boş). Kilitten önce yalnız eksik SYS-* tanımları yaratılır; ücret
         // girdileri (kilit altında okunan rezervasyon + ana veri) kilit ALTINDA, transaction'ın kendi bağlantısından
